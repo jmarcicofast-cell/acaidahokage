@@ -1,10 +1,12 @@
 "use client"
+import {platform} from "./platform"
 import {useState} from "react"
 import {Check,FlaskConical,Minus,Plus,ReceiptText,ShoppingBag} from "lucide-react"
 import {empty,items,pay,sum,subtotal,money,places,type Basket} from "@/lib/menu"
 export const token=()=>crypto.randomUUID()
 export function Notice(){return <span className="test"><FlaskConical/>Modo teste</span>}
 export async function request(path:string,body?:object){
+ if(platform.call)return platform.call(body)
  const controller=new AbortController()
  const timeout=setTimeout(()=>controller.abort(),11000)
  try{
@@ -27,7 +29,7 @@ export function BasketForm({submit,busy,shop=false}:{submit:(b:Basket)=>void,bus
  const p=places[b.person],fee=count?p.fee:0
  return <div className={shop?'ordering shopgrid':'ordering'}>
  <section>{shop&&<h2>Escolha seu açaí</h2>}
- {items.map((a,i)=><div className="product" key={i}>{shop&&<img src={'/'+a.art+'.svg'} alt=""/>}
+ {items.map((a,i)=><div className="product" key={i}>{shop&&<img src={platform.assets+a.art+'.svg'} alt=""/>}
  <div className="grow"><b>{a.name}</b> <small>{a.size}</small>{shop&&<p>{a.desc}</p>}<strong>{money(a.price)}</strong></div>
  <div className="stepper"><button type="button" aria-label={'Remover '+a.name} onClick={()=>adjust(i,-1)} disabled={busy||!b.q[i]}><Minus/></button><b>{b.q[i]}</b><button type="button" aria-label={'Adicionar '+a.name} onClick={()=>adjust(i,1)} disabled={busy||count>=10}><Plus/></button></div>
  </div>)}</section>
@@ -54,8 +56,8 @@ export function Shop(){
   catch(e){fail((e as Error).message)}
   finally{loading(false)}
  }
- return <div className="shop"><header><div className="row"><img src="/favicon.svg" alt=""/>Açaí da Hokage</div><Notice/></header>
- <div className="hero"><div><span>SOMENTE DELIVERY</span><h1>Açaí da Hokage</h1><p>Cardápio de teste. Use os perfis fictícios para simular uma entrega.</p></div><img src="/casa.svg" alt="Tigela de açaí com banana, granola e morangos"/></div>
+ return <div className="shop"><header><div className="row"><img src={platform.assets+"favicon.svg"} alt=""/>Açaí da Hokage</div><Notice/></header>
+ <div className="hero"><div><span>SOMENTE DELIVERY</span><h1>Açaí da Hokage</h1><p>Cardápio de teste. Use os perfis fictícios para simular uma entrega.</p></div><img src={platform.assets+"casa.svg"} alt="Tigela de açaí com banana, granola e morangos"/></div>
  {error&&<div role="alert" className="error">{error}</div>}
  {receipt?<div className="success sheet"><Check/><h2>Pedido de teste #{receipt} registrado</h2><p>Não haverá entrega ou cobrança.</p><button className="primary" onClick={()=>set(null)}>Nova simulação</button></div>:<BasketForm shop busy={busy} submit={submit}/>}</div>
 }

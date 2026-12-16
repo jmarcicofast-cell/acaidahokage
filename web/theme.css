@@ -1,0 +1,12 @@
+.loginBox,.profileBox{max-width:480px;margin:5vh auto;padding:26px}
+.loginBox img{width:100%;height:168px;object-fit:contain}
+.loginBox form,.profileBox form,.historyList{display:grid;gap:16px;margin-top:20px}
+.loginBox input,.profileBox input,.profileBox select{display:block;width:100%;margin-top:6px;min-width:0}
+.profileBar{display:flex;gap:12px;align-items:center;justify-content:flex-end;background:white;padding:9px 4%;flex-wrap:wrap;border-bottom:1px solid var(--line)}
+.profileBar b{margin-right:auto;text-transform:capitalize}
+.management .profileBar{padding-left:250px}
+.account div,.profileBox{overflow-wrap:anywhere}
+.profileBox article,.historyList article{padding:16px;margin-top:12px}
+.historyList{max-width:1056px;margin:20px auto;padding:12px}
+@media(max-width:1050px){.management .profileBar{padding-left:4%}}
+@media(max-width:530px){.profileBox,.loginBox{margin:15px;padding:20px}.profileBar{gap:8px;font-size:.9rem}}

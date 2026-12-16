@@ -1,4 +1,5 @@
 "use client"
+import {platform} from "./platform"
 import {useEffect,useState,useRef,type ReactNode} from "react"
 import {Bike,Bot,Boxes,Check,ChefHat,CircleCheck,ClipboardList,Clock3,History,Inbox,LayoutGrid,Link2,MapPin,PackageCheck,Plus,RefreshCw,Route,Search,ShoppingBag,Store,Wallet,WalletCards,X} from "lucide-react"
 import {items,places,pay,sum,time,day,channels,drivers,ingredients,stages,money,type Basket} from "@/lib/menu"
@@ -64,8 +65,8 @@ function Details({o,state,send,busy,close,go}:{o:Order,state:State,send:Ops['sen
  const p=places[o.person]
  const outside=o.delivery==='ifood'
  const eventStep=outside&&o.status>=2
- const sales=state.cash.filter(r=>r.key==='order'+o.id).length
- const moves=state.moves.filter(r=>r.key==='start'+o.id).length
+ const sales=state.cash?.filter(r=>r.key==='order'+o.id).length
+ const moves=state.moves?.filter(r=>r.key==='start'+o.id).length
  const count=state.orders.filter(r=>r.key===o.key).length
  return <Modal close={close} title={'Pedido #'+o.id}>
  <div className="apart gap"><Source channel={o.channel}/><span>{time(o.created)} · {stages[o.status]}</span></div>
@@ -79,7 +80,7 @@ function Details({o,state,send,busy,close,go}:{o:Order,state:State,send:Ops['sen
  {o.status===3&&!cancel&&<p className="note">Ao concluir, o total será lançado no caixa de teste.</p>}
  {o.status<4&&(cancel?<><p className="note">Cancelar este pedido? {o.status!==0&&'Os ingredientes usados no preparo continuarão baixados.'}</p><button className="danger wide" disabled={busy} onClick={()=>send({kind:'cancel',id:o.id,from:o.status},'Pedido cancelado')}>Confirmar cancelamento</button><button className="link wide" onClick={()=>ask(false)}>Voltar</button></>:<>
  <button className="primary wide" disabled={busy} onClick={()=>send(eventStep?{kind:'ifoodUpdate',id:o.id,from:o.status}:{kind:'advance',id:o.id,from:o.status,driver},o.status===3?'Entrega concluída e venda registrada':'Pedido atualizado')}>{actionTitle(o)}</button><button className="link red wide" disabled={busy} onClick={()=>ask(true)}>Cancelar pedido</button></>)}
- {o.channel===1&&o.eventId&&!cancel&&<section className="event"><div className="apart"><b>Evento de teste do iFood</b><small>#{o.id}</small></div><p>{count} pedido · {moves} {moves===1?'baixa':'baixas'} · {sales} {sales===1?'venda':'vendas'}</p><button className="soft wide" disabled={busy} onClick={()=>send(replayPlacement(o),'Evento recebido')}><RefreshCw/>Reenviar evento do iFood</button></section>}
+ {o.channel===1&&o.eventId&&!cancel&&<section className="event"><div className="apart"><b>Evento de teste do iFood</b><small>#{o.id}</small></div>{state.cash && <p>{count} pedido · {moves} {moves===1?'baixa':'baixas'} · {sales} {sales===1?'venda':'vendas'}</p>}<button className="soft wide" disabled={busy} onClick={()=>send(replayPlacement(o),'Evento recebido')}><RefreshCw/>Reenviar evento do iFood</button></section>}
  </Modal>
 }
 function Simulate({close,busy,send}:{close:()=>void,busy:boolean,send:Ops['send']}){
@@ -87,13 +88,13 @@ function Simulate({close,busy,send}:{close:()=>void,busy:boolean,send:Ops['send'
  const [delivery,assign]=useState("ifood")
  const [key,ref]=useState(token)
  return <Modal close={close} title="Simular pedido"><div className="switch gap">{channels.map((c,i)=><button key={i} aria-pressed={i===channel} onClick={()=>{select(i);ref(token())}}>{c}</button>)}</div>
- {channel===0?<><p className="note">Abra o cardápio separado e use um perfil de teste. O pedido aparecerá no quadro.</p><a className="primary wide" href="/pedir" target="_blank" rel="noopener">Abrir cardápio</a></>:<>
+ {channel===0?<><p className="note">Abra o cardápio separado e use um perfil de teste. O pedido aparecerá no quadro.</p><a className="primary wide" href={platform.menu} target="_blank" rel="noopener">Abrir cardápio</a></>:<>
  <p className="note">{channel===1?'Exemplo de recebimento do iFood. A integração oficial está pendente.':'Teste manual do canal do agente de IA. Nenhuma conversa ou mensagem é enviada.'}</p>
  {channel===1&&<label>Quem faz a entrega?<select value={delivery} onChange={e=>assign(e.target.value)}><option value="ifood">Entrega pelo iFood</option><option value="store">Entrega pela loja</option></select></label>}
  <BasketForm busy={busy} submit={(b:Basket)=>send({...b,kind:'create',key,channel,...(channel===1?{delivery,eventId:'placed-'+key}:{})},'Pedido registrado')}/></>}</Modal>
 }
 export default function Home(){
- const [tab,select]=useState(0),[data,set]=useState<State|null>(null),[busy,lock]=useState(false),[loading,load]=useState(true),[error,fail]=useState(''),[msg,toast]=useState('')
+ const [tab,select]=useState(platform.tabs[0]),[data,set]=useState<State|null>(null),[busy,lock]=useState(false),[loading,load]=useState(true),[error,fail]=useState(''),[msg,toast]=useState('')
  const [popup,open]=useState<number|'add'|null>(null),rev=useRef(0), pending=useRef(false)
  const [now,clock]=useState<number>(0)
  const close=()=>{if(!pending.current){open(null);fail('')}}
@@ -122,20 +123,20 @@ export default function Home(){
  }
  const current=data?.orders.find(o=>o.id===popup)
  function change(i:number){close();select(i)}
- const low=data?.stock.filter((x,i)=>x<=ingredients[i][2]).length
+ const low=data?.stock?.filter((x,i)=>x<=ingredients[i][2]).length
  const ops=data?{state:data,send,busy,now}:null
  const alert=error?<div className="error" role="alert">{error}<button aria-label="Dispensar aviso" onClick={()=>fail('')}><X/></button></div>:null
  return <div className="app">
- <aside><div className="brand"><img src="/favicon.svg" alt=""/><div>Açaí da<br/><b>Hokage</b></div></div>
+ <aside><div className="brand"><img src={platform.assets+"favicon.svg"} alt=""/><div>Açaí da<br/><b>Hokage</b></div></div>
  <div className="navtitle">GESTÃO</div>
- <nav>{tabs.map((label,i)=>{const Icon=navIcons[i];return <button key={i} aria-current={tab===i?'page':undefined} onClick={()=>change(i)}><Icon/>{label}{i===3&&!!low&&<em>{low}</em>}</button>})}</nav>
- <a className="storeLink" target="_blank" rel="noopener" href="/pedir"><img src="/casa.svg" alt=""/><b>Cardápio de teste</b><span><Link2/> Abrir cardápio</span></a>
- <div className="account"><span>JM</span><div>Juliana<small>Administradora</small></div></div></aside>
+ <nav>{tabs.map((label,i)=>{if(!platform.tabs.includes(i))return null;const Icon=navIcons[i];return <button key={i} aria-current={tab===i?'page':undefined} onClick={()=>change(i)}><Icon/>{label}{i===3&&!!low&&<em>{low}</em>}</button>})}</nav>
+ <a className="storeLink" target="_blank" rel="noopener" href={platform.menu}><img src={platform.assets+"casa.svg"} alt=""/><b>Cardápio de teste</b><span><Link2/> Abrir cardápio</span></a>
+ <div className="account"><span>{platform.call?platform.name.slice(0,2).toUpperCase():"JM"}</span><div>{platform.name}<small>{platform.role}</small></div></div></aside>
  <main>
  <header className="apart"><div><div className="row"><h1>{tabs[tab]}</h1><Notice/></div><p className="date">{now?new Date(now).toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long',timeZone:'America/Sao_Paulo'}):''}</p></div>
  <div className="row actions"><button className="icon" aria-label="Atualizar painel" disabled={loading||busy} onClick={()=>refresh()}><RefreshCw className={loading?'spin':''}/></button>
  {tab===0&&<button className="primary" onClick={()=>open('add')} disabled={!data}><Plus/>Simular pedido</button>}
- <a className="mobileLink icon" href="/pedir" target="_blank" rel="noopener" aria-label="Abrir cardápio"><Link2/></a></div></header>
+ <a className="mobileLink icon" href={platform.menu} target="_blank" rel="noopener" aria-label="Abrir cardápio"><Link2/></a></div></header>
  {popup===null&&alert}
  {!ops?<section className="sheet center fallback">{loading?'Abrindo painel…':<button onClick={()=>refresh()} className="primary">Tentar novamente</button>}</section>:tab===0?<Board {...ops} open={o=>open(o.id)}/>:tab===1?<Trips {...ops}/>:tab===2?<Cash {...ops}/>:<Stock {...ops}/>}
  <footer>Dados fictícios · Nenhum pedido real · Horário de Brasília</footer>
