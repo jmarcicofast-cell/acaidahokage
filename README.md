@@ -1,8 +1,12 @@
 # Açaí da Hokage
 
-**[Abrir painel de teste](https://acai-da-hokage-painel-teste.sappykingfisher2.chatgpt.site)**
+**[Abrir a loja de teste](https://jmarcicofast-cell.github.io/acaidahokage/)**
 
-Entre com a conta do ChatGPT proprietária do painel para acessar a simulação.
+No primeiro acesso, escolha **Criar conta**, confirme o e-mail e entre com a senha criada na loja. Cada pessoa usa uma conta própria. O proprietário acessa **Minha conta → Equipe** para atribuir funções usando o e-mail e o código da conta de cada funcionário. Clientes acompanham os próprios pedidos e entregadores veem as entregas atribuídas a eles.
+
+A loja do GitHub Pages usa o Supabase para autenticação e para os dados compartilhados da simulação. O código da interface fica em `web/main.jsx` e o da função `hokage-store` em `web/backend`. A versão privada do ChatGPT Sites descrita abaixo tem dados independentes.
+
+## Prévia privada do ChatGPT Sites
 
 Prévia privada de uma operação exclusivamente por delivery. Apenas simulação. O projeto anterior continua independente. Não há importação, integração com iFood, cobrança, despacho real ou comunicação externa com clientes.
 

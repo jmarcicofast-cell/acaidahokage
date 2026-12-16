@@ -6,7 +6,7 @@ process.chdir(fileURLToPath(new URL(".",import.meta.url)))
 const {SUPABASE_URL: url, SUPABASE_PUBLISHABLE_KEY: key} = process.env
 if(!/^https:\/\/[a-z]{20}\.supabase\.co$/.test(url) || !key?.startsWith("sb_publishable_")) throw Error("Configure o endereço e a chave pública do Supabase.")
 const result = await build({
-  entryPoints:["main.jsx"], bundle:true, minify:true, write:false, jsx:"automatic",
+  absWorkingDir:process.cwd(), entryPoints:["main.jsx"], bundle:true, minify:true, write:false, jsx:"automatic",
   nodePaths:[resolve("node_modules")], alias:{"@":resolve("..")},
   define:{SUPABASE_URL:JSON.stringify(url),SUPABASE_PUBLISHABLE_KEY:JSON.stringify(key)},
   legalComments:"inline"
