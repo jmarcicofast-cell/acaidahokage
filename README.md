@@ -30,3 +30,7 @@ Documentação oficial do [iFood](https://developer.ifood.com.br/pt-BR), [homolo
 Em **Simular pedido**, selecione **iFood** e crie duas simulações diferentes. Escolha **Entrega pela loja** na primeira e **Entrega pelo iFood** na segunda. Inicie o preparo de ambas e marque como prontas. As duas aparecem em Pedidos. Só a primeira fica elegível em Entregas, inclusive no servidor. A segunda avança no quadro ao simular coleta e entrega, sem atribuir um entregador próprio.
 
 Abra os detalhes de um pedido novo do iFood e use **Reenviar evento do iFood**. Repita após iniciar o preparo e no histórico após a entrega. O número deve continuar o mesmo, com uma única baixa e uma única venda ao final. A aplicação reaproveita a referência do pedido e o identificador do evento original. As ações de coleta e conclusão simulam apenas alterações locais de estado. Para pedidos de teste antigos, anteriores à inclusão do identificador de evento, faça uma nova simulação.
+
+## Conexão do Supabase
+
+As variáveis de servidor SUPABASE_URL e SUPABASE_PUBLISHABLE_KEY ficam na hospedagem. O teste autenticado em /api/supabase lê apenas as configurações públicas do projeto e retorna o estado da conexão. Nenhum dado de pedido é enviado. Os registros da prévia continuam no D1.
