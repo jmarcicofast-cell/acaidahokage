@@ -1,5 +1,9 @@
 # Açaí da Hokage
 
+**[Abrir painel de teste](https://acai-da-hokage-painel-teste.sappykingfisher2.chatgpt.site)**
+
+Entre com a conta do ChatGPT proprietária do painel para acessar a simulação.
+
 Prévia privada de uma operação exclusivamente por delivery. Apenas simulação. O projeto anterior continua independente. Não há importação, integração com iFood, cobrança, despacho real ou comunicação externa com clientes.
 
 ## Teste guiado
