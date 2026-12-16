@@ -218,3 +218,5 @@ input,select{font-size:1rem}.toast{bottom:12px}
 @media(max-width:392px){.metric>span{display:none}.brand{font-size:.93rem;gap:6px}.brand b{font-size:1rem}.app .test:not(.tools .test){font-size:.7rem;right:121px}.mobileLink{padding:4px 7px}.test .lucide{display:none}.date{max-width:145px}.app h1{font-size:1.4rem}.actions .primary{padding-inline:7px}.actions .primary svg{display:none}.shop header .row{gap:6px}.hero img{width:33%}.hero h1{font-size:1.55rem}.hero p{font-size:.83rem}.filters select{font-size:.79rem}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 @media(max-width:485px){.brand{font-size:.93rem;gap:6px}.brand b{font-size:1rem}.app header .test{right:120px;font-size:.71rem;padding:4px 7px}.app header .test .lucide{display:none}.mobileLink{padding:4px 7px;border-radius:8px}}@media(max-width:362px){.brand img{display:none}.brand{height:32px}.mobileLink .lucide{display:none}.app header .test{right:98px}.date{font-size:.8rem}}
+.carrier{margin-top:7px}.event{border-top:1px solid var(--line);margin-top:12px;padding-top:15px}.event p{margin:5px 0 12px}.event .soft{font-size:.86rem}
+

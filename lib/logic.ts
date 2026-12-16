@@ -1,5 +1,5 @@
 import {items,places,pay,sum,subtotal,ingredients,drivers,day,channels,categories,reasons,type Basket} from "./menu.ts"
-export type Order=Basket & {id:number,created:number,changed:number,status:number,channel:number,key:string,total:number,driver?:number,trip?:number,position?:number}
+export type Order=Basket & {id:number,created:number,changed:number,status:number,channel:number,key:string,total:number,delivery?:"store"|"ifood",eventId?:string,logistics?:string[],driver?:number,trip?:number,position?:number}
 export type Entry={key:string,time:number,label:string,method:number,value:number}
 export type Movement={key:string,time:number,label:string,delta:number[]}
 export type State={orders:Order[],cash:Entry[],stock:number[],moves:Movement[],next:number,trip:number,closed:string[]}
@@ -22,10 +22,19 @@ function insert(s:State,b:Basket,c:number,key:string,t:number){
  s.orders.unshift(o)
  return o
 }
+export function storeQueue(s:State,status:2|3){
+ // Older demo orders were all delivered by the store.
+ return s.orders.filter(o=>o.status===status&&o.delivery!=="ifood")
+}
+const prefix="hokage-demo:1:"
+export function replayPlacement(o:Order){
+ if(o.channel!==1||!o.eventId||!o.key.startsWith(prefix))throw new Issue("Sem evento de teste disponível.")
+ return {kind:"create",key:o.key.slice(prefix.length),eventId:o.eventId,channel:1,delivery:o.delivery,q:o.q,method:o.method,person:o.person}
+}
 function step(s:State,o:Order,to:number,t:number,driver?:number){
  check(o.status<4&&(to===o.status+1 || to===5),'A etapa mudou. Atualize o painel.')
  if(to===1)inventory(s,{key:'start'+o.id,time:t,label:'Preparo #'+o.id,delta:recipe(o).map(x=>-x)})
- if(to===3){check(int(driver,drivers.length-1),'Selecione o entregador.');o.driver=driver}
+ if(to===3&&o.delivery!=="ifood"){check(int(driver,drivers.length-1),'Selecione o entregador.');o.driver=driver}
  if(to===4){
    check(!s.closed.includes(day(t)),'Reabra o caixa antes de concluir a entrega.')
    s.cash.unshift({key:'order'+o.id,time:t,method:o.method,label:'Pedido #'+o.id+' · '+channels[o.channel],value:o.total})
@@ -44,7 +53,9 @@ export function seed(now=Date.now()):State{
  s.cash.push({key:'init',time:Math.max(start,now-90*60000),label:'Fundo de caixa',method:2,value:10000})
  for(const [person,c,q,stage,method,ago] of plans){
   const t=Math.max(start,now-ago*60000)
-  const o=insert(s,{person,q,method},c,'seed-'+person,t)
+  const o=insert(s,{person,q,method},c,'hokage-demo:'+c+':seed-demo-'+person,t)
+  o.delivery=c===1&&person===1?'ifood':'store'
+  if(c===1)o.eventId='placed-seed-'+person
   for(let n=1;n<=stage;n++)step(s,o,n,Math.min(now,t+n*180000),0)
  }
  return s
@@ -56,19 +67,37 @@ export function mutate(s:State,a:Action,t=Date.now()):{dup:boolean,id?:number}{
    const c=a.channel
    check(int(c,2))
    const key='hokage-demo:'+c+':'+a.key
-   const existing=s.orders.find(o=>o.key===key)
+   check(a.delivery===undefined||a.delivery==='store'||(c===1&&a.delivery==='ifood'))
+   const eventId=c===1?(a.eventId??'placed-'+a.key):undefined
+   if(c===1)check(typeof eventId==='string'&&/^[a-zA-Z0-9_-]{8,100}$/.test(eventId))
+   // A retry can reuse an event ID or reference the same order in a new event.
+   const existing=s.orders.find(o=>o.key===key||(c===1&&o.eventId===eventId))
    if(existing) return {dup:true,id:existing.id}
    const o=insert(s,a as unknown as Basket,c,key,t)
+   o.delivery=a.delivery==='ifood'?'ifood':'store'
+   if(typeof eventId==='string')o.eventId=eventId
    return {dup:false,id:o.id}
  }
- if(a.kind==='advance'||a.kind==='cancel'){
+ if(a.kind==='ifoodUpdate'){
+   const o=s.orders.find(o=>o.id===a.id)
+   check(o?.channel===1&&o.delivery==='ifood'&&a.driver===undefined,'A coleta deve ser feita pelo iFood.')
+   check(a.from===2||a.from===3)
+   const event=(a.from===2?'collected-':'completed-')+o.id
+   if(o.logistics?.includes(event))return {dup:true,id:o.id}
+   check(o.status===a.from,'A etapa mudou. Atualize o painel.')
+   step(s,o,o.status+1,t)
+   ;(o.logistics??=[]).push(event)
+ }else if(a.kind==='advance'||a.kind==='cancel'){
    const o=s.orders.find(o=>o.id===a.id)
    check(o,'Pedido não encontrado.')
    check(int(a.from,3)&&a.from===o.status,'A etapa mudou. Atualize o painel.')
+   check(a.kind==='cancel'||o.status<2||o.delivery!=='ifood','Aguarde o evento do iFood. Não atribua entregador da loja.')
    step(s,o,a.kind==='cancel'?5:o.status+1,t,a.driver as number)
  }else if(a.kind==='dispatch'){
    const ids=a.ids
    check(Array.isArray(ids)&&ids.length>0&&ids.length<=8&&new Set(ids).size===ids.length,'Selecione até 8 pedidos prontos.')
+   check(ids.every(id=>storeQueue(s,2).some(o=>o.id===id)),'Apenas pedidos prontos com entrega da loja entram na rota.')
+   check(int(a.driver,drivers.length-1),'Selecione o entregador.')
    const trip=++s.trip
    for(const [i,id] of ids.entries()){
     const o=s.orders.find(o=>o.id===id)
@@ -98,6 +127,7 @@ export function mutate(s:State,a:Action,t=Date.now()):{dup:boolean,id?:number}{
 }
 // Small batches use exact open-path search with a branch-and-bound cutoff.
 export function route(orders:Order[]){
+ check(!orders.some(o=>o.delivery==='ifood'),'A rota é exclusiva para entregas da loja.')
  const points=[{x:0,y:0},...orders.map(o=>places[o.person])]
  const dist=points.map(p=>points.map(q=>Math.hypot(p.x-q.x,p.y-q.y)))
  let best=Infinity,seq:number[]=[]

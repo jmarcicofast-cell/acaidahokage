@@ -18,10 +18,15 @@ O endpoint MCP privado `/mcp` declara as ferramentas `cardapio_teste` e `simular
 
 ## Validação para desenvolvimento
 
-Use Node 24 e o fluxo Vinext do Sites. Com as dependências instaladas, rode `node --test test/canais.test.mjs test/fluxos.test.mjs` e `node node_modules/typescript/bin/tsc --noEmit --incremental false`. O teste de canais usa SQLite em memória e identidades fictícias. O build é `npm run build`. Em uma instalação local nova, depois do build, aplique a migração com `node --import ./scripts/sites-env.mjs ./node_modules/wrangler/bin/wrangler.js d1 execute DB --local --config dist/server/wrangler.json --persist-to .wrangler/state --file drizzle/0000_delivery.sql`.
+Use Node 24 e o fluxo Vinext do Sites. Com as dependências instaladas, rode `node --test test/canais.test.mjs test/fluxos.test.mjs test/entregas.test.mjs` e `node node_modules/typescript/bin/tsc --noEmit --incremental false`. O teste de canais usa SQLite em memória e identidades fictícias. O build é `npm run build`. Em uma instalação local nova, depois do build, aplique a migração com `node --import ./scripts/sites-env.mjs ./node_modules/wrangler/bin/wrangler.js d1 execute DB --local --config dist/server/wrangler.json --persist-to .wrangler/state --file drizzle/0000_delivery.sql`.
 
 ## Antes de operar
 
 Mantenha a audiência privada. Não basta abrir o acesso ao Site. A versão pública precisa de entrada vinculada à loja, controle de acesso por função no painel, separação dos dados de produção e de teste, validação de endereços, cobertura, privacidade, prevenção de abuso, conciliação, tratamento de cancelamentos e validação com a equipe. Substitua a linha única de estado por tabelas com índices, trilha de auditoria e recuperação antes de ganhar escala. A prévia limita o estado a um milhão de caracteres. Revise cardápio, fichas técnicas, preços, fretes, pagamentos e responsáveis. Homologue o aplicativo e obtenha autorização e credenciais oficiais antes de conectar o iFood. Use o cofre de segredos da hospedagem. Não inclua credenciais em código ou arquivo de configuração.
 
 Documentação oficial do [iFood](https://developer.ifood.com.br/pt-BR), [homologação](https://developer.ifood.com.br/en-US/docs/food/guides/modules/order/homologation) e [autorização da loja](https://developer.ifood.com.br/en-US/docs/getting-started/first-steps/request-access).
+## Casos de aceitação do iFood
+
+Em **Simular pedido**, selecione **iFood** e crie duas simulações diferentes. Escolha **Entrega pela loja** na primeira e **Entrega pelo iFood** na segunda. Inicie o preparo de ambas e marque como prontas. As duas aparecem em Pedidos. Só a primeira fica elegível em Entregas, inclusive no servidor. A segunda avança no quadro ao simular coleta e entrega, sem atribuir um entregador próprio.
+
+Abra os detalhes de um pedido novo do iFood e use **Reenviar evento do iFood**. Repita após iniciar o preparo e no histórico após a entrega. O número deve continuar o mesmo, com uma única baixa e uma única venda ao final. A aplicação reaproveita a referência do pedido e o identificador do evento original. As ações de coleta e conclusão simulam apenas alterações locais de estado. Para pedidos de teste antigos, anteriores à inclusão do identificador de evento, faça uma nova simulação.

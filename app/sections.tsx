@@ -2,21 +2,21 @@
 import {useState,useMemo} from "react"
 import {Bike,Check,Plus,Route,Wallet,Boxes,TriangleAlert} from "lucide-react"
 import {drivers,places,ingredients,day,time,sum,money,pay,categories,reasons} from "@/lib/menu"
-import {route,type State} from "@/lib/logic"
+import {route,storeQueue,type State} from "@/lib/logic"
 import {Options,token} from "./shared"
 
 export type Ops={state:State,busy:boolean,now:number,send:(action:Record<string,unknown>,message:string)=>Promise<boolean>}
 function stamp(t:number){return day(t).slice(5).split('-').reverse().join('/')+' · '+time(t)}
 export function Trips({state,send,busy}:Ops){
- const ready=state.orders.filter(o=>o.status===2)
- const out=state.orders.filter(o=>o.status===3).sort((a,b)=>(a.trip??0)-(b.trip??0)||(a.position??0)-(b.position??0))
+ const ready=storeQueue(state,2)
+ const out=storeQueue(state,3).sort((a,b)=>(a.trip??0)-(b.trip??0)||(a.position??0)-(b.position??0))
  const [driver,assign]=useState(1),[chosen,set]=useState<number[]|null>(null)
  const selected=ready.filter(o=>!chosen||chosen.includes(o.id)).slice(0,8)
  const current=selected.map(o=>o.id)
  const r=useMemo(()=>route(selected),[current.join(',')])
  const active=out.some(o=>o.driver===driver)
  return <div className="cols"><div className="stack"><section className="sheet pad"><h2 className="row"><Route/>Montar rota</h2>
- <p>Selecione até 8 pedidos prontos para a mesma saída.</p>
+ <p>Selecione até 8 pedidos prontos com entrega pela loja. Entregas pelo iFood ficam em Pedidos.</p>
  {!ready.length&&<div className="empty">Não há pedidos prontos.</div>}
  {ready.map(o=>{const p=places[o.person];return <label key={o.id} className="checkline"><input type="checkbox" checked={current.includes(o.id)} disabled={selected.length===8&&!current.includes(o.id)} onChange={e=>set(e.target.checked?[...current,o.id]:current.filter(x=>x!==o.id))}/><div><b>#{o.id} · {p.name}</b><p>{p.street} · {p.district}</p></div></label>})}
  <Options label="Entregador" list={drivers.map((d,i)=>d+(out.some(o=>o.driver===i)?' · em entrega':''))} value={driver} set={assign}/>

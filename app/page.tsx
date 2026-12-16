@@ -2,13 +2,14 @@
 import {useEffect,useState,useRef,type ReactNode} from "react"
 import {Bike,Bot,Boxes,Check,ChefHat,CircleCheck,ClipboardList,Clock3,History,Inbox,LayoutGrid,Link2,MapPin,PackageCheck,Plus,RefreshCw,Route,Search,ShoppingBag,Store,Wallet,WalletCards,X} from "lucide-react"
 import {items,places,pay,sum,time,day,channels,drivers,ingredients,stages,money,type Basket} from "@/lib/menu"
-import type {Order,State} from "@/lib/logic"
+import {replayPlacement,type Order,type State} from "@/lib/logic"
 import {Cash,Stock,Trips,type Ops} from "./sections"
 import {BasketForm,Notice,request,token} from "./shared"
 
 const tabs=['Pedidos','Entregas','Caixa','Estoque']
 const navIcons=[ClipboardList,Bike,Wallet,Boxes]
 const actions=['Iniciar preparo','Marcar pronto','Despachar','Concluir entrega']
+function actionTitle(o:Order){return o.delivery==='ifood'&&o.status===2?'Simular coleta':o.delivery==='ifood'&&o.status===3?'Simular entrega':actions[o.status]}
 const stageIcon=[Inbox,ChefHat,PackageCheck,Bike]
 function Source({channel:c}:{channel:number}){
  const Icon=[Link2,Store,Bot][c]
@@ -30,9 +31,9 @@ function Card({o,view,next,busy}:{o:Order,view:()=>void,next:()=>void,busy:boole
  <div className="where"><MapPin/>{p.district}</div>
  <div className="lines">{o.q.map((n,i)=>n>0&&<div key={i}><b>{n}×</b> {items[i].name} <small>{items[i].size}</small></div>)}</div>
  <div className="apart foot"><span className="row"><Clock3/>{time(o.created)}</span><strong>{money(o.total)}</strong></div>
- {o.status===3&&<div className="where"><Bike/> {drivers[o.driver!]}</div>}
+ {(o.channel===1||o.status===3)&&<div className="where carrier"><Bike/> {o.delivery==='ifood'?'Entrega pelo iFood':o.status===3?drivers[o.driver!]:'Entrega pela loja'}</div>}
  </button>
- <button className="move" disabled={busy} onClick={next}>{actions[o.status]}</button></article>
+ <button className="move" disabled={busy} onClick={next}>{actionTitle(o)}</button></article>
 }
 function Board({state:s,open,send,busy}:{state:State,open:(o:Order)=>void,send:Ops['send'],busy:boolean}){
  const [query,search]=useState(''),[channel,select]=useState(-1),[history,show]=useState(false)
@@ -58,29 +59,38 @@ function Board({state:s,open,send,busy}:{state:State,open:(o:Order)=>void,send:O
  {!orders.length&&<div className="empty">Sem pedidos</div>}</div>})}</section>}
  </>
 }
-function Details({o,send,busy,close,go}:{o:Order,send:Ops['send'],busy:boolean,close:()=>void,go:()=>void}){
+function Details({o,state,send,busy,close,go}:{o:Order,state:State,send:Ops['send'],busy:boolean,close:()=>void,go:()=>void}){
  const [cancel,ask]=useState(false),[driver,assign]=useState(0)
  const p=places[o.person]
+ const outside=o.delivery==='ifood'
+ const eventStep=outside&&o.status>=2
+ const sales=state.cash.filter(r=>r.key==='order'+o.id).length
+ const moves=state.moves.filter(r=>r.key==='start'+o.id).length
+ const count=state.orders.filter(r=>r.key===o.key).length
  return <Modal close={close} title={'Pedido #'+o.id}>
  <div className="apart gap"><Source channel={o.channel}/><span>{time(o.created)} · {stages[o.status]}</span></div>
- <div className="note"><b>{p.name}</b><p>{p.street} · {p.district}</p>{o.driver!==undefined&&<p>Entregador · {drivers[o.driver]}</p>}</div>
+ <div className="note"><b>{p.name}</b><p>{p.street} · {p.district}</p>{o.channel===1&&<p>{outside?'Entrega pelo iFood · Fora das rotas da loja':'Entrega pela loja'}</p>}{o.driver!==undefined&&<p>Entregador · {drivers[o.driver]}</p>}</div>
  <div className="summary">
  {o.q.map((n,i)=>n>0&&<div key={i}><span>{n}× {items[i].name} · {items[i].size}</span><span>{money(items[i].price*n)}</span></div>)}
  <div>Entrega<span>{money(p.fee)}</span></div><div><b>Total · {pay[o.method]}</b><b>{money(o.total)}</b></div></div>
- {o.status===2&&!cancel&&<><label>Entregador<select value={driver} onChange={e=>assign(+e.target.value)}>{drivers.map((d,i)=><option key={i} value={i}>{d}</option>)}</select></label>
+ {o.status===2&&outside&&!cancel&&<p className="note">Aguardando a coleta pelo iFood. Simule o aviso de retirada para acompanhar a entrega no painel.</p>}
+ {o.status===2&&!outside&&!cancel&&<><label>Entregador<select value={driver} onChange={e=>assign(+e.target.value)}>{drivers.map((d,i)=><option key={i} value={i}>{d}</option>)}</select></label>
  <button className="link wide" onClick={go}><Route/>Montar rota com outros pedidos</button></>}
  {o.status===3&&!cancel&&<p className="note">Ao concluir, o total será lançado no caixa de teste.</p>}
  {o.status<4&&(cancel?<><p className="note">Cancelar este pedido? {o.status!==0&&'Os ingredientes usados no preparo continuarão baixados.'}</p><button className="danger wide" disabled={busy} onClick={()=>send({kind:'cancel',id:o.id,from:o.status},'Pedido cancelado')}>Confirmar cancelamento</button><button className="link wide" onClick={()=>ask(false)}>Voltar</button></>:<>
- <button className="primary wide" disabled={busy} onClick={()=>send({kind:'advance',id:o.id,from:o.status,driver},o.status===3?'Entrega concluída e venda registrada':'Pedido atualizado')}>{actions[o.status]}</button><button className="link red wide" disabled={busy} onClick={()=>ask(true)}>Cancelar pedido</button></>)}
+ <button className="primary wide" disabled={busy} onClick={()=>send(eventStep?{kind:'ifoodUpdate',id:o.id,from:o.status}:{kind:'advance',id:o.id,from:o.status,driver},o.status===3?'Entrega concluída e venda registrada':'Pedido atualizado')}>{actionTitle(o)}</button><button className="link red wide" disabled={busy} onClick={()=>ask(true)}>Cancelar pedido</button></>)}
+ {o.channel===1&&o.eventId&&!cancel&&<section className="event"><div className="apart"><b>Evento de teste do iFood</b><small>#{o.id}</small></div><p>{count} pedido · {moves} {moves===1?'baixa':'baixas'} · {sales} {sales===1?'venda':'vendas'}</p><button className="soft wide" disabled={busy} onClick={()=>send(replayPlacement(o),'Evento recebido')}><RefreshCw/>Reenviar evento do iFood</button></section>}
  </Modal>
 }
 function Simulate({close,busy,send}:{close:()=>void,busy:boolean,send:Ops['send']}){
  const [channel,select]=useState(1)
+ const [delivery,assign]=useState("ifood")
  const [key,ref]=useState(token)
  return <Modal close={close} title="Simular pedido"><div className="switch gap">{channels.map((c,i)=><button key={i} aria-pressed={i===channel} onClick={()=>{select(i);ref(token())}}>{c}</button>)}</div>
  {channel===0?<><p className="note">Abra o cardápio separado e use um perfil de teste. O pedido aparecerá no quadro.</p><a className="primary wide" href="/pedir" target="_blank" rel="noopener">Abrir cardápio</a></>:<>
  <p className="note">{channel===1?'Exemplo de recebimento do iFood. A integração oficial está pendente.':'Teste manual do canal do agente de IA. Nenhuma conversa ou mensagem é enviada.'}</p>
- <BasketForm busy={busy} submit={(b:Basket)=>send({...b,kind:'create',key,channel},'Pedido registrado')}/></>}</Modal>
+ {channel===1&&<label>Quem faz a entrega?<select value={delivery} onChange={e=>assign(e.target.value)}><option value="ifood">Entrega pelo iFood</option><option value="store">Entrega pela loja</option></select></label>}
+ <BasketForm busy={busy} submit={(b:Basket)=>send({...b,kind:'create',key,channel,...(channel===1?{delivery,eventId:'placed-'+key}:{})},'Pedido registrado')}/></>}</Modal>
 }
 export default function Home(){
  const [tab,select]=useState(0),[data,set]=useState<State|null>(null),[busy,lock]=useState(false),[loading,load]=useState(true),[error,fail]=useState(''),[msg,toast]=useState('')
@@ -105,7 +115,7 @@ export default function Home(){
   try{
    const r=await request('/api/painel',{key:token(),...a})
    accept(r);open(null)
-   toast(r.dup?(r.id?'Pedido já registrado · #'+r.id:'Movimento já registrado'):title+(r.id?' · #'+r.id:''))
+   toast(r.dup?(r.id?'Evento repetido · Pedido #'+r.id+' sem alteração':'Movimento já registrado'):title+(r.id?' · #'+r.id:''))
    return true
   }catch(e){fail((e as Error).message);refresh(true);return false}
   finally{pending.current=false;lock(false)}
@@ -130,7 +140,7 @@ export default function Home(){
  {!ops?<section className="sheet center fallback">{loading?'Abrindo painel…':<button onClick={()=>refresh()} className="primary">Tentar novamente</button>}</section>:tab===0?<Board {...ops} open={o=>open(o.id)}/>:tab===1?<Trips {...ops}/>:tab===2?<Cash {...ops}/>:<Stock {...ops}/>}
  <footer>Dados fictícios · Nenhum pedido real · Horário de Brasília</footer>
  </main>
- {popup==='add'?<Simulate close={close} busy={busy} send={send}/>:current?<Details o={current} close={close} go={()=>change(1)} busy={busy} send={send}/>:null}
+ {popup==='add'?<Simulate close={close} busy={busy} send={send}/>:current?<Details o={current} state={data!} close={close} go={()=>change(1)} busy={busy} send={send}/>:null}
  {popup!==null&&error&&<Modal title="Confira os dados" close={()=>fail('')}>{alert}</Modal>}
  {msg&&<div className="toast" role="status"><Check/>{msg}</div>}</div>
 }
