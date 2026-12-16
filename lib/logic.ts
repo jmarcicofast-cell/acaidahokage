@@ -1,0 +1,112 @@
+import {items,places,pay,sum,subtotal,ingredients,drivers,day,channels,categories,reasons,type Basket} from "./menu.ts"
+export type Order=Basket & {id:number,created:number,changed:number,status:number,channel:number,key:string,total:number,driver?:number,trip?:number,position?:number}
+export type Entry={key:string,time:number,label:string,method:number,value:number}
+export type Movement={key:string,time:number,label:string,delta:number[]}
+export type State={orders:Order[],cash:Entry[],stock:number[],moves:Movement[],next:number,trip:number,closed:string[]}
+type Action={kind:string,key:string,[field:string]:unknown}
+export class Issue extends Error{}
+function check(x:unknown,msg='Confira os dados da simulação.'):asserts x { if(!x)throw new Issue(msg) }
+function int(x:unknown,max:number,min=0):x is number {return typeof x==='number' && Number.isInteger(x) && x>=min && x<=max}
+function inventory(s:State,m:Movement){
+ const next=s.stock.map((v,i)=>v+m.delta[i])
+ const low=next.findIndex(v=>v<0)
+ check(low<0,'Estoque insuficiente de '+ingredients[low]?.[0]+'. Faça uma reposição.')
+ s.stock=next
+ s.moves.unshift(m)
+}
+function recipe(o:Order){return ingredients.map((_,i)=>sum(o.q.map((v,j)=>v*items[j].use[i])))}
+function insert(s:State,b:Basket,c:number,key:string,t:number){
+ const {person,q,method}=b
+ check(int(person,places.length-1)&&int(method,pay.length-1)&&Array.isArray(q)&&q.length===items.length&&q.every(n=>int(n,10))&&sum(q)>0&&sum(q)<=10,'Escolha de 1 a 10 itens e um perfil fictício.')
+ const o:Order={id:s.next++,person,q,method,channel:c,key,total:subtotal(q)+places[person].fee,created:t,changed:t,status:0}
+ s.orders.unshift(o)
+ return o
+}
+function step(s:State,o:Order,to:number,t:number,driver?:number){
+ check(o.status<4&&(to===o.status+1 || to===5),'A etapa mudou. Atualize o painel.')
+ if(to===1)inventory(s,{key:'start'+o.id,time:t,label:'Preparo #'+o.id,delta:recipe(o).map(x=>-x)})
+ if(to===3){check(int(driver,drivers.length-1),'Selecione o entregador.');o.driver=driver}
+ if(to===4){
+   check(!s.closed.includes(day(t)),'Reabra o caixa antes de concluir a entrega.')
+   s.cash.unshift({key:'order'+o.id,time:t,method:o.method,label:'Pedido #'+o.id+' · '+channels[o.channel],value:o.total})
+ }
+ // After preparation consumed ingredients remain spent, even on cancellation.
+ o.status=to
+ o.changed=t
+}
+export function seed(now=Date.now()):State{
+ const s:State={orders:[],cash:[],stock:[15000,3500,1500,1250,900,85],moves:[],next:1041,trip:0,closed:[]}
+ const plans:[number,number,number[],number,number,number][]=[
+ [8,1,[0,0,1],4,0,86],[9,0,[2,0,0],4,2,71],[6,2,[1,1,0],3,1,41],
+ [5,0,[1,0,1],2,0,28],[4,1,[0,2,0],2,1,24],[3,2,[0,1,1],1,0,18],
+ [2,0,[2,0,0],1,2,13],[1,1,[0,1,0],0,1,7],[0,0,[1,0,1],0,0,3]]
+ const start=Date.parse(day(now)+'T00:00:00-03:00')
+ s.cash.push({key:'init',time:Math.max(start,now-90*60000),label:'Fundo de caixa',method:2,value:10000})
+ for(const [person,c,q,stage,method,ago] of plans){
+  const t=Math.max(start,now-ago*60000)
+  const o=insert(s,{person,q,method},c,'seed-'+person,t)
+  for(let n=1;n<=stage;n++)step(s,o,n,Math.min(now,t+n*180000),0)
+ }
+ return s
+}
+export function mutate(s:State,a:Action,t=Date.now()):{dup:boolean,id?:number}{
+ check(a && typeof a==='object' && typeof a.key==='string' && /^[a-zA-Z0-9_-]{8,80}$/.test(a.key))
+ const k='manual-'+a.key
+ if(a.kind==='create'){
+   const c=a.channel
+   check(int(c,2))
+   const key='hokage-demo:'+c+':'+a.key
+   const existing=s.orders.find(o=>o.key===key)
+   if(existing) return {dup:true,id:existing.id}
+   const o=insert(s,a as unknown as Basket,c,key,t)
+   return {dup:false,id:o.id}
+ }
+ if(a.kind==='advance'||a.kind==='cancel'){
+   const o=s.orders.find(o=>o.id===a.id)
+   check(o,'Pedido não encontrado.')
+   check(int(a.from,3)&&a.from===o.status,'A etapa mudou. Atualize o painel.')
+   step(s,o,a.kind==='cancel'?5:o.status+1,t,a.driver as number)
+ }else if(a.kind==='dispatch'){
+   const ids=a.ids
+   check(Array.isArray(ids)&&ids.length>0&&ids.length<=8&&new Set(ids).size===ids.length,'Selecione até 8 pedidos prontos.')
+   const trip=++s.trip
+   for(const [i,id] of ids.entries()){
+    const o=s.orders.find(o=>o.id===id)
+    check(o?.status===2,'Um dos pedidos já saiu. Atualize o painel.')
+    step(s,o,3,t,a.driver as number)
+    o.position=i+1
+    o.trip=trip
+   }
+ }else if(a.kind==='cash'){
+   if(s.cash.some(row=>row.key===k))return {dup:true}
+   check(!s.closed.includes(day(t)),'O caixa de hoje está fechado.')
+   check(int(a.reason,categories.length-1)&&int(a.value,9999999,1)&&int(a.method,pay.length-1))
+   s.cash.unshift({key:k,time:t,label:categories[a.reason],method:a.method,value:a.value*(a.reason<2?1:-1)})
+ }else if(a.kind==='close'||a.kind==='reopen'){
+   const date=day(t)
+   check(a.date===date,'Atualize a página para a data de hoje.')
+   s.closed=s.closed.filter(d=>d!==date)
+   if(a.kind==='close')s.closed.push(date)
+ }else if(a.kind==='stock'){
+   if(s.moves.some(row=>row.key===k))return {dup:true}
+   check(int(a.reason,reasons.length-1)&&int(a.value,999999,1)&&int(a.index,ingredients.length-1))
+   const delta=ingredients.map(()=>0)
+   delta[a.index]=a.value*(a.reason%2===0?1:-1)
+   inventory(s,{key:k,time:t,label:reasons[a.reason]+' · '+ingredients[a.index][0],delta})
+ }else throw new Issue('Operação indisponível.')
+ return {dup:false}
+}
+// Small batches use exact open-path search with a branch-and-bound cutoff.
+export function route(orders:Order[]){
+ const points=[{x:0,y:0},...orders.map(o=>places[o.person])]
+ const dist=points.map(p=>points.map(q=>Math.hypot(p.x-q.x,p.y-q.y)))
+ let best=Infinity,seq:number[]=[]
+ function visit(last:number,left:number[],path:number[],km:number){
+  if(km>=best)return
+  if(!left.length){best=km;seq=path;return}
+  for(const n of left)visit(n,left.filter(x=>x!==n),[...path,n],km+dist[last][n])
+ }
+ if(orders.length>8)throw new Issue('Selecione até 8 entregas.')
+ visit(0,orders.map((_,i)=>i+1),[],0)
+ return {km:best,stops:seq.map(n=>orders[n-1])}
+}

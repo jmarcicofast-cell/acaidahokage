@@ -1,0 +1,27 @@
+# Açaí da Hokage
+
+Prévia privada de uma operação exclusivamente por delivery. Apenas simulação. O projeto anterior continua independente. Não há importação, integração com iFood, cobrança, despacho real ou comunicação externa com clientes.
+
+## Teste guiado
+
+1. Abra o painel em `/` com a conta proprietária do Site. Use **Abrir cardápio** ou o atalho **Cardápio** no celular para acessar `/pedir` em outra aba.
+2. Adicione um açaí, escolha um perfil fictício e simule o pedido. Volte a **Pedidos**. A atualização ocorre ao ganhar foco, ao usar o botão de atualizar ou em até 14 segundos com a aba visível.
+3. Compare com **Simular pedido** nos canais iFood e Agente IA. Veja os detalhes pelo número do pedido. Verifique os insumos em **Estoque** depois de iniciar o preparo.
+4. Marque como pronto e abra **Entregas**. Selecione até oito pedidos e um entregador. A sequência usa a menor distância em linha reta entre pontos fictícios, com partida na loja, sem retorno, ruas ou trânsito.
+5. Conclua uma entrega e confira o histórico e o caixa. O valor inclui o frete. Experimente uma retirada, feche o caixa e reabra para continuar lançando.
+
+Cada conta autenticada no Site tem sua própria simulação no D1. O armazenamento local de desenvolvimento é independente e usa uma identidade fictícia compilada apenas em desenvolvimento. A migração está em `drizzle/0000_delivery.sql`. As alterações são gravadas com verificação atômica de revisão. Cada pedido é identificado pela combinação de loja de teste, canal e referência. A receita é descontada ao iniciar o preparo. Cancelamentos após essa etapa mantêm o consumo. Apenas entregas concluídas registram venda. Caixa e datas usam horário de Brasília.
+
+## Agente e API
+
+O endpoint MCP privado `/mcp` declara as ferramentas `cardapio_teste` e `simular_pedido`. A segunda aceita somente índices de produtos, perfil e meio de pagamento fictícios, além de uma referência opaca que o agente deve reaproveitar nas retentativas. A simulação manual no painel não exige um agente conectado. O pedido pelo link só retorna recibo com número e sinal de reenvio.
+
+## Validação para desenvolvimento
+
+Use Node 24 e o fluxo Vinext do Sites. Com as dependências instaladas, rode `node --test test/canais.test.mjs test/fluxos.test.mjs` e `node node_modules/typescript/bin/tsc --noEmit --incremental false`. O teste de canais usa SQLite em memória e identidades fictícias. O build é `npm run build`. Em uma instalação local nova, depois do build, aplique a migração com `node --import ./scripts/sites-env.mjs ./node_modules/wrangler/bin/wrangler.js d1 execute DB --local --config dist/server/wrangler.json --persist-to .wrangler/state --file drizzle/0000_delivery.sql`.
+
+## Antes de operar
+
+Mantenha a audiência privada. Não basta abrir o acesso ao Site. A versão pública precisa de entrada vinculada à loja, controle de acesso por função no painel, separação dos dados de produção e de teste, validação de endereços, cobertura, privacidade, prevenção de abuso, conciliação, tratamento de cancelamentos e validação com a equipe. Substitua a linha única de estado por tabelas com índices, trilha de auditoria e recuperação antes de ganhar escala. A prévia limita o estado a um milhão de caracteres. Revise cardápio, fichas técnicas, preços, fretes, pagamentos e responsáveis. Homologue o aplicativo e obtenha autorização e credenciais oficiais antes de conectar o iFood. Use o cofre de segredos da hospedagem. Não inclua credenciais em código ou arquivo de configuração.
+
+Documentação oficial do [iFood](https://developer.ifood.com.br/pt-BR), [homologação](https://developer.ifood.com.br/en-US/docs/food/guides/modules/order/homologation) e [autorização da loja](https://developer.ifood.com.br/en-US/docs/getting-started/first-steps/request-access).
