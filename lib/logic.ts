@@ -1,10 +1,11 @@
 import {items,places,pay,sum,ingredients,drivers,day,channels,categories,reasons,type Basket} from "./menu.ts"
+import {mutateSupplier,type SupplierBook} from "./suppliers.ts"
 import type {MenuComplement} from "./menuCatalog.ts"
 export type Listing=Pick<typeof items[number],"name"|"size"|"desc"|"price"> & {category?:string,weightGrams?:number,serves?:number,packagingIndex?:number,baseGrams?:number,complements?:{id:string,grams:number}[],use?:number[],art?:string,special?:boolean}
 export type Order=Basket & {catalog?:Listing[],id:number,created:number,changed:number,status:number,channel:number,key:string,total:number,delivery?:"store"|"ifood",eventId?:string,logistics?:string[],driver?:number,trip?:number,position?:number}
 export type Entry={key:string,time:number,label:string,method:number,value:number}
 export type Movement={key:string,time:number,label:string,delta:number[]}
-export type State={menuCategories?:string[],menuComplements?:MenuComplement[],buying?:Buying,catalog?:Listing[],menuVersion?:number,orders:Order[],cash:Entry[],stock:number[],moves:Movement[],next:number,trip:number,closed:string[]}
+export type State={suppliers?:SupplierBook,menuCategories?:string[],menuComplements?:MenuComplement[],buying?:Buying,catalog?:Listing[],menuVersion?:number,orders:Order[],cash:Entry[],stock:number[],moves:Movement[],next:number,trip:number,closed:string[]}
 type Action={kind:string,key:string,[field:string]:unknown}
 export class Issue extends Error{}
 function check(x:unknown,msg='Confira os dados da simulação.'):asserts x { if(!x)throw new Issue(msg) }
@@ -71,7 +72,7 @@ export function seed(now=Date.now()):State{
 }
 type Offer={id:string,index:number,supplier:string,brand:string,pack:number,price:number,extra:number}
 type BuyCard={index:number,qty:number,offer?:Offer}
-type Receipt=Offer & {time:number,count:number,total:number,key:string}
+type Receipt=Offer & {time:number,count:number,total:number,key:string,paid?:number}
 type Buying={version:number,offers:Offer[],cards:BuyCard[],receipts:Receipt[]}
 function buy(s:State,a:Action,t:number){
  const b=s.buying??={version:0,offers:[],cards:[],receipts:[]}
@@ -123,9 +124,11 @@ function buy(s:State,a:Action,t:number){
      const offer=readOffer(i),count=quantity(a.count),units=count*offer.pack
      check(units<=999999,'Quantidade acima do limite.')
      const total=offer.price*count+offer.extra
+     check(a.paid===undefined||int(a.paid,total),"Confira o valor pago.")
+     const paid=typeof a.paid==="number"?a.paid:undefined
      const delta=ingredients.map((_,index)=>index===i?units:0)
      inventory(s,{key:'buy-'+a.key,time:t,label:'Reposição · '+ingredients[i][0]+' · '+offer.supplier,delta})
-     b.receipts.unshift({...offer,time:t,count,total,key:a.key})
+     b.receipts.unshift({...offer,time:t,count,total,key:a.key,paid})
      b.cards=b.cards.filter(c=>c.index!==i)
      break
    }
@@ -138,6 +141,7 @@ function buy(s:State,a:Action,t:number){
 export function mutate(s:State,a:Action,t=Date.now()):{dup:boolean,id?:number}{
  check(a && typeof a==='object' && typeof a.key==='string' && /^[a-zA-Z0-9_-]{8,80}$/.test(a.key))
  if(a.kind==='buy')return buy(s,a,t)
+ if(a.kind==='supplier')return mutateSupplier(s,a,t,check)
  const k='manual-'+a.key
  if(a.kind==='create'){
    const c=a.channel

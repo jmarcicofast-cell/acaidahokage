@@ -33,6 +33,10 @@ export function act(store: Store, uid: string, owner: string, action: Parameters
   const {role} = view(store, uid, owner)
   const {kind} = action
   const full = role === "proprietário" || role === "gerente"
+  if(kind==="supplier"){
+    if(!full)throw new Issue("Acesso restrito para este perfil.")
+    return mutate(store.state,action)
+  }
   if(["editMenu","menuCategory","menuComplement"].includes(kind)){
     if(!full)throw new Issue("Acesso restrito para este perfil.")
     return editCatalog(store.state,action)
