@@ -6,20 +6,18 @@ import {storeQueue,type State} from "@/lib/logic"
 import {Options,token} from "./shared"
 
 import {roundTripTools} from "./roundTrip"
-export const {Circuit,DriverTrip}=roundTripTools(React,places,loadLeaflet)
+export const {Circuit,DriverTrip,LiveMap,canGroup}=roundTripTools(React,places,loadLeaflet)
 export type Ops={state:State,busy:boolean,now:number,send:(action:Record<string,unknown>,message:string)=>Promise<boolean>}
 function stamp(t:number){return day(t).slice(5).split('-').reverse().join('/')+' · '+time(t)}
 export function Trips({state,send,busy}:Ops){
- const ready=storeQueue(state,2)
+ const ready=state.orders.filter(canGroup)
  const out=storeQueue(state,3).sort((a,b)=>(a.trip??0)-(b.trip??0)||(a.position??0)-(b.position??0))
- const [driver,assign]=useState(1),[chosen,set]=useState<number[]|null>(null)
- const selected=ready.filter(o=>!chosen||chosen.includes(o.id)).slice(0,8)
+ const [driver,assign]=useState(1),[chosen,set]=useState<number[]>([])
+ const selected=ready.filter(o=>chosen.includes(o.id)).slice(0,8)
  const current=selected.map(o=>o.id)
  const active=out.some(o=>o.driver===driver)
  return <div className="cols"><div className="stack"><section className="sheet pad"><h2 className="row"><Route/>Montar rota</h2>
- <p>Selecione até 8 pedidos prontos com entrega pela loja. Entregas pelo iFood ficam em Pedidos.</p>
- {!ready.length&&<div className="empty">Não há pedidos prontos.</div>}
- {ready.map(o=>{const p=places[o.person];return <label key={o.id} className="checkline"><input type="checkbox" checked={current.includes(o.id)} disabled={selected.length===8&&!current.includes(o.id)} onChange={e=>set(e.target.checked?[...current,o.id]:current.filter(x=>x!==o.id))}/><div><b>#{o.id} · {p.name}</b><p>{p.street} · {p.district}</p></div></label>})}
+ <LiveMap orders={state.orders} current={current} set={set}/>
  <Options label="Entregador" list={drivers.map((d,i)=>d+(out.some(o=>o.driver===i)?' · em entrega':''))} value={driver} set={assign}/>
  {active&&<p className="caption">Este entregador já está em outra rota.</p>}
  </section>
@@ -28,7 +26,7 @@ export function Trips({state,send,busy}:Ops){
  {out.map(o=><div className="delivery" key={o.id}><div className="grow"><b>#{o.id} · {places[o.person].name}</b><p>{places[o.person].street} · {places[o.person].district}</p><p>{drivers[o.driver!]} {o.trip&&'· Rota '+o.trip+' · Parada '+o.position} · {pay[o.method]} · {money(o.total)}</p></div>
  <button disabled={busy} className="soft" onClick={()=>send({kind:'advance',id:o.id,from:3},'Entrega concluída e venda registrada')}>Concluir</button></div>)}</section></div>
  <section className="sheet pad"><h2>Circuito de entregas</h2>
- <Circuit key={selected.map(o=>o.id+"-"+o.person).join(",")} orders={selected} driver={drivers[driver]} busy={busy||active} start={async(ids:number[])=>{if(await send({kind:'dispatch',ids,driver},'Rota iniciada por '+drivers[driver]))set(null)}}/></section></div>
+ <Circuit key={selected.map(o=>o.id+"-"+o.person).join(",")} orders={selected} driver={drivers[driver]} busy={busy||active||selected.some(o=>o.status!==2)} start={async(ids:number[])=>{if(await send({kind:'dispatch',ids,driver},'Rota iniciada por '+drivers[driver]))set([])}}/></section></div>
 }
 export function Cash({state:s,busy,send,now}:Ops){
  const today=day(now),[date,pick]=useState(''),dateKey=date||today

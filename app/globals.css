@@ -329,3 +329,21 @@ body:has(.shop){background:#faf9fc}
 .hkKey b+b:before{border-top:4px dashed #087866}
 .hkTrip small{color:#5a327e;font-size:.88rem}.hkReturn{background:#e5f7f0;color:#085c50;font-size:1rem}
 .hkTrip a.soft{display:inline-flex;margin:6px 0;padding:10px 12px}
+
+.hkLive{margin-top:12px;min-width:0}.hkBar,.hkLegend{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin:10px 0}
+.hkLegend{justify-content:flex-start;gap:6px 14px;font-size:.875rem}.hkLegend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px}
+.hkCanvas{position:relative;min-width:0;isolation:isolate}.hkLiveMap{height:clamp(310px,43vh,490px);border-radius:15px}
+.hkFit{position:absolute;top:10px;right:10px;z-index:600;background:white;box-shadow:0 1px 6px #22113533}
+.hkLive button.soft,.hkExpand{padding:9px 12px;font-size:.9rem}
+.hkChips{display:grid;justify-items:center;gap:1px}.hkChips span{display:block;background:#332341;color:white;border-radius:16px;border:2px solid white;box-shadow:0 2px 6px #26153844;font:bold 13px/21px system-ui;padding:0 7px;white-space:nowrap}
+.hkChips span.picked{outline:3px solid #6528ac}
+.hkRows{max-height:295px;overflow:auto;overscroll-behavior:contain;margin:8px 0}
+.hkOrder{display:flex;align-items:center;gap:10px;padding:10px;border:1px solid #ebe5f1;border-radius:12px;margin:5px 0;font-weight:400;cursor:pointer}
+.hkOrder input{width:18px;height:18px;accent-color:#672aab;flex:none}.hkOrder span span{display:block;font-size:.9rem;margin-top:4px}
+.hkOrder.chosen{background:#f4edff;border-color:#7837be}.hkOrder.focused{border-left:4px solid #7634b9}
+.hkLive small{display:block;color:#655772;line-height:1.4;margin:10px 0}
+.hkFull{position:fixed;inset:0;z-index:10000;background:white;margin:0;padding:16px;display:flex;flex-direction:column;overflow:auto;color:#261538}
+.hkFull .hkWorkspace{display:grid;grid-template-columns:minmax(0,1fr) minmax(295px,26%);gap:18px;flex:1;min-height:0}
+.hkFull .hkLiveMap,.hkFull .hkRoad{height:100%;margin:0;min-height:0}.hkFull .hkPanel{display:flex;flex-direction:column;min-height:0;overflow:auto}.hkFull .hkRows{flex:1;max-height:none;min-height:100px}
+.hkFull .hkBar{margin:4px 0}.hkFull .hkLegend{margin:8px 0 12px}
+@media(max-width:730px){.hkFull{padding:10px}.hkFull .hkWorkspace{grid-template-columns:1fr;grid-template-rows:minmax(190px,55%) minmax(150px,1fr);gap:4px;min-height:370px}.hkFull .hkPanel p,.hkFull small{display:none}.hkFull .hkLegend{font-size:.81rem;gap:4px 9px}.hkFull .hkRows{min-height:60px}}

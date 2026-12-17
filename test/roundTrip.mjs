@@ -34,3 +34,70 @@ const fallback=await planTrip(orders,signal)
 assert.equal(fallback.road,false)
 assert.deepEqual(fallback.points[0],fallback.points.at(-1))
 console.log("Circuitos OK")
+
+const pins=[]
+const fake={...React,useState:v=>[v,()=>{}],useRef:()=>({current:null})}
+const {visibleOrders,canGroup,LiveMap}=roundTripTools(fake,places)
+const incoming=[0,1,2,3,4,5].map((status,id)=>({id,person:id,status}))
+incoming.push({id:6,status:2,person:1,delivery:"ifood"})
+assert.deepEqual(visibleOrders(incoming).map(o=>o.id),[0,1,2,3,6])
+assert.deepEqual(incoming.filter(canGroup).map(o=>o.id),[0,1,2])
+const panelMap=LiveMap({orders:incoming,current:[0],set:v=>pins.push(v)})
+function collect(node,type){
+ if(!node?.children)return []
+ return [...(node.type===type?[node]:[]),...node.children.flatMap(c=>collect(c,type))]
+}
+const checks=collect(panelMap,"input")
+assert.equal(checks.length,5)
+assert.equal(checks[0].props.checked,true)
+checks[1].props.onChange()
+assert.deepEqual(pins,[[0,1]])
+assert.equal(checks[3].props.disabled,true)
+assert.equal(checks[4].props.disabled,true)
+assert.ok(collect(panelMap,"button").some(b=>b.children.includes("Maximizar mapa")))
+const empty=LiveMap({orders:[],current:[],set:()=>{}})
+assert.ok(collect(empty,"div").some(d=>d.props?.className==="hkLiveMap"))
+console.log("Mapa de pedidos OK")
+
+const hooks=[],deps=[],effects=[]
+let cursor=0,selection=[],activeOrders=[]
+const events=new Map()
+const canvas={setView(){return this},fitBounds(){},invalidateSize(){}}
+const leaflet={
+ map:()=>canvas,divIcon:x=>x,layerGroup:()=>({addTo(){return this},clearLayers(){events.clear()}}),
+ tileLayer:()=>({on(){return this},addTo(){}}),
+ marker:(pt,options)=>({addTo(){return this},on(k,fn){events.set(options.title,fn)}})
+}
+globalThis.ResizeObserver=class{observe(){}}
+const mock={...fake,
+ useState(v){const i=cursor++;if(!(i in hooks))hooks[i]=v;return [hooks[i],x=>hooks[i]=x]},
+ useRef(v){const i=cursor++;return hooks[i]??={current:v}},
+ useEffect(fn,d){const i=cursor++;if(JSON.stringify(d)!==deps[i]){deps[i]=JSON.stringify(d);effects.push(fn)}}
+}
+const ui=roundTripTools(mock,places,async()=>leaflet)
+function draw(){
+ cursor=0
+ const view=ui.LiveMap({orders:activeOrders,current:selection,set:v=>selection=v})
+ collect(view,"div").filter(d=>d.props?.ref).forEach(d=>d.props.ref.current={})
+ effects.splice(0).forEach(fn=>fn())
+ return view
+}
+draw()
+await Promise.resolve()
+draw()
+assert.equal(events.size,0)
+activeOrders=incoming
+const view=draw()
+assert.equal(events.size,4)
+events.get("Rua 1 · #1 Em preparo, #6 Pronto · iFood")({originalEvent:{target:{dataset:{order:"1"}}}})
+assert.deepEqual(selection,[1])
+draw()
+activeOrders=[{...incoming[1],status:2}]
+draw()
+assert.ok(events.has("Rua 1 · #1 Pronto"))
+assert.deepEqual(selection,[1])
+globalThis.document={body:{style:{}}}
+globalThis.window={addEventListener(){},removeEventListener(){}}
+collect(view,"button")[0].props.onClick()
+assert.match(draw().props.className,/hkFull/)
+console.log("Atualização, clique e maximização OK")

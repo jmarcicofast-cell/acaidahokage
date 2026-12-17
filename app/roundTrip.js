@@ -62,7 +62,98 @@ export function roundTripTools(React,places,loadLeaflet){
        h("a",{className:"soft",href:"https://www.google.com/maps/dir/?api=1&travelmode=two-wheeler&destination="+pts[0],target:"_blank",rel:"noreferrer"},"Ir à próxima entrega"))
    }),h("a",{className:"soft",href:"https://www.google.com/maps/dir/?api=1&travelmode=two-wheeler&destination="+shop,target:"_blank",rel:"noreferrer"},"Voltar à loja simulada"))
  }
+ const stages=["Novo","Em preparo","Pronto","Em entrega"]
+ const colors=["#2353ae","#a34a07","#087650","#605772"]
+ const visibleOrders=orders=>orders.filter(o=>o.status>=0&&o.status<=3)
+ const canGroup=o=>o.delivery!=="ifood"&&o.status>=0&&o.status<=2
+ const stage=o=>stages[o.status]+(o.delivery==="ifood"?" · iFood":"")
+ function useExpand(){
+   const [large,expand]=useState(false)
+   useEffect(()=>{
+     if(!large)return
+     const old=document.body.style.overflow
+     document.body.style.overflow="hidden"
+     const escape=e=>{if(e.key==="Escape")expand(false)}
+     window.addEventListener("keydown",escape)
+     return ()=>{document.body.style.overflow=old;window.removeEventListener("keydown",escape)}
+   },[large])
+   return [large,h("button",{type:"button",className:"soft hkExpand","aria-expanded":large,onClick:()=>expand(!large)},large?"Restaurar mapa":"Maximizar mapa"),()=>expand(false)]
+ }
+ function LiveMap({orders,current,set}){
+   const [large,button,close]=useExpand()
+   const box=useRef(null),ref=useRef(null)
+   const [ready,enable]=useState(false),[error,fail]=useState(false),[retry,reload]=useState(0)
+   const [focus,pick]=useState(null)
+   const active=visibleOrders(orders)
+   const key=active.map(o=>[o.id,o.person,o.status,o.delivery].join(":")).join(";")
+   const selected=current.join(",")
+   const toggle=o=>{
+     if(!canGroup(o))return
+     if(current.includes(o.id))set(current.filter(id=>id!==o.id))
+     else if(current.length<8)set([...current,o.id])
+   }
+   useEffect(()=>{
+     let mounted=true,map,observer
+     fail(false);enable(false)
+     loadLeaflet().then(L=>{
+       if(!mounted)return
+       map=L.map(box.current,{scrollWheelZoom:false}).setView(shop,14)
+       let loaded=0
+       L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',maxZoom:19,referrerPolicy:"origin"}).on("tileload",()=>loaded++).on("load",()=>{if(mounted&&!loaded)fail(true)}).addTo(map)
+       L.marker(shop,{title:"Loja · saída e retorno",icon:L.divIcon({className:"delivery-pin",iconSize:[56,32],html:'<div class="hkPin base">Loja</div>'})}).addTo(map)
+       ref.current={L,map,layer:L.layerGroup().addTo(map)}
+       observer=new ResizeObserver(()=>{map.invalidateSize();ref.current?.fit?.()})
+       observer.observe(box.current)
+       enable(true)
+     }).catch(()=>{if(mounted)fail(true)})
+     return ()=>{mounted=false;ref.current=null;observer?.disconnect();map?.remove()}
+   },[retry])
+   useEffect(()=>{
+     const ctx=ref.current
+     if(!ready||!ctx)return
+     const {map,L,layer}=ctx
+     layer.clearLayers()
+     const bounds=[shop]
+     for(const group of groups(active)){
+       const person=group[0].person,pt=coords(person)
+       bounds.push(pt)
+       const title=places[person].street+" · "+group.map(o=>"#"+o.id+" "+stage(o)).join(", ")
+       const chips=group.slice(0,3).map(o=>'<span data-order="'+Number(o.id)+'" class="'+(current.includes(o.id)?'picked':'')+'" style="background:'+colors[o.status]+'">'+(current.includes(o.id)?'✓ ':'')+'#'+Number(o.id)+'</span>').join("")
+       const html='<div class="hkChips">'+chips+(group.length>3?'<span>+'+(group.length-3)+'</span>':'')+'</div>'
+       const icon=L.divIcon({className:"delivery-pin",html,iconSize:[76,Math.min(group.length,4)*27]})
+       const marker=L.marker(pt,{icon,title,riseOnHover:true,zIndexOffset:group.some(o=>current.includes(o.id))?500:0}).addTo(layer)
+       marker.on("click",event=>{
+         pick(person)
+         const hit=group.find(o=>o.id===Number(event.originalEvent?.target?.dataset?.order))
+         if(hit||group.length===1)toggle(hit||group[0])
+         else map.setView(pt,Math.max(16,map.getZoom()))
+       })
+     }
+     ctx.fit=()=>map.fitBounds(bounds,{padding:[54,62],maxZoom:15,animate:false})
+     if(ctx.key!==key){ctx.fit();ctx.key=key}
+   },[ready,key,selected])
+   const rows=active.slice().sort((a,b)=>Number(b.person===focus)-Number(a.person===focus))
+   const pending=active.filter(o=>current.includes(o.id)&&o.status!==2).length
+   return h("div",{className:"hkLive"+(large?" hkFull":"")},
+     h("div",{className:"hkBar"},h("b",{"aria-live":"polite"},"Pedidos no mapa ("+active.length+")"),button),
+     h("div",{className:"hkLegend"},...stages.map((label,i)=>h("span",{key:i},h("i",{style:{background:colors[i]}}),label+" "+active.filter(o=>o.status===i).length))),
+     h("div",{className:"hkWorkspace"},
+       h("div",{className:"hkCanvas"},h("div",{ref:box,className:"hkLiveMap","aria-label":"Mapa dos pedidos ativos"}),
+         !error&&h("button",{className:"soft hkFit",onClick:()=>ref.current?.fit?.()},"Ver todos"),
+         error&&h("button",{className:"soft hkFit",onClick:()=>reload(retry+1)},"Recarregar mapa")),
+       h("div",{className:"hkPanel"},
+         h("div",{className:"hkBar"},h("b",null,current.length+" de 8 selecionados"),current.length>0&&h("button",{className:"soft",onClick:()=>set([])},"Limpar")),
+         h("p",{"aria-live":"polite"},pending?"Aguardando preparo de "+pending+" pedido(s).":current.length===8?"Limite atingido. Desmarque para trocar.":"Toque no pedido para agrupar. Despache quando todos estiverem prontos."),
+         h("div",{className:"hkRows",key:focus},
+           !active.length&&h("p",null,"Os novos pedidos aparecerão aqui automaticamente."),
+           ...rows.map(o=>h("label",{key:o.id,className:"hkOrder"+(current.includes(o.id)?" chosen":"")+(focus===o.person?" focused":"")},
+             h("input",{type:"checkbox",checked:current.includes(o.id),disabled:!canGroup(o)||current.length>=8&&!current.includes(o.id),onChange:()=>toggle(o)}),
+             h("span",null,h("b",{style:{color:colors[o.status]}},"#"+o.id+" · "+stage(o)),h("span",null,places[o.person].street+" · "+places[o.person].district))))),
+         large&&h("button",{className:"primary wide",onClick:close},"Ver circuito e entregador"))),
+     h("small",null,"Simulação · pontos fictícios. Entregas do iFood e pedidos em trânsito são apenas para consulta."))
+ }
  function RoadMap({plan}){
+   const [large,button]=useExpand()
    const box=useRef(null),[error,fail]=useState(false),[retry,again]=useState(0)
    useEffect(()=>{
      let active=true,map,watch
@@ -95,7 +186,7 @@ export function roundTripTools(React,places,loadLeaflet){
      }).catch(()=>{if(active)fail(true)})
      return ()=>{active=false;watch?.disconnect();map?.remove()}
    },[plan,retry])
-   return h("div",null,h("div",{ref:box,className:"hkRoad",hidden:error,"aria-label":"Circuito de entrega com retorno à loja"}),error&&h("button",{className:"soft",onClick:()=>again(retry+1)},"Recarregar mapa"))
+   return h("div",{className:large?"hkFull":""},h("div",{className:"hkBar"},h("b",null,"Trajeto"),button),h("div",{ref:box,className:"hkRoad",hidden:error,"aria-label":"Circuito de entrega com retorno à loja"}),error&&h("button",{className:"soft",onClick:()=>again(retry+1)},"Recarregar mapa"))
  }
  async function getRoad(url,signal){
    const res=await fetch("https://router.project-osrm.org/"+url,{signal:AbortSignal.any?AbortSignal.any([signal,AbortSignal.timeout(6800)]):signal})
@@ -164,7 +255,7 @@ export function roundTripTools(React,places,loadLeaflet){
          leg&&h("small",null,km(leg.distance)+" neste trecho · chegada em "+minutes(elapsed))))
      }),
      h("div",{className:"hkReturn"},h("b",null,"Retorno à loja"),route&&h("span",null,km(legs.at(-1).distance)+" · "+minutes(legs.at(-1).duration))),
-     h("button",{className:"primary wide",disabled:busy,onClick:()=>start(stops.flat().map(o=>o.id))},"Iniciar rota com "+driver))
+     h("button",{className:"primary wide",disabled:busy,onClick:()=>start(stops.flat().map(o=>o.id))},orders.some(o=>o.status!==2)?"Aguardando pedidos prontos":"Iniciar rota com "+driver))
  }
- return {Circuit,DriverTrip,solve,planTrip,links}
+ return {Circuit,DriverTrip,LiveMap,canGroup,visibleOrders,solve,planTrip,links}
 }

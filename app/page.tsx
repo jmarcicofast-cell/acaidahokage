@@ -108,10 +108,10 @@ export default function Home(){
   catch(e){if(!quiet||!rev.current)fail((e as Error).message)}
   finally{load(false)}
  }
- useEffect(()=>{refresh();const id=setInterval(()=>{if(!document.hidden&&!pending.current)refresh(true)},14000)
+ useEffect(()=>{refresh();const id=setInterval(()=>{if(!document.hidden&&!pending.current)refresh(true)},tab===1?5000:14000)
  const front=()=>{if(!pending.current)refresh(true)}
  window.addEventListener('focus',front)
- return ()=>{clearInterval(id);window.removeEventListener('focus',front)}},[])
+ return ()=>{clearInterval(id);window.removeEventListener('focus',front)}},[tab])
  useEffect(()=>{if(msg){const timer=setTimeout(()=>toast(""),3500);return ()=>clearTimeout(timer)}},[msg])
  const send:Ops["send"]=async(a,title)=>{
   if(pending.current)return false
