@@ -35,8 +35,8 @@ function Login(){
     finally{setBusy(false)}
   }
   return <section className="loginBox sheet">
-    <img src="./public/casa.svg" alt=""/>
-    <h1>Açaí da Hokage</h1>
+    <img className="brandLogo" src="./public/logo-hokage.webp" alt=""/>
+    <h1 className="brandTitle">Açaí da Hokage</h1>
     <p>Loja de teste · Pedidos simulados</p>
     <form onSubmit={submit}>
       <label>E-mail<input name="email" type="email" autoComplete="email" required/></label>
@@ -136,6 +136,7 @@ function Store({user}){
   const driver=role==="entregador"
   return <div className={management&&!profile?"management":""}>
     <div className="profileBar">
+      {(profile||driver) && <img className="profileLogo" src="./public/logo-hokage.webp" alt="Açaí da Hokage"/>}
       <b>{role}</b>
       <button className="link" onClick={()=>open(!profile)}>{profile?"Voltar":"Minha conta"}</button>
       <button className="soft" onClick={()=>supabase.auth.signOut({scope:"local"})}>Sair</button>

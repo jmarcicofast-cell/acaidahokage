@@ -56,7 +56,7 @@ export function Shop(){
   catch(e){fail((e as Error).message)}
   finally{loading(false)}
  }
- return <div className="shop"><header><div className="row"><img src={platform.assets+"favicon.svg"} alt=""/>Açaí da Hokage</div><Notice/></header>
+ return <div className="shop"><header><div className="row"><img className="brandLogo" src={platform.assets+"logo-hokage.webp"} alt="Açaí da Hokage"/></div><Notice/></header>
  <div className="hero"><div><span>SOMENTE DELIVERY</span><h1>Açaí da Hokage</h1><p>Cardápio de teste. Use os perfis fictícios para simular uma entrega.</p></div><img src={platform.assets+"casa.svg"} alt="Tigela de açaí com banana, granola e morangos"/></div>
  {error&&<div role="alert" className="error">{error}</div>}
  {receipt?<div className="success sheet"><Check/><h2>Pedido de teste #{receipt} registrado</h2><p>Não haverá entrega ou cobrança.</p><button className="primary" onClick={()=>set(null)}>Nova simulação</button></div>:<BasketForm shop busy={busy} submit={submit}/>}</div>

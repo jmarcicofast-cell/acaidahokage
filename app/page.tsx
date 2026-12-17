@@ -127,7 +127,7 @@ export default function Home(){
  const ops=data?{state:data,send,busy,now}:null
  const alert=error?<div className="error" role="alert">{error}<button aria-label="Dispensar aviso" onClick={()=>fail('')}><X/></button></div>:null
  return <div className="app">
- <aside><div className="brand"><img src={platform.assets+"favicon.svg"} alt=""/><div>Açaí da<br/><b>Hokage</b></div></div>
+ <aside><div className="brand"><img className="brandLogo" src={platform.assets+"logo-hokage.webp"} alt="Açaí da Hokage"/></div>
  <div className="navtitle">GESTÃO</div>
  <nav>{tabs.map((label,i)=>{if(!platform.tabs.includes(i))return null;const Icon=navIcons[i];return <button key={i} aria-current={tab===i?'page':undefined} onClick={()=>change(i)}><Icon/>{label}{i===3&&!!low&&<em>{low}</em>}</button>})}</nav>
  <a className="storeLink" target="_blank" rel="noopener" href={platform.menu}><img src={platform.assets+"casa.svg"} alt=""/><b>Cardápio de teste</b><span><Link2/> Abrir cardápio</span></a>

@@ -16,7 +16,7 @@ const theme = await readFile("theme.css","utf8")
 await writeFile("../index.html",`<!doctype html>
 <html lang="pt-BR"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Açaí da Hokage • Delivery</title><link rel="icon" href="./public/favicon.svg">
+<title>Açaí da Hokage • Delivery</title><link rel="icon" href="./public/favicon-hokage.png">
 <style>${css}\n${theme}</style></head>
 <body><div id="root">Abrindo a loja…</div>
 <script type="module">${result.outputFiles[0].text.replace(/<\/script/gi,'<\\/script')}</script>
