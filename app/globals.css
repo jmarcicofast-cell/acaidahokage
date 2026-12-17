@@ -665,3 +665,5 @@ body:has(.shop){background:#faf9fc}
 @media(max-width:380px){.cxStats i,.cxStatus svg.lucide,.cxChoices button svg.lucide{display:none}.cxStats .sheet{padding:11px}.cxStats strong{font-size:1.23rem}.cxTypes button{font-size:.73rem}.cxDetail i{display:none}.cxStatus{font-size:.72rem}.cxDate button{width:26px}.cxDate label svg.lucide{display:none}.cxDialog .primary{padding-inline:9px}}
 @media(max-width:590px){.cxStats .sheet>div{min-height:30px}.cxStats strong{margin-top:7px}.cxStats small{display:block;overflow-wrap:anywhere}.cxFilters input::placeholder{font-size:.8rem}}
 
+
+.hkMenuCard .hkStockCaption{display:block;color:#623097;font-weight:600;margin:0 0 10px;font-size:.82rem;line-height:1.35}

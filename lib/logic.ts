@@ -1,28 +1,35 @@
 import {items,places,pay,sum,ingredients,drivers,day,channels,categories,reasons,type Basket} from "./menu.ts"
 import {mutateSupplier,type SupplierBook} from "./suppliers.ts"
 import type {MenuComplement} from "./menuCatalog.ts"
-export type Listing=Pick<typeof items[number],"name"|"size"|"desc"|"price"> & {category?:string,weightGrams?:number,serves?:number,packagingIndex?:number,baseGrams?:number,complements?:{id:string,grams:number}[],use?:number[],art?:string,special?:boolean}
+export type Listing=Pick<typeof items[number],"name"|"size"|"desc"|"price"> & {stockIndex?:number,category?:string,weightGrams?:number,serves?:number,packagingIndex?:number,baseGrams?:number,complements?:{id:string,grams:number}[],use?:number[],art?:string,special?:boolean}
 export type Order=Basket & {catalog?:Listing[],id:number,created:number,changed:number,status:number,channel:number,key:string,total:number,delivery?:"store"|"ifood",eventId?:string,logistics?:string[],driver?:number,trip?:number,position?:number}
 export type Entry={key:string,time:number,label:string,method:number,value:number}
 export type Movement={key:string,time:number,label:string,delta:number[]}
-export type State={suppliers?:SupplierBook,menuCategories?:string[],menuComplements?:MenuComplement[],buying?:Buying,catalog?:Listing[],menuVersion?:number,orders:Order[],cash:Entry[],stock:number[],moves:Movement[],next:number,trip:number,closed:string[]}
+export type State={extraStock?:StockRow[],suppliers?:SupplierBook,menuCategories?:string[],menuComplements?:MenuComplement[],buying?:Buying,catalog?:Listing[],menuVersion?:number,orders:Order[],cash:Entry[],stock:number[],moves:Movement[],next:number,trip:number,closed:string[]}
+export type StockRow={name:string,unit:'g'|'un',weight?:number,pending:boolean}
+export const stockRows=(s:State):readonly (readonly [string,string,number])[]=>[
+ ...ingredients,...(s.extraStock??[]).map(r=>[r.unit==='un'?r.name+' · '+r.weight+' g':r.name,r.unit,1] as const)
+]
 type Action={kind:string,key:string,[field:string]:unknown}
 export class Issue extends Error{}
 function check(x:unknown,msg='Confira os dados da simulação.'):asserts x { if(!x)throw new Issue(msg) }
 function int(x:unknown,max:number,min=0):x is number {return typeof x==='number' && Number.isInteger(x) && x>=min && x<=max}
 function inventory(s:State,m:Movement){
- const next=s.stock.map((v,i)=>v+m.delta[i])
+ const next=s.stock.map((v,i)=>v+(m.delta[i]??0))
  const low=next.findIndex(v=>v<0)
- check(low<0,'Estoque insuficiente de '+ingredients[low]?.[0]+'. Faça uma reposição.')
+ check(low<0,'Estoque insuficiente de '+stockRows(s)[low]?.[0]+'. Faça uma reposição.')
+ s.extraStock?.forEach((r,i)=>{if(next[ingredients.length+i]>0)r.pending=false})
  s.stock=next
  s.moves.unshift(m)
 }
-function recipe(o:Order){return ingredients.map((_,i)=>sum(o.q.map((v,j)=>v*((o.catalog?.[j]?.use??items[j]?.use)?.[i]??0))))}
+function recipe(s:State,o:Order){return s.stock.map((_,i)=>sum(o.q.map((v,j)=>v*((o.catalog?.[j]?.use??items[j]?.use)?.[i]??0))))}
 function insert(s:State,b:Basket,c:number,key:string,t:number){
  const {person,q,method}=b
  const catalog=s.catalog ?? items
  check(int(person,places.length-1)&&int(method,pay.length-1)&&Array.isArray(q)&&q.length===catalog.length&&q.every(n=>int(n,10))&&sum(q)>0&&sum(q)<=10,'Escolha de 1 a 10 itens e um perfil fictício.')
- const o:Order={catalog:s.catalog?.map(p=>({...p,use:p.use?.slice(),complements:p.complements?.map(c=>({...c}))})),id:s.next++,person,q,method,channel:c,key,total:sum(q.map((n,i)=>n*catalog[i].price))+places[person].fee,created:t,changed:t,status:0}
+ const o:Order={catalog:s.catalog?.map(p=>({...p,use:p.use?.slice(),complements:p.complements?.map(c=>({...c}))})),id:s.next,person,q,method,channel:c,key,total:sum(q.map((n,i)=>n*catalog[i].price))+places[person].fee,created:t,changed:t,status:0}
+ inventory(s,{key:'start'+o.id,time:t,label:'Pedido #'+o.id,delta:recipe(s,o).map(x=>-x)})
+ s.next++
  s.orders.unshift(o)
  return o
 }
@@ -43,7 +50,10 @@ export function replayPlacement(o:Order){
 }
 function step(s:State,o:Order,to:number,t:number,driver?:number){
  check(o.status<4&&(to===o.status+1 || to===5),'A etapa mudou. Atualize o painel.')
- if(to===1)inventory(s,{key:'start'+o.id,time:t,label:'Preparo #'+o.id,delta:recipe(o).map(x=>-x)})
+ const debit=s.moves.find(m=>m.key==='start'+o.id)
+ if(to===5&&o.status===0&&debit)inventory(s,{key:'return'+o.id,time:t,label:'Estorno #'+o.id,delta:debit.delta.map(x=>-x)})
+ // Pedidos recebidos antes da atualização ainda não tiveram baixa.
+ if(to===1&&!debit)inventory(s,{key:'start'+o.id,time:t,label:'Preparo #'+o.id,delta:recipe(s,o).map(x=>-x)})
  if(to===3&&o.delivery!=="ifood"){check(int(driver,drivers.length-1),'Selecione o entregador.');o.driver=driver}
  if(to===4){
    check(!s.closed.includes(day(t)),'Reabra o caixa antes de concluir a entrega.')
@@ -79,7 +89,7 @@ function buy(s:State,a:Action,t:number){
  if(b.receipts.some(r=>r.key===a.key))return {dup:true}
  check(a.version===b.version,'As compras mudaram. Confira os dados antes de salvar novamente.')
  const i=a.index
- check(int(i,ingredients.length-1))
+ check(int(i,s.stock.length-1))
  const card=b.cards.find(c=>c.index===i)
  function text(v:unknown){
    check(typeof v==='string'&&v.trim().length>0&&v.trim().length<=80,'Informe fornecedor e marca.')
@@ -126,8 +136,8 @@ function buy(s:State,a:Action,t:number){
      const total=offer.price*count+offer.extra
      check(a.paid===undefined||int(a.paid,total),"Confira o valor pago.")
      const paid=typeof a.paid==="number"?a.paid:undefined
-     const delta=ingredients.map((_,index)=>index===i?units:0)
-     inventory(s,{key:'buy-'+a.key,time:t,label:'Reposição · '+ingredients[i][0]+' · '+offer.supplier,delta})
+     const delta=s.stock.map((_,index)=>index===i?units:0)
+     inventory(s,{key:'buy-'+a.key,time:t,label:'Reposição · '+stockRows(s)[i][0]+' · '+offer.supplier,delta})
      b.receipts.unshift({...offer,time:t,count,total,key:a.key,paid})
      b.cards=b.cards.filter(c=>c.index!==i)
      break
@@ -217,10 +227,10 @@ export function mutate(s:State,a:Action,t=Date.now()):{dup:boolean,id?:number}{
    if(a.kind==='close')s.closed.push(date)
  }else if(a.kind==='stock'){
    if(s.moves.some(row=>row.key===k))return {dup:true}
-   check(int(a.reason,reasons.length-1)&&int(a.value,999999,1)&&int(a.index,ingredients.length-1))
-   const delta=ingredients.map(()=>0)
+   check(int(a.reason,reasons.length-1)&&int(a.value,999999,1)&&int(a.index,s.stock.length-1))
+   const delta=s.stock.map(()=>0)
    delta[a.index]=a.value*(a.reason%2===0?1:-1)
-   inventory(s,{key:k,time:t,label:reasons[a.reason]+' · '+ingredients[a.index][0],delta})
+   inventory(s,{key:k,time:t,label:reasons[a.reason]+' · '+stockRows(s)[a.index][0],delta})
  }else throw new Issue('Operação indisponível.')
  return {dup:false}
 }

@@ -1,3 +1,4 @@
+import {stockCaption} from "./stockLink"
 import {useState} from "react"
 import {ingredients,money} from "../lib/menu"
 import {platform} from "./platform"
@@ -50,10 +51,10 @@ export function MenuEditor({state,send,busy}){
    <div className="hkMenuHead"><div><h2>Complementos</h2><p>Cadastre ingredientes reutilizáveis nas fichas dos produtos.</p></div></div>
    <form className="hkMenuInline" onSubmit={addComplement}>
     <label>Nome do complemento<input placeholder="Ex.: Paçoca" required maxLength={60} value={complement} onChange={e=>setComplement(e.target.value)}/></label>
-    <label>Insumo do estoque (opcional)<select value={stock} onChange={e=>setStock(e.target.value)}><option value="">Sem vínculo de estoque</option>{ingredients.map(([name,unit],i)=>i>0&&unit==="g"&&<option key={i} value={i}>{name}</option>)}</select></label>
+    <label>Insumo do estoque<select value={stock} onChange={e=>setStock(e.target.value)}><option value="">Automático pelo nome</option>{ingredients.map(([name,unit],i)=>i>0&&unit==="g"&&<option key={i} value={i}>{name}</option>)}</select></label>
     <button className="primary" disabled={busy}><Plus/>Cadastrar complemento</button>
    </form>
-   <div className="hkMenuCollection">{complements.map(c=><article className="hkMenuItem" key={c.id}><span className="hkMenuIcon leaf"><Leaf/></span><div><h3>{c.name}</h3><p>{c.stockIndex===null?"Sem vínculo de estoque":ingredients[c.stockIndex]?.[0]}</p></div>{c.stockIndex!==null&&<span className="hkMenuLinked" title="Vinculado ao estoque"><Link2/></span>}</article>)}</div>
+   <div className="hkMenuCollection">{complements.map(c=><article className="hkMenuItem" key={c.id}><span className="hkMenuIcon leaf"><Leaf/></span><div><h3>{c.name}</h3><p>{c.stockIndex===null?"Vincular ao salvar produto":ingredients[c.stockIndex]?.[0]}</p></div>{c.stockIndex!==null&&<span className="hkMenuLinked" title="Vinculado ao estoque"><Link2/></span>}</article>)}</div>
   </section>}
   {section==="products"&&<>
    {!draft&&<>
@@ -70,7 +71,7 @@ export function MenuEditor({state,send,busy}){
        <div className={"hkMenuThumb "+(i===1?"pink":i===2?"gold":"")}>{i<3&&["classico","morango","casa"].includes(p.art)?<img src={platform.assets+p.art+".svg"} alt=""/>:<Utensils/>}</div>
        <div className="hkMenuCardTitle"><span className="hkMenuCategory">{p.category}</span><h3>{p.name}</h3><strong>{money(p.price)}</strong></div>
       </div>
-      <p className="hkMenuDesc">{p.desc}</p>
+      <p className="hkMenuDesc">{p.desc}</p><small className="hkStockCaption">{stockCaption(state,p)}</small>
       <div className="hkMenuSpecs">
        <span><Weight/><b>{p.weightGrams} g</b><small>Peso</small></span>
        <span><Users/><b>{p.serves} {p.serves===1?"pessoa":"pessoas"}</b><small>Serve</small></span>
@@ -99,7 +100,7 @@ export function MenuEditor({state,send,busy}){
       <h3><span className="hkMenuIcon"><Package/></span>Ficha técnica e embalagem</h3>
       <div className="hkMenuFormGrid">
        {field("baseGrams","Peso da polpa de açaí (g)",{type:"number",min:0,max:100000,step:1})}
-       <label>Embalagem utilizada (estoque)<select required value={draft.packagingIndex} onChange={e=>change("packagingIndex",e.target.value)}><option value="">Selecione a embalagem</option>{ingredients.map(([name,unit],i)=>unit==="un"&&<option key={i} value={i}>{name} · {state.stock[i]} un. disponíveis</option>)}</select></label>
+       <label>Embalagem utilizada (estoque)<select required value={draft.packagingIndex} onChange={e=>change("packagingIndex",e.target.value)}><option value="">Selecione a embalagem</option>{ingredients.map(([name,unit],i)=>i<6&&unit==="un"&&<option key={i} value={i}>{name} · {state.stock[i]} un. disponíveis</option>)}</select></label>
       </div>
       <div className="hkMenuSubhead"><h3>Complementos</h3><button type="button" className="hkMenuBack" onClick={()=>select("complements")}><Plus/>Cadastrar novo</button></div>
       {draft.complements.map((c,i)=><div key={i} className="hkMenuComplement">
@@ -108,7 +109,7 @@ export function MenuEditor({state,send,busy}){
        <button type="button" className="hkMenuRemove" aria-label={"Remover complemento "+(i+1)} onClick={()=>change("complements",draft.complements.filter((_,j)=>i!==j))}><Trash2/></button>
       </div>)}
       <button type="button" className="hkMenuAdd" disabled={draft.complements.length>=Math.min(30,complements.length)} onClick={()=>change("complements",[...draft.complements,{id:"",grams:""}])}><Plus/>Adicionar complemento</button>
-      <p className="caption">A polpa, a embalagem e os complementos vinculados ao estoque são baixados ao iniciar o preparo.</p>
+      <p className="caption">Ao salvar, o sistema procura o produto no estoque. Se for novo, informe o saldo em Estoque antes de vender. A baixa ocorre na entrada do pedido.</p>
      </section>
     </fieldset>
     <div className="hkMenuActions"><button type="button" className="soft" onClick={()=>setDraft(null)} disabled={busy}>Cancelar</button><button className="primary" disabled={busy}><Check/>Salvar produto</button></div>

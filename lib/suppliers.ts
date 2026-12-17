@@ -5,7 +5,7 @@ export type SupplierPurchase = {key:string,supplierId:string,item:string,quantit
 export type SupplierMovement = {key:string,supplierId:string,amount:number,date:string,note:string}
 export type SupplierBook = {version:number,records:Supplier[],purchases:SupplierPurchase[],movements:SupplierMovement[],lastKey?:string}
 type Receipt = {key:string,supplier:string,index:number,pack:number,count:number,price:number,extra:number,total:number,time:number,paid?:number}
-export type SupplierState = {suppliers?:SupplierBook,buying?:{receipts:Receipt[]}}
+export type SupplierState = {extraStock?:{name:string,unit:string,weight?:number}[],suppliers?:SupplierBook,buying?:{receipts:Receipt[]}}
 type SupplierAction = {key:string,[field:string]:unknown}
 
 export const supplierNameKey = (s:string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").trim().replace(/\s+/g," ").toLowerCase()
@@ -20,8 +20,9 @@ export function whatsappNumber(phone:string) {
 export function supplierHistory(state:SupplierState,supplier:Supplier){
  const book=supplierBook(state)
  const manual=book.purchases.filter(p=>p.supplierId===supplier.id).map(p=>({...p,extra:0,source:"Manual" as const}))
+ const rows=[...ingredients,...(state.extraStock??[]).map(r=>[r.weight?r.name+" · "+r.weight+" g":r.name,r.unit])]
  const stock=(state.buying?.receipts??[]).filter(r=>matchesSupplier(supplier,r.supplier)).map(r=>({
-   key:r.key,item:ingredients[r.index][0],quantity:r.count,unit:"emb. de "+r.pack.toLocaleString("pt-BR")+" "+ingredients[r.index][1],
+   key:r.key,item:rows[r.index][0],quantity:r.count,unit:"emb. de "+r.pack.toLocaleString("pt-BR")+" "+rows[r.index][1],
    unitPrice:r.price,extra:r.extra,total:r.total,paid:r.paid,date:day(r.time),source:"Estoque" as const
  }))
  const purchases=[...manual,...stock].sort((a,b)=>b.date.localeCompare(a.date))
