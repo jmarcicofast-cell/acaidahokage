@@ -3,8 +3,8 @@ import {platform} from "./platform"
 import {useEffect,useState,useRef,type ReactNode} from "react"
 import {Bike,Bot,Boxes,Check,ChefHat,CircleCheck,ClipboardList,Clock3,History,Inbox,LayoutGrid,Link2,MapPin,PackageCheck,Plus,RefreshCw,Route,Search,ShoppingBag,Store,Wallet,WalletCards,X} from "lucide-react"
 import {items,places,pay,sum,time,day,channels,drivers,ingredients,stages,money,type Basket} from "@/lib/menu"
-import {replayPlacement,type Order,type State} from "@/lib/logic"
-import {WaitBadge,Cash,Stock,Trips,type Ops} from "./sections"
+import {replayPlacement,canDispatch,driverBusy,type Order,type State} from "@/lib/logic"
+import {WaitBadge,Cash,Stock,Trips,TransferDelivery,type Ops} from "./sections"
 import {BasketForm,Notice,request,token} from "./shared"
 
 import {createElement} from "react"
@@ -70,6 +70,7 @@ function Details({o,state,send,busy,close,go}:{o:Order,state:State,send:Ops['sen
  const p=places[o.person]
  const outside=o.delivery==='ifood'
  const eventStep=outside&&o.status>=2
+ const blocked=o.status===2&&!outside&&(!canDispatch(o)||driverBusy(state,driver))
  const sales=state.cash?.filter(r=>r.key==='order'+o.id).length
  const moves=state.moves?.filter(r=>r.key==='start'+o.id).length
  const count=state.orders.filter(r=>r.key===o.key).length
@@ -80,11 +81,12 @@ function Details({o,state,send,busy,close,go}:{o:Order,state:State,send:Ops['sen
  {o.q.map((n,i)=>n>0&&<div key={i}><span>{n}× {(o.catalog??originalItems)[i].name} · {(o.catalog??originalItems)[i].size}</span><span>{money((o.catalog??originalItems)[i].price*n)}</span></div>)}
  <div>Entrega<span>{money(p.fee)}</span></div><div><b>Total · {pay[o.method]}</b><b>{money(o.total)}</b></div></div>
  {o.status===2&&outside&&!cancel&&<p className="note">Aguardando a coleta pelo iFood. Simule o aviso de retirada para acompanhar a entrega no painel.</p>}
- {o.status===2&&!outside&&!cancel&&<><label>Entregador<select value={driver} onChange={e=>assign(+e.target.value)}>{drivers.map((d,i)=><option key={i} value={i}>{d}</option>)}</select></label>
+ {o.status===2&&!outside&&!cancel&&<><label>Entregador<select value={driver} onChange={e=>assign(+e.target.value)}>{drivers.map((d,i)=><option key={i} value={i} disabled={driverBusy(state,i)}>{d}{driverBusy(state,i)?' · em entrega':''}</option>)}</select></label>
  <button className="link wide" onClick={go}><Route/>Montar rota com outros pedidos</button></>}
- {o.status===3&&!cancel&&<p className="note">Ao concluir, o total será lançado no caixa de teste.</p>}
+ {blocked&&!cancel&&<p className="note">{!canDispatch(o)?'Pedido já vinculado a uma rota ou entregador.':'Entregador ocupado. Escolha outro.'}</p>}
+ {o.status===3&&!cancel&&<><p className="note">Ao concluir, o total será lançado no caixa de teste.</p><TransferDelivery key={o.id+':'+o.driver+':'+o.trip} order={o} state={state} busy={busy} send={send}/></>}
  {o.status<4&&(cancel?<><p className="note">Cancelar este pedido? {o.status!==0&&'Os ingredientes usados no preparo continuarão baixados.'}</p><button className="danger wide" disabled={busy} onClick={()=>send({kind:'cancel',id:o.id,from:o.status},'Pedido cancelado')}>Confirmar cancelamento</button><button className="link wide" onClick={()=>ask(false)}>Voltar</button></>:<>
- <button className="primary wide" disabled={busy} onClick={()=>send(eventStep?{kind:'ifoodUpdate',id:o.id,from:o.status}:{kind:'advance',id:o.id,from:o.status,driver},o.status===3?'Entrega concluída e venda registrada':'Pedido atualizado')}>{actionTitle(o)}</button><button className="link red wide" disabled={busy} onClick={()=>ask(true)}>Cancelar pedido</button></>)}
+ <button className="primary wide" disabled={busy||blocked} onClick={()=>send(eventStep?{kind:'ifoodUpdate',id:o.id,from:o.status}:{kind:'advance',id:o.id,from:o.status,driver},o.status===3?'Entrega concluída e venda registrada':'Pedido atualizado')}>{actionTitle(o)}</button><button className="link red wide" disabled={busy} onClick={()=>ask(true)}>Cancelar pedido</button></>)}
  {o.channel===1&&o.eventId&&!cancel&&<section className="event"><div className="apart"><b>Evento de teste do iFood</b><small>#{o.id}</small></div>{state.cash && <p>{count} pedido · {moves} {moves===1?'baixa':'baixas'} · {sales} {sales===1?'venda':'vendas'}</p>}<button className="soft wide" disabled={busy} onClick={()=>send(replayPlacement(o),'Evento recebido')}><RefreshCw/>Reenviar evento do iFood</button></section>}
  </Modal>
 }
@@ -153,4 +155,5 @@ export default function Home(){
  {popup!==null&&error&&<Modal title="Confira os dados" close={()=>fail('')}>{alert}</Modal>}
  {msg&&<div className="toast" role="status"><Check/>{msg}</div>}</div>
 }
+
 

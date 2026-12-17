@@ -41,17 +41,22 @@ const {visibleOrders,canGroup,LiveMap}=roundTripTools(fake,places)
 const incoming=[0,1,2,3,4,5].map((status,id)=>({id,person:id,status}))
 incoming.push({id:6,status:2,person:1,delivery:"ifood"})
 assert.deepEqual(visibleOrders(incoming).map(o=>o.id),[0,1,2,3,6])
-assert.deepEqual(incoming.filter(canGroup).map(o=>o.id),[0,1,2])
-const panelMap=LiveMap({orders:incoming,current:[0],set:v=>pins.push(v)})
+assert.deepEqual(incoming.filter(canGroup).map(o=>o.id),[2])
+const panelMap=LiveMap({orders:incoming,current:[2,0],set:v=>pins.push(v)})
 function collect(node,type){
  if(!node?.children)return []
  return [...(node.type===type?[node]:[]),...node.children.flatMap(c=>collect(c,type))]
 }
 const checks=collect(panelMap,"input")
 assert.equal(checks.length,5)
-assert.equal(checks[0].props.checked,true)
+assert.equal(checks[0].props.checked,false)
+assert.equal(checks[0].props.disabled,true)
+assert.equal(checks[1].props.disabled,true)
+assert.equal(checks[2].props.checked,true)
 checks[1].props.onChange()
-assert.deepEqual(pins,[[0,1]])
+assert.deepEqual(pins,[])
+checks[2].props.onChange()
+assert.deepEqual(pins,[[]])
 assert.equal(checks[3].props.disabled,true)
 assert.equal(checks[4].props.disabled,true)
 assert.ok(collect(panelMap,"button").some(b=>b.children.includes("Maximizar mapa")))
@@ -90,11 +95,19 @@ activeOrders=incoming
 const view=draw()
 assert.equal(events.size,4)
 events.get("Rua 1 · #1 Em preparo, #6 Pronto · iFood")({originalEvent:{target:{dataset:{order:"1"}}}})
-assert.deepEqual(selection,[1])
+assert.deepEqual(selection,[])
 draw()
 activeOrders=[{...incoming[1],status:2}]
 draw()
 assert.ok(events.has("Rua 1 · #1 Pronto"))
+events.get("Rua 1 · #1 Pronto")({originalEvent:{target:{dataset:{order:"1"}}}})
+assert.deepEqual(selection,[1])
+activeOrders=[{...incoming[1],status:3,driver:1,trip:3}]
+const assigned=draw()
+assert.equal(collect(assigned,"input")[0].props.disabled,true)
+assert.equal(collect(assigned,"input")[0].props.checked,false)
+assert.ok(events.has("Rua 1 · #1 Em entrega · Marcos"))
+events.get("Rua 1 · #1 Em entrega · Marcos")({originalEvent:{target:{dataset:{order:"1"}}}})
 assert.deepEqual(selection,[1])
 globalThis.document={body:{style:{}}}
 globalThis.window={addEventListener(){},removeEventListener(){}}
@@ -118,3 +131,4 @@ assert.deepEqual(lines.map(row=>row.props.key),[45,2,8,9])
 assert.equal(new Set(lines.map(row=>collect(row,"b")[0].props.style.color)).size,4)
 assert.equal([...events.keys()][0].startsWith("Rua 0 · #45"),true)
 console.log("Prazos, prioridades, mudança de etapa e ordenação OK")
+

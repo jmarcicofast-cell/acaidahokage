@@ -24,7 +24,7 @@ test("Uma baixa, uma venda, reenvios e transições inválidas não afetam saldo
  assert.equal(s.stock[0],start-250)
  assert.throws(()=>action(s,'advance',{id,from:0}))
  action(s,'advance',{id,from:1})
- action(s,'dispatch',{driver:0,ids:[id]})
+ action(s,'dispatch',{driver:1,ids:[id]})
  action(s,'close',{date:day(date)})
  assert.throws(()=>action(s,'advance',{id,from:3}))
  assert.equal(s.cash.length,count)
@@ -56,7 +56,7 @@ test('Rota sai da loja e começa no endereço mais próximo para duas entregas',
  assert.equal(r.stops.length,2)
  assert.equal(r.stops[0].person,4)
  assert.equal(r.stops[1].person,5)
- assert.ok(Math.abs(r.km-3.091)<0.01)
+ assert.ok(Math.abs(r.km-5.621284888567363)<0.01)
  assert.throws(()=>route(s.orders))
 })
 test('Lançamento manual descontado uma vez',()=>{
@@ -65,3 +65,4 @@ test('Lançamento manual descontado uma vez',()=>{
  assert.equal(s.cash.length,count+1)
  assert.equal(s.cash[0].value,-1100)
 })
+

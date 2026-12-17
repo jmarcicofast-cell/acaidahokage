@@ -51,3 +51,12 @@ No painel de proprietário ou gerente, abra **Cardápio**. Use **Categorias** pa
 Os produtos anteriores ficam na categoria inicial Açaís; os pesos iniciais são calculados pela receita antiga e o número de pessoas começa em 1 (revise esses valores). A opção de embalagem vem dos itens em unidades do estoque existente; atualmente há uma embalagem genérica. Complementos vinculados a insumos em gramas têm baixa automática ao iniciar o preparo; os complementos novos sem vínculo não alteram o saldo de estoque. O pedido guarda uma cópia da receita e do preço para não mudar quando o cardápio for editado.
 
 **Publicação:** atualize a função Supabase `hokage-store` com os arquivos de `web/backend` e `lib` desta alteração antes de publicar o novo `index.html` no GitHub Pages. O estado JSON existente é compatível, sem migração SQL. Teste com uma conta de gerente/cliente antes de autorizar o uso. A prévia privada do ChatGPT Sites permanece independente.
+
+
+## Segurança das rotas
+
+Somente pedidos prontos, de entrega própria e sem vínculo podem ser despachados. Um entregador não recebe uma nova rota enquanto tiver pedidos ativos. Em **Entregas → Em entrega**, use **Transferir entrega**, selecione outro entregador livre e confirme. O pedido sai da rota anterior e inicia uma nova rota de uma parada; os demais pedidos ficam onde estavam. A transferência não movimenta estoque nem lança venda. Dados antigos com entregador e sem número de rota continuam transferíveis.
+
+O servidor revalida as atribuições depois de cada conflito de revisão: se dois operadores disputarem o mesmo pedido ou entregador, só uma operação é confirmada. O entregador anterior perde autorização para concluir o pedido transferido; a conclusão continua gerando apenas uma venda.
+
+Execute `node --test test/*.mjs web/backend/*.test.mjs` com Node 24. Para a loja pública, é necessário atualizar a Edge Function `hokage-store` com os arquivos atuais de `web/backend` e `lib` juntamente com o GitHub Pages; não há migração SQL. A prévia privada deve ser publicada separadamente.

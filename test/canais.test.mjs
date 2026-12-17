@@ -52,3 +52,21 @@ test('Ferramentas do agente consultam o cardápio e criam um pedido de teste uma
  assert.equal(state.orders.filter(o=>o.id===first.pedido).length,1)
 })
 
+
+
+test('Despachos concorrentes no mesmo pedido: só um vence; transferência concorrente também',async()=>{
+ const owner="concorrencia"
+ const read=()=>json(admin.GET(req(owner)))
+ const post=(action)=>admin.POST(req(owner,{key:"concurrency-test",...action}))
+ const {state}=await read()
+ const [a,b]=state.orders.filter(o=>o.status===2)
+ const race=await Promise.all([post({kind:"dispatch",ids:[a.id],driver:1}),post({kind:"dispatch",ids:[a.id],driver:2})])
+ assert.deepEqual(race.map(r=>r.status).sort(),[200,409])
+ const current=(await read()).state.orders.find(o=>o.id===a.id)
+ const free=current.driver===1?2:1
+ const race2=await Promise.all([post({kind:"dispatch",ids:[b.id],driver:free}),post({kind:"transfer",id:a.id,fromDriver:current.driver,fromTrip:current.trip,driver:free})])
+ assert.deepEqual(race2.map(r=>r.status).sort(),[200,409])
+ const after=(await read()).state
+ assert.equal(after.orders.filter(o=>o.status===3&&o.driver===free).length,1)
+ assert.equal(after.orders.filter(o=>o.id===a.id).length,1)
+})

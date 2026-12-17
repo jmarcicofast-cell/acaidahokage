@@ -17,9 +17,9 @@ test("access and shared orders",()=>{
   assign(store,"staff","a","atendimento")
   run("staff",advance)
   run("staff",{...advance,from:1})
-  run("staff",{kind:"dispatch",ids:[id],driver:0})
-  assign(store,"driver","d","entregador",0)
-  assign(store,"other","x","entregador",1)
+  run("staff",{kind:"dispatch",ids:[id],driver:1})
+  assign(store,"driver","d","entregador",1)
+  assign(store,"other","x","entregador",2)
   assert.throws(()=>run("other",{...advance,from:3}))
   assert.throws(()=>run("driver",{kind:"close"}))
   run("driver",{...advance,from:3})
@@ -31,6 +31,25 @@ test("access and shared orders",()=>{
   assert.equal(read("staff").state.orders.length,0)
 })
 
+
+test("transferência autorizada e entregador anterior perde acesso imediatamente",()=>{
+ const store={state:seed(),team:{},customers:{}}
+ const o=store.state.orders.find(o=>o.status===2)
+ assign(store,"staff","a","atendimento")
+ assign(store,"driver","d","entregador",1)
+ assign(store,"other","x","entregador",2)
+ const run=(user,action)=>act(store,user,"owner",{key:"transfer-test",...action})
+ run("staff",{kind:"dispatch",ids:[o.id],driver:1})
+ const transfer={kind:"transfer",id:o.id,fromDriver:1,fromTrip:o.trip,driver:2}
+ assert.throws(()=>run("driver",transfer))
+ assert.throws(()=>run("client",transfer))
+ run("staff",transfer)
+ assert.ok(!view(store,"driver","owner").state.orders.some(x=>x.id===o.id))
+ assert.ok(view(store,"other","owner").state.orders.some(x=>x.id===o.id))
+ assert.throws(()=>run("driver",{kind:"advance",id:o.id,from:3}))
+ run("other",{kind:"advance",id:o.id,from:3})
+ assert.equal(store.state.cash.filter(x=>x.key==="order"+o.id).length,1)
+})
 test("cardápio: categorias, cadastro, complemento em gramas, embalagem e receita congelada",()=>{
  const store={state:seed(),team:{},customers:{}}
  const run=(action,user="owner")=>act(store,user,"owner",{key:"abcdefgh",...action})
@@ -58,3 +77,4 @@ test("cardápio: categorias, cadastro, complemento em gramas, embalagem e receit
  assert.deepEqual(store.state.stock,before.map((n,i)=>n-[250,60,0,0,0,1][i]))
  assert.equal(store.state.orders.find(o=>o.id===receipt.id).total,3000)
 })
+

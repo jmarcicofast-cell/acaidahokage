@@ -25,9 +25,15 @@ function insert(s:State,b:Basket,c:number,key:string,t:number){
  s.orders.unshift(o)
  return o
 }
+export function canDispatch(o:Order){
+ return o.status===2&&o.delivery!=="ifood"&&o.driver==null&&o.trip==null
+}
+export function driverBusy(s:State,driver:number){
+ return s.orders.some(o=>o.status<4&&o.delivery!=="ifood"&&o.driver===driver)
+}
 export function storeQueue(s:State,status:2|3){
  // Older demo orders were all delivered by the store.
- return s.orders.filter(o=>o.status===status&&o.delivery!=="ifood")
+ return s.orders.filter(o=>status===2?canDispatch(o):o.status===3&&o.delivery!=="ifood")
 }
 const prefix="hokage-demo:1:"
 export function replayPlacement(o:Order){
@@ -163,12 +169,20 @@ export function mutate(s:State,a:Action,t=Date.now()):{dup:boolean,id?:number}{
    check(o,'Pedido não encontrado.')
    check(int(a.from,3)&&a.from===o.status,'A etapa mudou. Atualize o painel.')
    check(a.kind==='cancel'||o.status<2||o.delivery!=='ifood','Aguarde o evento do iFood. Não atribua entregador da loja.')
-   step(s,o,a.kind==='cancel'?5:o.status+1,t,a.driver as number)
+   if(a.kind==='advance'&&o.status===2){
+     check(canDispatch(o),'Este pedido já está vinculado. Utilize Transferir entrega.')
+     check(int(a.driver,drivers.length-1),'Selecione o entregador.')
+     check(!driverBusy(s,a.driver),'Este entregador já está em outra rota.')
+     step(s,o,3,t,a.driver)
+     o.trip=++s.trip
+     o.position=1
+   }else step(s,o,a.kind==='cancel'?5:o.status+1,t)
  }else if(a.kind==='dispatch'){
    const ids=a.ids
    check(Array.isArray(ids)&&ids.length>0&&ids.length<=8&&new Set(ids).size===ids.length,'Selecione até 8 pedidos prontos.')
-   check(ids.every(id=>storeQueue(s,2).some(o=>o.id===id)),'Apenas pedidos prontos com entrega da loja entram na rota.')
+   check(ids.every(id=>storeQueue(s,2).some(o=>o.id===id)),'Pedido indisponível ou já vinculado. Atualize o painel e utilize Transferir entrega se necessário.')
    check(int(a.driver,drivers.length-1),'Selecione o entregador.')
+   check(!driverBusy(s,a.driver),'Este entregador já está em outra rota.')
    const trip=++s.trip
    for(const [i,id] of ids.entries()){
     const o=s.orders.find(o=>o.id===id)
@@ -177,6 +191,16 @@ export function mutate(s:State,a:Action,t=Date.now()):{dup:boolean,id?:number}{
     o.position=i+1
     o.trip=trip
    }
+ }else if(a.kind==='transfer'){
+   const o=s.orders.find(o=>o.id===a.id)
+   check(o&&o.status===3&&o.delivery!=='ifood'&&int(o.driver,drivers.length-1),'Apenas entregas da loja em andamento podem ser transferidas.')
+   check(a.fromDriver===o.driver&&a.fromTrip===(o.trip??null),'O responsável ou a rota mudou. Atualize o painel.')
+   check(int(a.driver,drivers.length-1)&&a.driver!==o.driver,'Selecione outro entregador.')
+   check(!driverBusy(s,a.driver),'Este entregador já está em outra rota.')
+   o.driver=a.driver
+   o.trip=++s.trip
+   o.position=1
+   o.changed=t
  }else if(a.kind==='cash'){
    if(s.cash.some(row=>row.key===k))return {dup:true}
    check(!s.closed.includes(day(t)),'O caixa de hoje está fechado.')
@@ -211,4 +235,5 @@ export function route(orders:Order[]){
  visit(0,orders.map((_,i)=>i+1),[],0)
  return {km:best,stops:seq.map(n=>orders[n-1])}
 }
+
 
