@@ -77,11 +77,62 @@ export function campaignTools(h,useState){
  .hkmail{max-width:900px;margin:12px auto;color:#321f46}
  .hkmail summary{cursor:pointer;margin:0}
  @media(max-width:760px){.hkmsg .cols{grid-template-columns:100%}.hkmsg .groups{grid-template-columns:1fr 1fr}}
+
+ .hkmsg{--ink:#2b183f;--violet:#6628ae;gap:20px;container-type:inline-size;color:var(--ink)}
+ .hkmsg button{white-space:normal;line-height:1.4;transition:background .15s,border-color .15s}
+ .hkmsg button:focus-visible{outline:3px solid #ac7ee5;outline-offset:2px}
+ .hkmsg .bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+ .hkmsg .tabs{display:flex;gap:18px;border-bottom:1px solid #ded7e8;overflow:auto}
+ .hkmsg .tabs button{flex:none;border-radius:0;border-bottom:3px solid transparent;padding:10px 2px;color:#675d73;background:none}
+ .hkmsg .tabs button[aria-pressed=true]{border-color:var(--violet);color:var(--violet);font-weight:750}
+ .hkmsg .step{display:flex;align-items:center;gap:10px;margin:0 0 14px;font-size:18px;letter-spacing:-.4px}
+ .hkmsg .step i{font:700 14px/26px system-ui;text-align:center;background:#eadcfb;color:#632aa3;border-radius:50%;width:26px;height:26px}
+ .hkmsg .groups{grid-template-columns:repeat(4,minmax(0,1fr))}
+ .hkmsg .groups button,.hkmsg .idea{border-radius:15px;padding:15px;display:flex;flex-direction:column;align-items:stretch;gap:6px;border:1px solid #e2daec;background:#fff;color:var(--ink);text-align:left;min-width:0}
+ .hkmsg .groups button[aria-pressed=true]{background:linear-gradient(120deg,#46206d,#762fbb);color:#fff;border-color:transparent}
+ .hkmsg .groups span{font-size:13px;font-weight:450;opacity:.87}
+ .hkmsg .groups b{font-size:22px}
+ .hkmsg .ideas{display:grid;gap:12px;grid-template-columns:repeat(3,minmax(0,1fr))}
+ .hkmsg .idea:hover,.hkmsg .groups button:hover{border-color:#9764cd;background-color:#fcf9ff}
+ .hkmsg .idea[aria-pressed=true]{background:#f8f3ff;border-color:#8443c2;box-shadow:inset 0 0 0 1px #8443c2}
+ .hkmsg .idea span{font-weight:400;font-size:14px;line-height:1.5;color:#50475c;overflow-wrap:anywhere}
+ .hkmsg .idea strong{font-size:13px;color:var(--violet);margin-top:auto;padding-top:6px}
+ .hkmsg .compose{display:grid;grid-template-columns:1.18fr 1fr;padding:0;overflow:hidden}
+ .hkmsg .pad{padding:22px;min-width:0}
+ .hkmsg .preview{background:linear-gradient(140deg,#f1e6ff,#f9f5ff 75%);display:flex;flex-direction:column;gap:12px}
+ .hkmsg .bubble{background:white;box-shadow:0 5px 18px #40116b0c;border-radius:15px;padding:16px}
+ .hkmsg .brand{display:flex;align-items:center;gap:10px}
+ .hkmsg .brand img{width:42px;height:36px;object-fit:contain}
+ .hkmsg .hint{background:#fff8e8;border-radius:10px;padding:10px 13px;font-size:13px;color:#694510}
+ .hkmsg .subtle{background:transparent;color:#672aa4;padding:4px;font-size:13px}
+ .hkmsg .entries{max-height:none}
+ .hkmsg .tabs button,.hkmsg .idea b{font-size:15px}
+ .hkmsg textarea{margin:0 0 6px;min-height:125px}
+ .hkmsg .primary{width:100%;margin-top:12px}
+ @container(max-width:820px){.hkmsg .groups{grid-template-columns:1fr 1fr}.hkmsg .ideas,.hkmsg .compose{grid-template-columns:100%}.hkmsg .pad{padding:16px}.hkmsg .idea{gap:4px}.hkmsg .tabs{gap:12px}.hkmsg .tabs button{font-size:14px}}
  `)
  const date=t=>new Date(t).toLocaleDateString('pt-BR',{timeZone:'America/Sao_Paulo'})
  const button=(title,click,disabled=false,primary=false)=>h('button',{type:'button',className:primary?'primary':'soft',disabled,onClick:click},title)
+ const plans={
+  Todos:['Toda a base','Divulgar o cardápio',[
+   ['Pausa para o açaí','Bateu aquela vontade de um doce gelado? 💜 Abra o cardápio da Hokage e escolha o açaí da sua pausa de hoje.'],
+   ['Para compartilhar','Quem vai dividir um açaí com você hoje? Chame a turma, escolha os sabores e faça o pedido pelo app.'],
+   ['Descobrir sabores','Frutas ou uma combinação bem cremosa? Explore o cardápio da Hokage e encontre seu próximo favorito.']]],
+  Novos:['Até 1 compra recente ou nenhuma','Apresentar a loja e incentivar um pedido',[
+   ['Boas-vindas','Boas-vindas à Hokage! 💜 Comece pelo cardápio, escolha o tamanho do seu açaí e descubra as combinações da casa.'],
+   ['Ajuda para escolher','Na dúvida sobre o que pedir? Comece pelo sabor que você mais gosta e confira os ingredientes de cada opção no cardápio.'],
+   ['Conhecer a casa','Já conhece as combinações da Hokage? Dê uma olhada no cardápio e escolha uma para provar hoje.']]],
+  Ativos:['2 ou mais compras e última em até 30 dias','Valorizar quem volta e incentivar a recompra',[
+   ['Repetir o favorito','Hoje é dia daquele açaí que você já conhece e adora? 💜 Abra o cardápio da Hokage e peça seu favorito.'],
+   ['Agradecimento','Que bom ter você sempre por aqui! Obrigado por escolher a Hokage. Quando der vontade de açaí, a gente te espera no app.'],
+   ['Experimentar algo novo','Que tal sair um pouquinho do pedido de sempre? Escolha uma combinação que você ainda não provou e descubra outro favorito.']]],
+  Inativos:['Última compra há mais de 30 dias','Convidar o cliente a voltar',[
+   ['Saudade','Faz tempo que a gente não se encontra por aqui! 💜 Que tal matar a saudade com um açaí da Hokage hoje?'],
+   ['Voltar ao cardápio','Já faz um tempinho desde o seu último pedido. Dê uma olhada no cardápio e veja o que combina com você hoje.'],
+   ['Relembrar o favorito','Lembra daquele açaí que deixou saudade? Abra o app da Hokage e escolha o sabor que você quer repetir.']]]
+ }
  function Clients({state,send,busy}){
-  const [group,choose]=useState('Todos'),[msg,write]=useState(''),[review,set]=useState(null)
+  const [group,choose]=useState('Todos'),[drafts,save]=useState({}),[tab,open]=useState('Campanhas'),[review,set]=useState(null)
   const data=state.marketing
   if(!data?.clients)return h('p',null,'Carregando clientes…')
   const profiles=consumptionProfiles(data.clients,state.orders||[],state.menuComplements)
@@ -99,25 +150,56 @@ export function campaignTools(h,useState){
   }
   const filter=g=>data.clients.filter(r=>g==='Todos'||r.group===g)
   const rows=filter(group),total=rows.filter(r=>r.enabled).length
-  const samples={'Boas-vindas':'Boas-vindas ao Açaí da Hokage! Monte seu açaí com os seus complementos favoritos.','Promoção':'Tem oferta nova na Hokage! Confira as condições no cardápio de hoje.','Reativação':'Que saudade! Que tal repetir seu açaí favorito hoje?'}
+  const [description,goal,ideas]=plans[group]
+  const msg=drafts[group]??ideas[0][1]
+  const write=value=>save({...drafts,[group]:value})
+  const recipients=rows.filter(r=>r.enabled).map(r=>r.code).sort().join(',')
+  const changed=review&&review.recipients!==recipients
+  const reach=total===1?'1 destinatário':total+' destinatários'
+  const step=(n,title)=>h('h2',{className:'step'},h('i',null,n),title)
+  const select=(title,value,current,click,cls,children)=>h('button',{type:'button',key:value,'aria-label':title,'aria-pressed':current===value,className:cls,disabled:!!review,onClick:click},...children)
+  function apply(value){
+   if(msg.trim()&&!ideas.some(([,v])=>msg===v)&&!window.confirm('Substituir o texto que você editou?'))return
+   write(value)
+  }
   async function confirm(){
-   if(await send({kind:'campaign',group,total,text:msg.trim(),key:review.key},'Campanha enviada para '+total+' cliente(s)'))write('')
+   if(changed||busy||!total)return
+   if(await send({kind:'campaign',group,total,text:msg.trim(),key:review.key},'Campanha enviada para '+reach)){
+    write('')
+    open('Histórico')
+   }
    set(null)
   }
-  return h('div',{className:'hkmsg'},css,
-   h('div',{className:'groups'},...['Todos','Novos','Ativos','Inativos'].map(g=>h('button',{key:g,disabled:!!review,'aria-pressed':group===g,onClick:()=>choose(g)},g,h('b',null,filter(g).length),filter(g).filter(r=>r.enabled).length+' com permissão'))),
-   h('small',null,'Novos têm até uma compra. Ativos têm duas ou mais. Após mais de 30 dias sem comprar, quem já comprou passa a inativo. Só contam pedidos concluídos.'),
-   h('div',{className:'cols'},
-    h('article',null,h('h2',null,review?'Revisar campanha':'Nova campanha'),h('small',null,'Mensagens no app · '+group+' · '+total+' destinatário(s)'),
-     review?h('p',{className:'sample'},msg.trim()):h('div',null,
-      h('div',{className:'actions'},...Object.keys(samples).map(k=>button(k,()=>write(samples[k])))),
-      h('textarea',{'aria-label':'Mensagem',placeholder:'Escreva sua mensagem…',maxLength:500,value:msg,onChange:e=>write(e.target.value)}),h('small',null,msg.length+'/500')),
-     !total&&h('p',null,'Nenhum cliente deste público autorizou promoções no app.'),
-     review&&review.total!==total&&h('p',null,'O público mudou. Volte e revise.'),
-     h('div',{className:'actions'},review?button('Editar',()=>set(null),busy):null,review?button('Confirmar envio para '+total,confirm,busy||total!==review.total,true):button('Revisar envio',()=>set({total,key:crypto.randomUUID()}),!total||!msg.trim()||busy,true))),
-    h('article',null,h('h2',null,group+' · '+rows.length),h('small',null,'Perfil estimado pelo tamanho de mais da metade dos pedidos entregues. Sem maioria, o perfil é variado. Até duas entregas, a estimativa é inicial. Sabores estimados pelas receitas e nomes dos produtos. Cada sabor conta uma vez por pedido, inclusive em combos.'),
-     h('div',{className:'entries'},!rows.length&&h('p',null,'Nenhum cliente neste grupo.'),...rows.map(r=>h('div',{className:'entry',key:r.code},h('b',null,'#'+r.code+' · '+r.group),h('br'),h('small',null,r.count+' compra(s)'+(r.last?' · Última em '+date(r.last):'')+' · '+(r.enabled?'Autorizado':'Sem permissão')),profile(byClient.get(r))))))),
-   h('article',null,h('h2',null,'Últimas campanhas'),!data.history.length&&'Nenhuma campanha enviada.',...data.history.map(c=>h('div',{className:'entry',key:c.key},h('small',null,date(c.at)+' · '+c.group+' · '+c.total+' destinatário(s)'),h('p',null,c.text)))))
+  const tabs=h('div',{className:'tabs'},...['Campanhas','Perfis','Histórico'].map(k=>select(k,k,tab,()=>open(k),'',[k])))
+  const groups=h('div',null,tab==='Campanhas'&&step(1,'Escolha o público'),
+   h('div',{className:'groups'},...Object.keys(plans).map(g=>{
+    const list=filter(g),n=list.filter(r=>r.enabled).length
+    return select(g+' · '+n+' de '+list.length+' com permissão',g,group,()=>choose(g),'',[
+     h('div',{className:'bar'},h('strong',null,g),h('b',null,list.length)),
+     h('span',null,n+' com permissão'+(group===g?'  ✓':''))])
+   })),h('p',null,h('small',null,description+' · Só contam pedidos concluídos.')))
+  const profilesPanel=h('article',null,h('h2',null,group+' · '+rows.length),h('small',null,'O tamanho mais frequente indica o perfil quando representa mais da metade dos pedidos. Até duas entregas, a estimativa é inicial. Os sabores são estimados pelas receitas e nomes dos produtos, uma vez por pedido.'),
+   h('div',{className:'entries'},!rows.length&&h('p',null,'Nenhum cliente neste grupo.'),...rows.map(r=>h('div',{className:'entry',key:r.code},h('b',null,'#'+r.code+' · '+r.group),h('br'),h('small',null,r.count+' compra(s)'+(r.last?' · Última em '+date(r.last):'')+' · '+(r.enabled?'Autorizado':'Sem permissão')),profile(byClient.get(r))))))
+  const history=h('article',null,h('h2',null,'Últimas campanhas'),!data.history.length&&'As campanhas enviadas aparecerão aqui.',...data.history.map(c=>h('div',{className:'entry',key:c.key},h('small',null,date(c.at)+' · '+c.group+' · '+c.total+' destinatário(s)'),h('p',null,c.text))))
+  const suggestions=h('div',null,step(2,'Sugestões para '+group.toLowerCase()),h('p',null,h('small',null,goal+'. Escolha um texto para editar.')),
+   h('div',{className:'ideas'},...ideas.map(([title,value])=>select(title,value,msg,()=>apply(value),'idea',[
+    h('b',null,title),h('span',null,value),h('strong',null,msg===value?'✓ Selecionada':'Usar mensagem →')])))
+  )
+  const preview=h('div',{className:'pad preview'},h('b',null,'Como aparece no app'),
+   h('div',{className:'bubble'},h('div',{className:'brand'},h('img',{src:'./public/logo-hokage.webp',alt:''}),h('div',null,h('b',null,'Açaí da Hokage'),h('br'),h('small',null,'Mensagens e ofertas'))),
+    h('p',null,msg.trim()||'Sua mensagem aparecerá aqui.')),
+   h('small',null,group+' · '+reach+' de '+rows.length+' no grupo'))
+  const editor=h('article',{className:'compose'},
+   h('div',{className:'pad'},review?h('h2',null,'Confirmar campanha'):step(3,'Personalize a mensagem'),
+    review?h('p',null,'Enviar para '+reach+' do grupo '+group+' dentro do app?'):h('div',null,
+     h('textarea',{'aria-label':'Mensagem',placeholder:'Escreva sua mensagem…',maxLength:500,value:msg,onChange:e=>write(e.target.value)}),
+     h('div',{className:'bar'},h('button',{type:'button',className:'subtle',onClick:()=>apply('')},'Escrever do zero'),h('small',null,msg.length+'/500'))),
+    !total&&h('p',{className:'hint'},'Sem destinatários autorizados. Para receber campanhas, o cliente precisa abrir “Mensagens e ofertas” no app e tocar em “Quero receber ofertas”.'),
+    changed&&h('p',{role:'alert'},'O público mudou. Volte e revise.'),
+    review&&button('Voltar e editar',()=>set(null),busy),
+    review?button('Confirmar envio para '+total,confirm,busy||changed||!total,true):button('Revisar envio · '+total,()=>set({recipients,key:crypto.randomUUID()}),!total||!msg.trim()||busy,true)),
+   preview)
+  return h('div',{className:'hkmsg'},css,tabs,tab==='Histórico'?history:groups,tab==='Perfis'&&profilesPanel,tab==='Campanhas'&&!review&&suggestions,tab==='Campanhas'&&editor)
  }
  function Mail({data,run}){
   const [busy,set]=useState(false)
