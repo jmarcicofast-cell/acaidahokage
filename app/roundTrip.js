@@ -90,7 +90,7 @@ export function roundTripTools(React,places,loadLeaflet){
      h("b",null,labels[info.level]+(info.age?" · "+info.age:"")),info.age&&h("span",null,info.details))
  }
 
- const visibleOrders=orders=>orders.filter(o=>o.status>=0&&o.status<=3)
+ const visibleOrders=orders=>orders.filter(o=>o.status>=0&&o.status<=2&&o.driver==null&&o.trip==null)
  const canGroup=canDispatch
  const stage=o=>stages[o.status]+(o.delivery==="ifood"?" · iFood":o.driver!=null?" · "+(drivers[o.driver]??"Entregador vinculado"):"")
  function useExpand(){
@@ -181,12 +181,12 @@ export function roundTripTools(React,places,loadLeaflet){
          h("div",{className:"hkBar"},h("b",null,current.length+" de 8 selecionados"),current.length>0&&h("button",{className:"soft",onClick:()=>set([])},"Limpar")),
          h("p",{"aria-live":"polite"},current.length===8?"Limite atingido. Desmarque para trocar.":"Selecione apenas pedidos prontos, sem entregador ou rota."),
          h("div",{className:"hkRows",key:focus},
-           !active.length&&h("p",null,"Os novos pedidos aparecerão aqui automaticamente."),
+           !active.length&&h("p",null,"Nenhum pedido aguardando despacho. Novos pedidos aparecerão aqui automaticamente."),
            ...rows.map(o=>h("label",{key:o.id,className:"hkOrder"+(current.includes(o.id)?" chosen":"")+(focus===o.person?" focused":"")},
              h("input",{type:"checkbox",checked:current.includes(o.id),disabled:!canGroup(o)||current.length>=8&&!current.includes(o.id),onChange:()=>toggle(o)}),
              h("span",null,h("b",{style:{color:tone(o)}},"#"+o.id+" · "+stage(o)),h("span",{className:"hkAge",style:{color:tone(o)}},info.get(o.id).age?info.get(o.id).age+" de espera · "+info.get(o.id).details:"Sem horário"),h("span",null,places[o.person].street+" · "+places[o.person].district))))),
          large&&h("button",{className:"primary wide",onClick:close},"Ver circuito e entregador"))),
-     h("small",null,"Simulação · pontos fictícios. Pedidos não prontos, vinculados e do iFood são apenas para consulta."))
+     h("small",null,"Simulação · pontos fictícios. Pedidos não prontos e do iFood são apenas para consulta. Pedidos despachados ficam em Em entrega."))
  }
  function RoadMap({plan}){
    const [large,button]=useExpand()
