@@ -7,8 +7,11 @@ import {replayPlacement,type Order,type State} from "@/lib/logic"
 import {Cash,Stock,Trips,type Ops} from "./sections"
 import {BasketForm,Notice,request,token} from "./shared"
 
-const tabs=['Pedidos','Entregas','Caixa','Estoque']
-const navIcons=[ClipboardList,Bike,Wallet,Boxes]
+import {createElement} from "react"
+import {salesComponents} from "./sales"
+const {Sales,SalesIcon}=salesComponents(createElement,useState,items,ingredients,money,day)
+const tabs=['Pedidos','Entregas','Caixa','Estoque','Vendas']
+const navIcons=[ClipboardList,Bike,Wallet,Boxes,SalesIcon]
 const actions=['Iniciar preparo','Marcar pronto','Despachar','Concluir entrega']
 function actionTitle(o:Order){return o.delivery==='ifood'&&o.status===2?'Simular coleta':o.delivery==='ifood'&&o.status===3?'Simular entrega':actions[o.status]}
 const stageIcon=[Inbox,ChefHat,PackageCheck,Bike]
@@ -140,7 +143,7 @@ export default function Home(){
  {tab===0&&<button className="primary" onClick={()=>open('add')} disabled={!data}><Plus/>Simular pedido</button>}
  <a className="mobileLink icon" href={platform.menu} target="_blank" rel="noopener" aria-label="Abrir cardápio"><Link2/></a></div></header>
  {popup===null&&alert}
- {!ops?<section className="sheet center fallback">{loading?'Abrindo painel…':<button onClick={()=>refresh()} className="primary">Tentar novamente</button>}</section>:tab===0?<Board {...ops} open={o=>open(o.id)}/>:tab===1?<Trips {...ops}/>:tab===2?<Cash {...ops}/>:<Stock {...ops}/>}
+ {!ops?<section className="sheet center fallback">{loading?'Abrindo painel…':<button onClick={()=>refresh()} className="primary">Tentar novamente</button>}</section>:tab===0?<Board {...ops} open={o=>open(o.id)}/>:tab===1?<Trips {...ops}/>:tab===2?<Cash {...ops}/>:tab===4?<Sales state={ops.state}/>:<Stock {...ops}/>}
  <footer>Dados fictícios · Nenhum pedido real · Horário de Brasília</footer>
  </main>
  {popup==='add'?<Simulate close={close} busy={busy} send={send}/>:current?<Details o={current} state={data!} close={close} go={()=>change(1)} busy={busy} send={send}/>:null}

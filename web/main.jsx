@@ -10,7 +10,7 @@ import {Access, readLanding} from "./Access"
 
 const landing=readLanding()
 const supabase = createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY)
-const tabs = {gerente:[0,1,2,3],proprietário:[0,1,2,3],atendimento:[0,1],caixa:[2],estoque:[3]}
+const tabs = {gerente:[0,1,2,3,4],proprietário:[0,1,2,3,4],atendimento:[0,1],caixa:[2],estoque:[3]}
 platform.assets="./public/"
 platform.menu="?cardapio"
 
