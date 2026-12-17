@@ -53,18 +53,20 @@ export function Cash({state:s,busy,send,now}:Ops){
  {!past&&(confirm?<><p>Confirmar {closed?'reabertura':'fechamento'} do caixa de hoje?</p><div className="row gap"><button className="primary" disabled={busy} onClick={async()=>{if(await send({kind:closed?'reopen':'close',date:dateKey},closed?'Caixa reaberto':'Caixa fechado'))ask(false)}}>Confirmar</button><button className="soft" onClick={()=>ask(false)}>Voltar</button></div></>:<button className="soft wide" onClick={()=>ask(true)}>{closed?'Reabrir caixa':'Fechar caixa'}</button>)}
  </section></div></>
 }
-export function Stock({state:s,busy,send}:Ops){
+import {purchaseTools} from "./purchases"
+export const {Purchases:Stock}=purchaseTools(React,ingredients,money,Inventory)
+function Inventory({state:s,busy,send,onReceive,lastInfo}:Ops & {onReceive:(i:number)=>void,lastInfo:(i:number)=>string}){
  const [index,pick]=useState(0),[reason,select]=useState(0),[value,edit]=useState(''),[key,id]=useState(token)
  const unit=ingredients[index][1]
  return <div className="cols"><section className="sheet pad"><h2 className="row"><Boxes/>Ingredientes e embalagens</h2>
  <p>A quantidade é descontada quando começa o preparo.</p>
- {ingredients.map(([label,u,min],i)=><button key={i} className="ledger ingredient" aria-pressed={index===i} onClick={()=>{pick(i);edit('')}}><div><b>{label}</b><p>Mínimo · {min.toLocaleString('pt-BR')} {u}</p></div><div><b>{s.stock[i].toLocaleString('pt-BR')} {u}</b>{s.stock[i]<=min?<p className="red row"><TriangleAlert/>Repor</p>:<p className="green">Em dia</p>}</div></button>)}</section>
- <div className="stack"><form className="sheet pad" onSubmit={async e=>{e.preventDefault();if(await send({kind:'stock',index,reason,value:Number(value),key},'Estoque atualizado')){edit('');id(token())}}}>
+ {ingredients.map(([label,u,min],i)=><button key={i} className="ledger ingredient" aria-pressed={index===i} onClick={()=>{pick(i);edit('')}}><div><b>{label}</b><p>Mínimo · {min.toLocaleString('pt-BR')} {u}</p><small>{lastInfo(i)}</small></div><div><b>{s.stock[i].toLocaleString('pt-BR')} {u}</b>{s.stock[i]<=min?<p className="red row"><TriangleAlert/>Repor</p>:<p className="green">Em dia</p>}</div></button>)}</section>
+ <div className="stack"><form className="sheet pad" onSubmit={async e=>{e.preventDefault();if(reason===0){onReceive(index);return}if(await send({kind:'stock',index,reason,value:Number(value),key},'Estoque atualizado')){edit('');id(token())}}}>
  <h2>Movimentar estoque</h2>
  <Options label="Item" value={index} list={ingredients.map(v=>v[0])} set={n=>{pick(n);edit('')}}/>
  <Options label="Motivo" list={reasons} value={reason} set={select}/>
- <label>Quantidade ({unit})<input required type="number" inputMode="numeric" step="1" min="1" max="999999" placeholder="0" value={value} onChange={e=>edit(e.target.value)}/></label>
- <button className="primary wide" disabled={busy}><Check/>Salvar movimento</button></form>
+ {reason!==0&&<label>Quantidade ({unit})<input required type="number" inputMode="numeric" step="1" min="1" max="999999" placeholder="0" value={value} onChange={e=>edit(e.target.value)}/></label>}
+ <button className="primary wide" disabled={busy}><Check/>{reason===0?"Detalhar reposição":"Salvar movimento"}</button></form>
  <section className="sheet pad"><h2>Últimos movimentos</h2>
  {s.moves.slice(0,8).map(m=><details key={m.key}><summary>{m.label} · {stamp(m.time)}</summary>{m.delta.map((d,i)=>d!==0&&<p key={i}>{ingredients[i][0]} · {d>0?'+':''}{d} {ingredients[i][1]}</p>)}</details>)}</section></div></div>
 }

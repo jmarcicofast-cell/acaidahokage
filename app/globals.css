@@ -360,3 +360,24 @@ body:has(.shop){background:#faf9fc}
 .hkLive .hkChips span{font-size:13px;padding:0 6px;line-height:22px}
 .hkLegend span[title]{cursor:help}
 @media(max-width:520px){.hkLimit{gap:4px}.hkLive .hkLegend{display:grid;grid-template-columns:1fr 1fr;font-size:.83rem}.hkFull .hkLimit{font-size:.8rem}}
+
+.hkBuy{margin-top:22px;min-width:0}.hkBuyTabs,.hkBuyActions,.hkBuyBanner,.hkOffer{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.hkBuyTabs{background:#eee9f6;padding:6px;border-radius:15px;gap:5px;margin-bottom:18px}.hkBuyTabs button{flex:1 1 auto;padding:11px 13px;color:#4c3764;white-space:nowrap;border-radius:11px}
+.hkBuyTabs button[aria-pressed=true]{background:#6329a5;color:white}.hkBuyTabs button:hover:not([aria-pressed=true]){background:#fff}
+.hkBuyPanel h2{margin-bottom:14px}.hkBuyPanel h3{font-size:1rem;margin:0}.hkBuyPanel strong{font-size:1.14rem;color:#58248e;display:block}
+.hkBuyPanel .hkHint,.hkBuy .ledger small{font-size:.9rem;color:#665c73;margin:7px 0;line-height:1.45}
+.hkBuyBanner{background:#f2ecfb;border-radius:13px;padding:14px 16px;justify-content:space-between;margin:16px 0}
+.hkBuyGrid,.hkKanban,.hkBuyFields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,255px),1fr));gap:14px;margin-top:16px;align-items:start}
+.hkKanban{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.hkKanban>section{background:#f5f3f9;padding:12px;border-radius:13px;border-top:4px solid #b65029;max-height:75vh;overflow:auto}
+.hkKanban>section:nth-child(2){border-color:#8561c6}.hkKanban>section:nth-child(3){border-color:#326db4}.hkKanban>section:nth-child(4){border-color:#268361}
+.hkBuyCard{border:1px solid #e5dfed;border-radius:13px;background:white;padding:15px;line-height:1.5;overflow-wrap:anywhere}
+.hkKanban .hkBuyCard{margin-top:12px;padding:11px}
+.hkBuyCard b{display:block}.hkBuyActions{margin:12px 0 0}.hkBuyActions button{white-space:normal;padding:10px 12px;font-size:.91rem}
+.hkBuyActions select{width:auto;max-width:100%}.hkOffer{justify-content:space-between;padding:16px 0;border-bottom:1px solid #ece6f4;overflow-wrap:anywhere}
+.hkOffer .hkBuyActions{margin:0}.hkSupplier{margin-top:24px;overflow-wrap:anywhere}
+.hkBuyPanel form{max-width:840px}.hkBuyFields{grid-template-columns:repeat(2,minmax(0,1fr))}
+.hkBuyPanel label{display:grid;gap:6px}.hkBuyPanel input,.hkBuyPanel select{min-width:0}
+@media(max-width:1180px){.hkKanban{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:640px){.hkKanban,.hkBuyFields{grid-template-columns:1fr}.hkBuyTabs{display:grid;grid-template-columns:1fr 1fr}.hkBuyTabs button{font-size:.875rem;padding:10px 4px;white-space:normal}.hkBuy .ledger{flex-wrap:wrap}.hkBuyPanel{padding:15px}}
+.hkBuy .ledger small{display:block;max-width:33ch;white-space:normal;overflow-wrap:anywhere}.hkBuy .ingredient{text-align:left;gap:12px}.hkBuy .ingredient>div:last-child{flex-shrink:0}

@@ -22,7 +22,7 @@ export function view(store: Store, uid: string, owner: string) {
     catalog:state.catalog, menuVersion:state.menuVersion,
     orders: orders.map(order => ({...order,key:order.channel === 0 ? String(order.id) : order.key})),
     ...(role === "caixa" && { cash: state.cash, closed: state.closed }),
-    ...(role === "estoque" && { stock: state.stock, moves: state.moves })
+    ...(role === "estoque" && { stock: state.stock, moves: state.moves, buying: state.buying })
   }
   return { role, state: full ? state : limited, team: uid === owner ? store.team : undefined }
 }
@@ -59,7 +59,7 @@ export function act(store: Store, uid: string, owner: string, action: Parameters
   const allowed = full ||
     (role === "atendimento" && ["advance","cancel","dispatch","create","ifoodUpdate"].includes(kind)) ||
     (role === "caixa" && ["cash","close","reopen"].includes(kind)) ||
-    (role === "estoque" && kind === "stock") ||
+    (role === "estoque" && (kind === "stock" || kind === "buy")) ||
     (role === "entregador" && kind === "advance" && action.from === 3 &&
       store.state.orders.some(o => o.id === action.id && o.status === 3 && o.driver === store.team[uid].driver))
   if(!allowed) throw new Issue("Acesso restrito para este perfil.")
