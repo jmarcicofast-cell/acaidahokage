@@ -23,7 +23,8 @@ export function Options({label,value,list,set}:{label:string,value:number,list:r
  return <label>{label}<select value={value} onChange={e=>set(Number(e.target.value))}>{list.map((l,i)=><option key={i} value={i}>{l}</option>)}</select></label>
 }
 export function BasketForm({submit,busy,shop=false}:{submit:(b:Basket)=>void,busy:boolean,shop?:boolean}){
- const [b,set]=useState(empty)
+ const [saved,set]=useState(empty)
+ const b={...saved,q:items.map((_,i)=>saved.q[i]??0)}
  const count=sum(b.q)
  function adjust(index:number,n:number){set({...b,q:b.q.map((qty,i)=>index===i?qty+n:qty)})}
  const p=places[b.person],fee=count?p.fee:0
@@ -40,11 +41,12 @@ export function BasketForm({submit,busy,shop=false}:{submit:(b:Basket)=>void,bus
   return <div className="shopgrid">
    <section id="sabores">
     <div className="apart"><h2>Escolha seu açaí</h2><small>{count===10?"Limite atingido":count+" de 10 itens"}</small></div>
-    {items.map((a,i)=><article key={a.art} className={"flavor "+a.art+(b.q[i]?" picked":"")}>
+    {items.map((a,i)=>({a,i})).sort((x,y)=>(x.a.category??"").localeCompare(y.a.category??"","pt-BR")).map(({a,i})=><article key={i} className={"flavor "+a.art+(b.q[i]?" picked":"")}>
      <div className="drawing"><img src={platform.assets+a.art+'.svg'} alt=""/></div>
      <div className="details">
       <div className="row"><h3>{a.name}</h3><small>{a.size}</small></div>
       <p>{a.desc}</p>
+      {a.category&&<p className="caption">{a.category} · {a.weightGrams} g · Serve {a.serves} pessoa(s)</p>}
       <div className="apart"><strong>{money(a.price)}</strong>
        {b.q[i]?<div className="stepper">
         <button aria-label={'Remover '+a.name} disabled={busy} onClick={()=>adjust(i,-1)}><Minus/></button>
@@ -115,3 +117,4 @@ export function Shop(){
  {error&&<div role="alert" className="error">{error}</div>}
  {receipt?<div className="success sheet"><Check/><h2>Pedido de teste #{receipt} registrado</h2><p>Não haverá entrega ou cobrança.</p><button className="primary" onClick={()=>set(null)}>Nova simulação</button></div>:<BasketForm shop busy={busy} submit={submit}/>}</div>
 }
+

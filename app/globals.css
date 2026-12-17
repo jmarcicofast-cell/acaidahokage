@@ -382,6 +382,8 @@ body:has(.shop){background:#faf9fc}
 @media(max-width:640px){.hkKanban,.hkBuyFields{grid-template-columns:1fr}.hkBuyTabs{display:grid;grid-template-columns:1fr 1fr}.hkBuyTabs button{font-size:.875rem;padding:10px 4px;white-space:normal}.hkBuy .ledger{flex-wrap:wrap}.hkBuyPanel{padding:15px}}
 .hkBuy .ledger small{display:block;max-width:33ch;white-space:normal;overflow-wrap:anywhere}.hkBuy .ingredient{text-align:left;gap:12px}.hkBuy .ingredient>div:last-child{flex-shrink:0}
 
+.hkMenu{display:grid;gap:16px}.hkMenu .switch{width:max-content;max-width:100%;flex-wrap:wrap}.hkMenu .sheet{display:grid;gap:16px}.hkMenuInline{display:flex;flex-wrap:wrap;align-items:end;gap:12px}.hkMenuInline label{flex:1;min-width:170px}.hkMenuLine{border-top:1px solid #eee5f3;padding:13px 0;gap:12px}.hkMenuLine p{margin:4px 0}.hkMenuForm,.hkMenuFields{display:grid;gap:16px}.hkMenuFields{grid-template-columns:repeat(2,minmax(0,1fr));border:0;padding:0;min-width:0}.hkMenuFields label{min-width:0;margin:0}.hkFull{grid-column:1/-1}.hkMenu textarea{font:inherit;padding:12px;border:1px solid #ddd3e5;border-radius:10px;width:100%;resize:vertical}.hkMenuComplement{display:grid;grid-template-columns:2fr 1fr auto;align-items:end;gap:10px;margin:12px 0}.hkMenu .primary,.hkMenu .soft{white-space:normal}.hkMenu .caption{margin-top:12px}@media(max-width:640px){.hkMenuFields,.hkMenuComplement{grid-template-columns:1fr}.hkMenuInline{display:grid}.hkMenu .apart{flex-wrap:wrap}}
+
 /* Cadastro e conta corrente dos fornecedores */
 .hkSuppliers{margin:24px 0;min-width:0}
 .hkSupplierStats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:20px}

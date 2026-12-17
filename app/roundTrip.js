@@ -1,3 +1,5 @@
+import {canDispatch} from "../lib/logic.ts"
+import {drivers} from "../lib/menu.ts"
 export function roundTripTools(React,places,loadLeaflet){
  const {createElement:h,useEffect,useState,useRef}=React
  const shop=[-22.880,-43.352]
@@ -88,9 +90,9 @@ export function roundTripTools(React,places,loadLeaflet){
      h("b",null,labels[info.level]+(info.age?" · "+info.age:"")),info.age&&h("span",null,info.details))
  }
 
- const visibleOrders=orders=>orders.filter(o=>o.status>=0&&o.status<=3)
- const canGroup=o=>o.delivery!=="ifood"&&o.status>=0&&o.status<=2
- const stage=o=>stages[o.status]+(o.delivery==="ifood"?" · iFood":"")
+ const visibleOrders=orders=>orders.filter(o=>o.status>=0&&o.status<=2&&o.driver==null&&o.trip==null)
+ const canGroup=canDispatch
+ const stage=o=>stages[o.status]+(o.delivery==="ifood"?" · iFood":o.driver!=null?" · "+(drivers[o.driver]??"Entregador vinculado"):"")
  function useExpand(){
    const [large,expand]=useState(false)
    useEffect(()=>{
@@ -114,7 +116,8 @@ export function roundTripTools(React,places,loadLeaflet){
    const info=new Map(active.map(o=>[o.id,priority(o,now,limit)]))
    const timing=active.map(o=>{const x=info.get(o.id);return x.level+":"+x.age+":"+x.details}).join("|")
    const tone=o=>colors[info.get(o.id).level]
-   const key=active.map(o=>[o.id,o.person,o.status,o.delivery].join(":")).join(";")
+   const key=active.map(o=>[o.id,o.person,o.status,o.delivery,o.driver,o.trip].join(":")).join(";")
+   current=current.filter(id=>active.some(o=>o.id===id&&canGroup(o)))
    const selected=current.join(",")
    const toggle=o=>{
      if(!canGroup(o))return
@@ -162,7 +165,6 @@ export function roundTripTools(React,places,loadLeaflet){
      if(ctx.key!==key){ctx.fit();ctx.key=key}
    },[ready,key,selected,timing])
    const rows=active
-   const pending=active.filter(o=>current.includes(o.id)&&o.status!==2).length
    return h("div",{className:"hkLive"+(large?" hkFull":"")},
      h("div",{className:"hkBar"},h("b",{"aria-live":"polite"},"Pedidos no mapa ("+active.length+")"),button),
      h("div",{className:"hkLimit"},h("label",null,"Prazo",h("select",{value:limit,onChange:e=>{const value=Number(e.target.value);changeLimit(value);try{localStorage.setItem(limitKey,String(value))}catch{}}},...limits.map(n=>h("option",{key:n,value:n},n+" min")))),h("span",null,"Neste navegador · mais antigos primeiro")),
@@ -177,14 +179,14 @@ export function roundTripTools(React,places,loadLeaflet){
          error&&h("button",{className:"soft hkFit",onClick:()=>reload(retry+1)},"Recarregar mapa")),
        h("div",{className:"hkPanel"},
          h("div",{className:"hkBar"},h("b",null,current.length+" de 8 selecionados"),current.length>0&&h("button",{className:"soft",onClick:()=>set([])},"Limpar")),
-         h("p",{"aria-live":"polite"},pending?"Aguardando preparo de "+pending+" pedido(s).":current.length===8?"Limite atingido. Desmarque para trocar.":"Toque no pedido para agrupar. Despache quando todos estiverem prontos."),
+         h("p",{"aria-live":"polite"},current.length===8?"Limite atingido. Desmarque para trocar.":"Selecione apenas pedidos prontos, sem entregador ou rota."),
          h("div",{className:"hkRows",key:focus},
-           !active.length&&h("p",null,"Os novos pedidos aparecerão aqui automaticamente."),
+           !active.length&&h("p",null,"Nenhum pedido aguardando despacho. Novos pedidos aparecerão aqui automaticamente."),
            ...rows.map(o=>h("label",{key:o.id,className:"hkOrder"+(current.includes(o.id)?" chosen":"")+(focus===o.person?" focused":"")},
              h("input",{type:"checkbox",checked:current.includes(o.id),disabled:!canGroup(o)||current.length>=8&&!current.includes(o.id),onChange:()=>toggle(o)}),
              h("span",null,h("b",{style:{color:tone(o)}},"#"+o.id+" · "+stage(o)),h("span",{className:"hkAge",style:{color:tone(o)}},info.get(o.id).age?info.get(o.id).age+" de espera · "+info.get(o.id).details:"Sem horário"),h("span",null,places[o.person].street+" · "+places[o.person].district))))),
          large&&h("button",{className:"primary wide",onClick:close},"Ver circuito e entregador"))),
-     h("small",null,"Simulação · pontos fictícios. Entregas do iFood e pedidos em trânsito são apenas para consulta."))
+     h("small",null,"Simulação · pontos fictícios. Pedidos não prontos e do iFood são apenas para consulta. Pedidos despachados ficam em Em entrega."))
  }
  function RoadMap({plan}){
    const [large,button]=useExpand()
@@ -293,3 +295,4 @@ export function roundTripTools(React,places,loadLeaflet){
  }
  return {WaitBadge,priority,oldest,Circuit,DriverTrip,LiveMap,canGroup,visibleOrders,solve,planTrip,links}
 }
+

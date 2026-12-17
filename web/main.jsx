@@ -11,7 +11,7 @@ import {Access, readLanding} from "./Access"
 
 const landing=readLanding()
 const supabase = createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY)
-const tabs = {gerente:[0,1,2,3,4,5],proprietário:[0,1,2,3,4,5],atendimento:[0,1],caixa:[2],estoque:[3]}
+const tabs = {gerente:[0,1,2,3,4,5,6],proprietário:[0,1,2,3,4,5,6],atendimento:[0,1],caixa:[2],estoque:[3]}
 platform.assets="./public/"
 platform.menu="?cardapio"
 
@@ -127,46 +127,6 @@ function Orders({orders,driver,run}){
 }
 
 const baseMenu=items.map(x=>({...x}))
-function MenuEditor({state,call}){
-  const dialog=useRef(null)
-  const [draft,set]=useState(null),[error,fail]=useState(""),[busy,wait]=useState(false)
-  function choose(index){
-    const item=(state.catalog??baseMenu)[index]
-    set({...item,index,version:state.menuVersion??0,price:(item.price/100).toFixed(2).replace(".",",")})
-    fail("")
-  }
-  async function save(event){
-    event.preventDefault()
-    if(busy)return
-    if(!/^\d{1,4}([,.]\d{1,2})?$/.test(draft.price)||!Number(draft.price.replace(",",".")))return fail("Informe um preço de R$ 0,01 a R$ 9.999,99.")
-    wait(true)
-    try{
-      const {name,size,desc,index,version}=draft
-      await call({kind:"editMenu",name,size,desc,index,version,price:Math.round(Number(draft.price.replace(",","."))*100)})
-      dialog.current.close()
-      fail("")
-      set(null)
-    }catch(e){fail(e.message)}finally{wait(false)}
-  }
-  const control={width:"100%",boxSizing:"border-box",padding:11,border:"1px solid #ddd3e5",background:"white",borderRadius:10,fontSize:16,color:"#29173b"}
-  const field=(key,label,max)=>h("label",{key,style:{display:"grid",gap:4,fontWeight:600}},label,
-    h(key==="desc"?"textarea":"input",{style:control,rows:3,required:true,maxLength:max,inputMode:key==="price"?"decimal":undefined,
-      value:draft[key],onChange:e=>set({...draft,[key]:e.target.value})}))
-  return h("div",{style:{display:"flex",alignItems:"center",gap:10,flexWrap:"wrap",marginBottom:14}},
-    h("button",{className:"soft",onClick:()=>{choose(0);dialog.current.showModal()}},"Editar cardápio"),
-    draft===null&&dialog.current!=null&&h("small",{role:"status"},"Cardápio salvo."),
-    h("dialog",{ref:dialog,"aria-label":"Editar cardápio",onCancel:e=>{if(busy)e.preventDefault()},style:{margin:"auto",width:"min(460px,94vw)",maxHeight:"91dvh",overflow:"auto",border:0,borderRadius:18,padding:22,color:"#29173b",boxShadow:"0 16px 70px #210b4133"}},
-      draft&&h("form",{onSubmit:save},h("fieldset",{disabled:busy,style:{display:"grid",gap:13,border:0,padding:0,minWidth:0}},
-        h("h2",null,"Editar cardápio"),
-        h("label",null,"Produto",h("select",{style:control,value:draft.index,onChange:e=>choose(Number(e.target.value))},
-          ...items.map((p,i)=>h("option",{key:i,value:i},p.name+" · "+p.size)))),
-        field("name","Nome",70),field("desc","Descrição",350),
-        h("div",{style:{display:"grid",gap:10,gridTemplateColumns:"1fr 1fr"}},field("size","Tamanho",24),field("price","Preço (R$)",7)),
-        h("small",null,"Altera o cardápio da loja. A receita de estoque e o catálogo do iFood continuam iguais."),
-        error&&h("p",{role:"alert",style:{color:"#a21c40"}},error),
-        h("div",{className:"apart"},h("button",{type:"button",className:"soft",onClick:()=>dialog.current.close()},"Cancelar"),
-          h("button",{className:"primary",type:"submit"},busy?"Salvando…":"Salvar alterações"))))))
-}
 function Store({user}){
   const [data,update]=useState(null)
   const [error,fail]=useState("")
@@ -180,7 +140,7 @@ function Store({user}){
       throw Error(reason?.error || "Falha ao acessar a loja. Verifique a conexão.")
     }
     if(!current.current || result.revision>=current.current.revision){
-      items.forEach((p,i)=>Object.assign(p,result.state.catalog?.[i]??baseMenu[i]))
+      items.splice(0,items.length,...(result.state.catalog??baseMenu).map((p,i)=>({...baseMenu[i],...p})))
       current.current=result
       update(result)
     }
@@ -215,7 +175,6 @@ function Store({user}){
     return false
   }
   const accountButton=<AccountButton user={user} role={role} onOpen={()=>open(true)}/>
-  platform.menuEditor=management && ["gerente","proprietário"].includes(role) ? h(MenuEditor,{state:data.state,call}) : null
   platform.account=management ? accountButton : null
   return <div className={management?"management":""}>
     {data && !management && <div className="profileBar">
@@ -238,3 +197,4 @@ function Store({user}){
 createRoot(document.getElementById("root")).render(
   <Access auth={supabase.auth} landing={landing} Store={Store}/>
 )
+

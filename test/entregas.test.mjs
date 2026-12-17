@@ -55,3 +55,61 @@ test("Aceitação 2 · PLACED repetido antes e após a entrega gera uma baixa de
  assert.equal(o.driver,undefined)
 })
 
+
+
+test("Despacho único, lote atômico, entregador livre e transferência explícita",()=>{
+ const s=seed(t),[a,b]=storeQueue(s,2)
+ const reject=action=>{const before=structuredClone(s);assert.throws(()=>apply(s,action));assert.deepEqual(s,before)}
+ reject({kind:'dispatch',ids:[a.id,b.id],driver:0}) // seed tem Duda em entrega
+ reject({kind:'advance',id:a.id,from:2,driver:0})
+ reject({kind:'dispatch',ids:[a.id,a.id],driver:1})
+ apply(s,{kind:'dispatch',ids:[a.id],driver:1})
+ const trip=a.trip
+ assert.ok(!storeQueue(s,2).includes(a))
+ reject({kind:'dispatch',ids:[b.id,a.id],driver:2})
+ reject({kind:'advance',id:a.id,from:2,driver:2})
+ reject({kind:'dispatch',ids:[b.id],driver:1})
+ reject({kind:'advance',id:b.id,from:2,driver:1})
+ reject({kind:'transfer',id:a.id,fromDriver:1,fromTrip:trip,driver:0})
+ reject({kind:'transfer',id:a.id,fromDriver:1,fromTrip:trip,driver:1})
+ const before=structuredClone(s)
+ apply(s,{kind:'transfer',id:a.id,fromDriver:1,fromTrip:trip,driver:2})
+ assert.equal(a.driver,2)
+ assert.equal(a.status,3)
+ assert.notEqual(a.trip,trip)
+ assert.equal(a.position,1)
+ assert.deepEqual(s.cash,before.cash)
+ assert.deepEqual(s.stock,before.stock)
+ reject({kind:'transfer',id:a.id,fromDriver:1,fromTrip:trip,driver:1})
+ apply(s,{kind:'advance',id:b.id,from:2,driver:1})
+ assert.equal(b.position,1)
+ assert.notEqual(b.trip,a.trip)
+ apply(s,{kind:'advance',id:a.id,from:3})
+ reject({kind:'transfer',id:a.id,fromDriver:2,fromTrip:a.trip,driver:1})
+ reject({kind:'dispatch',ids:[a.id],driver:2})
+ apply(s,{kind:'cancel',id:b.id,from:3})
+ reject({kind:'dispatch',ids:[b.id],driver:2})
+})
+
+test("Pedido pronto com vínculo legado não pode entrar em outro circuito",()=>{
+ const s=seed(t),[a,b]=storeQueue(s,2)
+ a.driver=1
+ b.trip=99
+ const before=structuredClone(s)
+ assert.ok(!storeQueue(s,2).includes(a)&&!storeQueue(s,2).includes(b))
+ assert.throws(()=>apply(s,{kind:'dispatch',ids:[a.id],driver:2}))
+ assert.throws(()=>apply(s,{kind:'advance',id:b.id,from:2,driver:2}))
+ assert.deepEqual(s,before)
+})
+
+test("Transferir um pedido não afeta as outras entregas da rota",()=>{
+ const s=seed(t),[a,b]=storeQueue(s,2)
+ apply(s,{kind:'dispatch',ids:[a.id,b.id],driver:1})
+ const trip=a.trip
+ apply(s,{kind:'transfer',id:a.id,fromDriver:1,fromTrip:trip,driver:2})
+ assert.equal(b.driver,1)
+ assert.equal(b.trip,trip)
+ assert.equal(b.position,2)
+ assert.equal(a.driver,2)
+ assert.notEqual(a.trip,b.trip)
+})

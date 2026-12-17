@@ -44,6 +44,15 @@ Abra os detalhes de um pedido novo do iFood e use **Reenviar evento do iFood**. 
 As variáveis de servidor SUPABASE_URL e SUPABASE_PUBLISHABLE_KEY ficam na hospedagem. O teste autenticado em /api/supabase lê apenas as configurações públicas do projeto e retorna o estado da conexão. Nenhum dado de pedido é enviado. Os registros da prévia continuam no D1.
 
 
+## Gestão do cardápio (loja GitHub Pages)
+
+No painel de proprietário ou gerente, abra **Cardápio**. Use **Categorias** para cadastrar grupos, **Complementos** para cadastrar opções reutilizáveis e **Produtos** para cadastrar ou editar a ficha de cada produto. Categoria, peso total em gramas, número de pessoas, preço e embalagem do estoque são obrigatórios. Informe a gramagem da polpa (zero se não usar) e de cada complemento. A soma não pode superar o peso total. Um produto pode ter até 30 complementos diferentes.
+
+Os produtos anteriores ficam na categoria inicial Açaís; os pesos iniciais são calculados pela receita antiga e o número de pessoas começa em 1 (revise esses valores). A opção de embalagem vem dos itens em unidades do estoque existente; atualmente há uma embalagem genérica. Complementos vinculados a insumos em gramas têm baixa automática ao iniciar o preparo; os complementos novos sem vínculo não alteram o saldo de estoque. O pedido guarda uma cópia da receita e do preço para não mudar quando o cardápio for editado.
+
+**Publicação:** atualize a função Supabase `hokage-store` com os arquivos de `web/backend` e `lib` desta alteração antes de publicar o novo `index.html` no GitHub Pages. O estado JSON existente é compatível, sem migração SQL. Teste com uma conta de gerente/cliente antes de autorizar o uso. A prévia privada do ChatGPT Sites permanece independente.
+
+
 ## Fornecedores
 
 No painel, abra **Fornecedores** (proprietário e gerente na versão GitHub Pages).
@@ -71,3 +80,10 @@ antes de publicar o `index.html` compilado. A versão privada usa o mesmo
 modelo de estado e o endpoint já existente. Nenhum dado real foi criado.
 
 Teste local: `node --test test/suppliers.test.mjs test/purchases.mjs web/backend/access.test.mjs`.
+## Segurança das rotas
+
+Somente pedidos prontos, de entrega própria e sem vínculo podem ser despachados. Ao confirmar o despacho, o pedido desaparece da lista e do mapa de montagem de rotas e passa para **Em entrega**. Um entregador não recebe uma nova rota enquanto tiver pedidos ativos. Em **Entregas → Em entrega**, use **Transferir entrega**, selecione outro entregador livre e confirme. O pedido sai da rota anterior e inicia uma nova rota de uma parada; os demais pedidos ficam onde estavam. A transferência não movimenta estoque nem lança venda. Dados antigos com entregador e sem número de rota continuam transferíveis.
+
+O servidor revalida as atribuições depois de cada conflito de revisão: se dois operadores disputarem o mesmo pedido ou entregador, só uma operação é confirmada. O entregador anterior perde autorização para concluir o pedido transferido; a conclusão continua gerando apenas uma venda.
+
+Execute `node --test test/*.mjs web/backend/*.test.mjs` com Node 24. Para a loja pública, é necessário atualizar a Edge Function `hokage-store` com os arquivos atuais de `web/backend` e `lib` juntamente com o GitHub Pages; não há migração SQL. A prévia privada deve ser publicada separadamente.

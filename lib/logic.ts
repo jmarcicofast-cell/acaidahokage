@@ -1,10 +1,11 @@
 import {items,places,pay,sum,ingredients,drivers,day,channels,categories,reasons,type Basket} from "./menu.ts"
 import {mutateSupplier,type SupplierBook} from "./suppliers.ts"
-export type Listing=Pick<typeof items[number],"name"|"size"|"desc"|"price">
+import type {MenuComplement} from "./menuCatalog.ts"
+export type Listing=Pick<typeof items[number],"name"|"size"|"desc"|"price"> & {category?:string,weightGrams?:number,serves?:number,packagingIndex?:number,baseGrams?:number,complements?:{id:string,grams:number}[],use?:number[],art?:string,special?:boolean}
 export type Order=Basket & {catalog?:Listing[],id:number,created:number,changed:number,status:number,channel:number,key:string,total:number,delivery?:"store"|"ifood",eventId?:string,logistics?:string[],driver?:number,trip?:number,position?:number}
 export type Entry={key:string,time:number,label:string,method:number,value:number}
 export type Movement={key:string,time:number,label:string,delta:number[]}
-export type State={suppliers?:SupplierBook,buying?:Buying,catalog?:Listing[],menuVersion?:number,orders:Order[],cash:Entry[],stock:number[],moves:Movement[],next:number,trip:number,closed:string[]}
+export type State={suppliers?:SupplierBook,menuCategories?:string[],menuComplements?:MenuComplement[],buying?:Buying,catalog?:Listing[],menuVersion?:number,orders:Order[],cash:Entry[],stock:number[],moves:Movement[],next:number,trip:number,closed:string[]}
 type Action={kind:string,key:string,[field:string]:unknown}
 export class Issue extends Error{}
 function check(x:unknown,msg='Confira os dados da simulação.'):asserts x { if(!x)throw new Issue(msg) }
@@ -16,18 +17,24 @@ function inventory(s:State,m:Movement){
  s.stock=next
  s.moves.unshift(m)
 }
-function recipe(o:Order){return ingredients.map((_,i)=>sum(o.q.map((v,j)=>v*items[j].use[i])))}
+function recipe(o:Order){return ingredients.map((_,i)=>sum(o.q.map((v,j)=>v*((o.catalog?.[j]?.use??items[j]?.use)?.[i]??0))))}
 function insert(s:State,b:Basket,c:number,key:string,t:number){
  const {person,q,method}=b
- check(int(person,places.length-1)&&int(method,pay.length-1)&&Array.isArray(q)&&q.length===items.length&&q.every(n=>int(n,10))&&sum(q)>0&&sum(q)<=10,'Escolha de 1 a 10 itens e um perfil fictício.')
  const catalog=s.catalog ?? items
- const o:Order={catalog:s.catalog,id:s.next++,person,q,method,channel:c,key,total:sum(q.map((n,i)=>n*catalog[i].price))+places[person].fee,created:t,changed:t,status:0}
+ check(int(person,places.length-1)&&int(method,pay.length-1)&&Array.isArray(q)&&q.length===catalog.length&&q.every(n=>int(n,10))&&sum(q)>0&&sum(q)<=10,'Escolha de 1 a 10 itens e um perfil fictício.')
+ const o:Order={catalog:s.catalog?.map(p=>({...p,use:p.use?.slice(),complements:p.complements?.map(c=>({...c}))})),id:s.next++,person,q,method,channel:c,key,total:sum(q.map((n,i)=>n*catalog[i].price))+places[person].fee,created:t,changed:t,status:0}
  s.orders.unshift(o)
  return o
 }
+export function canDispatch(o:Order){
+ return o.status===2&&o.delivery!=="ifood"&&o.driver==null&&o.trip==null
+}
+export function driverBusy(s:State,driver:number){
+ return s.orders.some(o=>o.status<4&&o.delivery!=="ifood"&&o.driver===driver)
+}
 export function storeQueue(s:State,status:2|3){
  // Older demo orders were all delivered by the store.
- return s.orders.filter(o=>o.status===status&&o.delivery!=="ifood")
+ return s.orders.filter(o=>status===2?canDispatch(o):o.status===3&&o.delivery!=="ifood")
 }
 const prefix="hokage-demo:1:"
 export function replayPlacement(o:Order){
@@ -166,12 +173,20 @@ export function mutate(s:State,a:Action,t=Date.now()):{dup:boolean,id?:number}{
    check(o,'Pedido não encontrado.')
    check(int(a.from,3)&&a.from===o.status,'A etapa mudou. Atualize o painel.')
    check(a.kind==='cancel'||o.status<2||o.delivery!=='ifood','Aguarde o evento do iFood. Não atribua entregador da loja.')
-   step(s,o,a.kind==='cancel'?5:o.status+1,t,a.driver as number)
+   if(a.kind==='advance'&&o.status===2){
+     check(canDispatch(o),'Este pedido já está vinculado. Utilize Transferir entrega.')
+     check(int(a.driver,drivers.length-1),'Selecione o entregador.')
+     check(!driverBusy(s,a.driver),'Este entregador já está em outra rota.')
+     step(s,o,3,t,a.driver)
+     o.trip=++s.trip
+     o.position=1
+   }else step(s,o,a.kind==='cancel'?5:o.status+1,t)
  }else if(a.kind==='dispatch'){
    const ids=a.ids
    check(Array.isArray(ids)&&ids.length>0&&ids.length<=8&&new Set(ids).size===ids.length,'Selecione até 8 pedidos prontos.')
-   check(ids.every(id=>storeQueue(s,2).some(o=>o.id===id)),'Apenas pedidos prontos com entrega da loja entram na rota.')
+   check(ids.every(id=>storeQueue(s,2).some(o=>o.id===id)),'Pedido indisponível ou já vinculado. Atualize o painel e utilize Transferir entrega se necessário.')
    check(int(a.driver,drivers.length-1),'Selecione o entregador.')
+   check(!driverBusy(s,a.driver),'Este entregador já está em outra rota.')
    const trip=++s.trip
    for(const [i,id] of ids.entries()){
     const o=s.orders.find(o=>o.id===id)
@@ -180,6 +195,16 @@ export function mutate(s:State,a:Action,t=Date.now()):{dup:boolean,id?:number}{
     o.position=i+1
     o.trip=trip
    }
+ }else if(a.kind==='transfer'){
+   const o=s.orders.find(o=>o.id===a.id)
+   check(o&&o.status===3&&o.delivery!=='ifood'&&int(o.driver,drivers.length-1),'Apenas entregas da loja em andamento podem ser transferidas.')
+   check(a.fromDriver===o.driver&&a.fromTrip===(o.trip??null),'O responsável ou a rota mudou. Atualize o painel.')
+   check(int(a.driver,drivers.length-1)&&a.driver!==o.driver,'Selecione outro entregador.')
+   check(!driverBusy(s,a.driver),'Este entregador já está em outra rota.')
+   o.driver=a.driver
+   o.trip=++s.trip
+   o.position=1
+   o.changed=t
  }else if(a.kind==='cash'){
    if(s.cash.some(row=>row.key===k))return {dup:true}
    check(!s.closed.includes(day(t)),'O caixa de hoje está fechado.')
@@ -214,3 +239,5 @@ export function route(orders:Order[]){
  visit(0,orders.map((_,i)=>i+1),[],0)
  return {km:best,stops:seq.map(n=>orders[n-1])}
 }
+
+

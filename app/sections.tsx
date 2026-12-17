@@ -1,8 +1,8 @@
 "use client"
-import React,{useState} from "react"
+import React,{useEffect,useState} from "react"
 import {Bike,Check,Plus,Route,Wallet,Boxes,TriangleAlert} from "lucide-react"
 import {drivers,places,ingredients,day,time,sum,money,pay,categories,reasons} from "@/lib/menu"
-import {storeQueue,type State} from "@/lib/logic"
+import {storeQueue,driverBusy,type State,type Order} from "@/lib/logic"
 import {Options,token} from "./shared"
 
 import {roundTripTools} from "./roundTrip"
@@ -15,18 +15,30 @@ export function Trips({state,send,busy}:Ops){
  const [driver,assign]=useState(1),[chosen,set]=useState<number[]>([])
  const selected=ready.filter(o=>chosen.includes(o.id)).slice(0,8)
  const current=selected.map(o=>o.id)
- const active=out.some(o=>o.driver===driver)
+ const active=driverBusy(state,driver)
+ useEffect(()=>{set(ids=>ids.filter(id=>state.orders.some(o=>o.id===id&&canGroup(o))))},[state.orders])
  return <div className="cols"><div className="stack"><section className="sheet pad"><h2 className="row"><Route/>Montar rota</h2>
  <LiveMap orders={state.orders} current={current} set={set}/>
- <Options label="Entregador" list={drivers.map((d,i)=>d+(out.some(o=>o.driver===i)?' · em entrega':''))} value={driver} set={assign}/>
+ <label>Entregador<select value={driver} onChange={e=>assign(+e.target.value)}>{drivers.map((d,i)=><option key={i} value={i} disabled={driverBusy(state,i)}>{d}{driverBusy(state,i)?' · em entrega':''}</option>)}</select></label>
  {active&&<p className="caption">Este entregador já está em outra rota.</p>}
  </section>
  <section className="sheet pad"><h2 className="row"><Bike/>Em entrega ({out.length})</h2>
  {!out.length&&<p>Nenhum pedido a caminho.</p>}
  {out.map(o=><div className="delivery" key={o.id}><div className="grow"><b>#{o.id} · {places[o.person].name}</b><p>{places[o.person].street} · {places[o.person].district}</p><p>{drivers[o.driver!]} {o.trip&&'· Rota '+o.trip+' · Parada '+o.position} · {pay[o.method]} · {money(o.total)}</p></div>
- <button disabled={busy} className="soft" onClick={()=>send({kind:'advance',id:o.id,from:3},'Entrega concluída e venda registrada')}>Concluir</button></div>)}</section></div>
+ <div><button disabled={busy} className="soft" onClick={()=>send({kind:'advance',id:o.id,from:3},'Entrega concluída e venda registrada')}>Concluir</button><TransferDelivery key={o.id+':'+o.driver+':'+o.trip} order={o} state={state} busy={busy} send={send}/></div></div>)}</section></div>
  <section className="sheet pad"><h2>Circuito de entregas</h2>
  <Circuit key={selected.map(o=>o.id+"-"+o.person).join(",")} orders={selected} driver={drivers[driver]} busy={busy||active||selected.some(o=>o.status!==2)} start={async(ids:number[])=>{if(await send({kind:'dispatch',ids,driver},'Rota iniciada por '+drivers[driver]))set([])}}/></section></div>
+}
+export function TransferDelivery({order:o,state,busy,send}:{order:Order,state:State,busy:boolean,send:Ops["send"]}){
+ const [open,show]=useState(false),[target,choose]=useState(-1)
+ const available=drivers.some((_,i)=>i!==o.driver&&!driverBusy(state,i))
+ if(o.driver==null||o.delivery==="ifood"||o.status!==3)return null
+ return open?<div>
+ <label>Novo entregador<select value={target} onChange={e=>choose(+e.target.value)} disabled={busy}><option value={-1}>Selecione</option>{drivers.map((d,i)=><option key={i} value={i} disabled={i===o.driver||driverBusy(state,i)}>{d}{i===o.driver?' · atual':driverBusy(state,i)?' · em entrega':''}</option>)}</select></label>
+ <p>Transferir o pedido #{o.id} de {drivers[o.driver]}{target>=0?' para '+drivers[target]:''}? Será retirado da rota anterior e iniciará uma nova rota.</p>
+ <button className="primary" disabled={busy||target<0||target===o.driver||driverBusy(state,target)} onClick={async()=>{if(await send({kind:'transfer',id:o.id,fromDriver:o.driver,fromTrip:o.trip??null,driver:target},'Entrega transferida'))show(false)}}>Confirmar transferência</button>
+ <button className="link" disabled={busy} onClick={()=>show(false)}>Voltar</button>
+ </div>:<><button className="link" disabled={busy||!available} onClick={()=>show(true)}>Transferir entrega</button>{!available&&<small>Nenhum outro entregador livre.</small>}</>
 }
 export function Cash({state:s,busy,send,now}:Ops){
  const today=day(now),[date,pick]=useState(''),dateKey=date||today
@@ -90,4 +102,5 @@ function loadLeaflet(){
  }
  return leafletReady
 }
+
 
