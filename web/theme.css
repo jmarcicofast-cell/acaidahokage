@@ -16,3 +16,5 @@
 .loginBox>p{text-align:center}
 .profileBar .profileLogo{display:block;width:76px;height:auto;flex-shrink:0;object-fit:contain}
 @media(max-width:530px){.profileBar .profileLogo{width:58px}}
+
+.authLinks{display:flex;justify-content:center;flex-wrap:wrap;gap:2px;margin-top:10px}.authLinks .link{padding:6px 9px;min-height:34px;text-align:center}
