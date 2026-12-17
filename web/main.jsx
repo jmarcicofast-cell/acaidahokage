@@ -14,42 +14,100 @@ const tabs = {gerente:[0,1,2,3],proprietário:[0,1,2,3],atendimento:[0,1],caixa:
 platform.assets="./public/"
 platform.menu="?cardapio"
 
-function Account({user,team,run}){
+const profileNames = {
+  gerente:"Administrador", proprietário:"Proprietário", atendimento:"Atendimento",
+  caixa:"Caixa", estoque:"Estoque", entregador:"Entregador", cliente:"Cliente"
+}
+
+function ProfileIcon({name}){
+  const paths = {
+    next:"m9 6 6 6-6 6",
+    exit:"M10 4H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h5m-1-8h12m-5-5 5 5-5 5",
+    close:"M6 6l12 12M18 6 6 18",
+    lock:"M7 10V7a5 5 0 0 1 10 0v3m-11 0h12a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2ZM12 15v2"
+  }
+  return <svg width="19" height="19" viewBox="0 0 24 24" fill="none" aria-hidden="true"
+    stroke="currentColor" strokeWidth="1.85" strokeLinejoin="round" strokeLinecap="round"><path d={paths[name]}/></svg>
+}
+
+function Avatar({user}){
+  const words=user.email.split("@")[0].split(/[._+-]+/).filter(Boolean)
+  const initials=words.length>1 ? words[0][0]+words[1][0] : words[0]?.slice(0,2)
+  return <span className="memberAvatar" aria-hidden="true">{initials?.toUpperCase()}</span>
+}
+
+function AccountButton({user,role,onOpen}){
+  return <div className="memberDock">
+    <button type="button" className="memberToggle" onClick={onOpen}
+      aria-label="Minha conta" aria-haspopup="dialog" title="Minha conta">
+      <Avatar user={user}/>
+      <span className="memberTitle">Minha conta<small>{profileNames[role]}</small></span>
+      <ProfileIcon name="next"/>
+    </button>
+  </div>
+}
+
+function Account({user,team,run,access,error,onClose,signOut}){
+  const dialog=useRef(null)
   const [message,set]=useState("")
   const [role,choose]=useState("atendimento")
+  const [leaving,setLeaving]=useState(false)
+  useEffect(()=>{
+    const box=dialog.current
+    box.showModal()
+    return ()=>box.close()
+  },[])
   async function submit(event){
     event.preventDefault()
     const form=event.currentTarget
     const fields=Object.fromEntries(new FormData(form))
+    set("")
     if(await run({kind:"assign",...fields,driver:Number(fields.driver)})){
       set("Permissão atualizada.")
       form.reset()
       choose("atendimento")
     }
   }
-  return <section className="profileBox sheet">
-    <h2>Minha conta</h2><p>{user.email}</p>
-    <a className="link" href="?recuperar">Alterar senha</a>
-    <p>Código da conta</p><code>{user.id}</code>
-    {team && <>
-      <h2 className="gap">Equipe</h2>
-      <p>Peça à pessoa que crie a conta e informe o e-mail e o código exibido em Minha conta.</p>
-      <form onSubmit={submit}>
-        <label>E-mail da pessoa<input name="email" type="email" required/></label>
-        <label>Código da conta<input name="target" required/></label>
-        <label>Função<select name="role" value={role} onChange={e=>choose(e.target.value)}>
-          {Object.keys(tabs).filter(r=>r!=="proprietário").concat("entregador").map(r=><option key={r}>{r}</option>)}
-        </select></label>
-        {role==="entregador" && <label>Entregador de teste<select name="driver">{drivers.map((name,i)=><option key={i} value={i}>{name}</option>)}</select></label>}
-        <button className="primary">Salvar acesso</button>
-        <p role="status">{message}</p>
-      </form>
-      {Object.entries(team).map(([target,m])=><article key={target} className="sheet">
-        <b>{m.email}</b><p>{m.role} {drivers[m.driver]}</p>
-        <button className="link" onClick={()=>run({kind:"assign",target,email:m.email,role:"cliente"})}>Remover da equipe</button>
-      </article>)}
-    </>}
-  </section>
+  async function exit(){
+    setLeaving(true)
+    if(!await signOut())setLeaving(false)
+  }
+  return <dialog className="memberDialog" ref={dialog} aria-labelledby="member-heading"
+    onCancel={onClose} onClick={event=>{if(event.target===event.currentTarget)onClose()}}>
+    <section className="profileBox">
+      <div className="memberHead">
+        <h2 id="member-heading">Minha conta</h2>
+        <button type="button" aria-label="Fechar minha conta" onClick={onClose}><ProfileIcon name="close"/></button>
+      </div>
+      <div className="memberInfo">
+        <Avatar user={user}/>
+        <div><b>{user.email}</b><p>{profileNames[access]}</p></div>
+      </div>
+      <a className="memberOption" href="?recuperar"><ProfileIcon name="lock"/>Alterar senha<ProfileIcon name="next"/></a>
+      <details className="memberCode"><summary>Código da conta</summary><code>{user.id}</code></details>
+      {error && <p role="alert" className="error">{error}</p>}
+      {team && <details className="memberTeam"><summary>Gerenciar equipe</summary>
+        <p>Use o e-mail e o código disponíveis em Minha conta da pessoa cadastrada.</p>
+        <form onSubmit={submit}>
+          <label>E-mail da pessoa<input name="email" type="email" required/></label>
+          <label>Código da conta<input name="target" required/></label>
+          <label>Função<select name="role" value={role} onChange={e=>choose(e.target.value)}>
+            {Object.keys(tabs).filter(r=>r!=="proprietário").concat("entregador").map(r=><option key={r} value={r}>{profileNames[r]}</option>)}
+          </select></label>
+          {role==="entregador" && <label>Entregador de teste<select name="driver">{drivers.map((name,i)=><option key={i} value={i}>{name}</option>)}</select></label>}
+          <button className="primary">Salvar acesso</button>
+          {message && <p role="status">{message}</p>}
+        </form>
+        {Object.entries(team).map(([target,m])=><article key={target} className="sheet">
+          <b>{m.email}</b><p>{profileNames[m.role]} {drivers[m.driver]}</p>
+          <button className="link" onClick={()=>run({kind:"assign",target,email:m.email,role:"cliente"})}>Remover da equipe</button>
+        </article>)}
+      </details>}
+      <button className="memberOption memberExit" disabled={leaving} onClick={exit}>
+        <ProfileIcon name="exit"/>{leaving?"Saindo…":"Sair da conta"}
+      </button>
+    </section>
+  </dialog>
 }
 
 function Orders({orders,driver,run}){
@@ -87,32 +145,45 @@ function Store({user}){
     catch(e){fail(e.message);return false}
   }
   const role=data?.role
-  const management=tabs[role] && !location.search.includes("cardapio")
+  const management=Boolean(tabs[role]) && !new URLSearchParams(location.search).has("cardapio")
   useEffect(()=>{
+    if(management)return
     run()
-    if(management && !profile)return
     const sync=()=>{if(!document.hidden)run()}
     const timer=setInterval(sync,10000)
     window.addEventListener("focus",sync)
     return ()=>{clearInterval(timer);window.removeEventListener("focus",sync)}
-  },[management,profile])
+  },[management])
   platform.call=call
   platform.role=role
   platform.name=user.email.split("@")[0]
   platform.tabs=tabs[role]??[]
   const driver=role==="entregador"
-  return <div className={management&&!profile?"management":""}>
-    <div className="profileBar">
-      {(profile||driver) && <img className="profileLogo" src="./public/logo-hokage.webp" alt="Açaí da Hokage"/>}
-      <b>{role}</b>
-      <button className="link" onClick={()=>open(!profile)}>{profile?"Voltar":"Minha conta"}</button>
-      <button className="soft" onClick={()=>supabase.auth.signOut({scope:"local"})}>Sair</button>
-    </div>
-    {error && <div className="error" role="alert">{error}<button onClick={()=>run()}>Atualizar</button></div>}
-    {!data ? <p className="center">Consultando loja…</p>
-      : profile ? <Account user={user} team={data.team} run={run}/>
+  async function signOut(){
+    try {
+      const {error}=await supabase.auth.signOut({scope:"local"})
+      if (!error) return true
+    }catch{}
+    fail("Não foi possível sair. Confira a conexão e tente novamente.")
+    return false
+  }
+  const accountButton=<AccountButton user={user} role={role} onOpen={()=>open(true)}/>
+  platform.account=management ? accountButton : null
+  return <div className={management?"management":""}>
+    {data && !management && <div className="profileBar">
+      {driver && <img className="profileLogo" src="./public/logo-hokage.webp" alt="Açaí da Hokage"/>}
+      {tabs[role] && <a href="./" className="link">Voltar ao painel</a>}
+      {accountButton}
+    </div>}
+    {error && !profile && !management && <div className="error" role="alert">
+      {error}<button onClick={()=>run()}>Atualizar</button>
+      {!data && <button onClick={signOut}>Sair</button>}
+    </div>}
+    {!data ? !error && <p className="center">Consultando loja…</p>
       : management ? <Home key={role}/>
       : <>{!driver && <Shop/>}<Orders driver={driver} orders={data.state.orders} run={run}/></>}
+    {profile && data && <Account user={user} access={role} team={data.team} run={run} error={error}
+      onClose={()=>open(false)} signOut={signOut}/>}
   </div>
 }
 

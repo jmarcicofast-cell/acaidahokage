@@ -1,4 +1,7 @@
+import type { ReactNode } from "react"
+
 export const platform = {
+  account: null as ReactNode,
   assets: "/",
   menu: "/pedir",
   name: "Juliana",
