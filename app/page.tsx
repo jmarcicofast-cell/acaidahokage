@@ -1,7 +1,7 @@
 "use client"
 import {platform} from "./platform"
 import {useEffect,useState,useRef,type ReactNode} from "react"
-import {Bike,Bot,Boxes,Check,ChefHat,CircleCheck,ClipboardList,Clock3,History,Inbox,LayoutGrid,Link2,MapPin,PackageCheck,Plus,RefreshCw,Route,Search,ShoppingBag,Store,Truck,Wallet,WalletCards,X} from "lucide-react"
+import {Bike,Bot,Boxes,Check,ChefHat,CircleCheck,ClipboardList,Clock3,History,Inbox,LayoutGrid,Link2,MapPin,PackageCheck,Plus,RefreshCw,Route,Search,ShoppingBag,Store,Truck,Users,Wallet,WalletCards,X} from "lucide-react"
 import {items,places,pay,sum,time,day,channels,drivers,ingredients,stages,money,type Basket} from "@/lib/menu"
 import {replayPlacement,canDispatch,driverBusy,type Order,type State} from "@/lib/logic"
 import {WaitBadge,Cash,Stock,Trips,TransferDelivery,type Ops} from "./sections"
@@ -13,8 +13,10 @@ import {MenuEditor} from "./menuEditor"
 import {salesComponents} from "./sales"
 const originalItems=items.map(x=>({...x}))
 const {Sales,SalesIcon}=salesComponents(createElement,useState,items,ingredients,money,day)
-const tabs=['Pedidos','Entregas','Caixa','Estoque','Vendas','Cardápio','Fornecedores']
-const navIcons=[ClipboardList,Bike,Wallet,Boxes,SalesIcon,ClipboardList,Truck]
+import {campaignTools} from "./campaigns"
+const {Clients}=campaignTools(createElement,useState)
+const tabs=['Pedidos','Entregas','Caixa','Estoque','Vendas','Cardápio','Fornecedores','Clientes']
+const navIcons=[ClipboardList,Bike,Wallet,Boxes,SalesIcon,ClipboardList,Truck,Users]
 const actions=['Iniciar preparo','Marcar pronto','Despachar','Concluir entrega']
 function actionTitle(o:Order){return o.delivery==='ifood'&&o.status===2?'Simular coleta':o.delivery==='ifood'&&o.status===3?'Simular entrega':actions[o.status]}
 const stageIcon=[Inbox,ChefHat,PackageCheck,Bike]
@@ -151,7 +153,7 @@ export default function Home(){
  <a className="mobileLink icon" href={platform.menu} target="_blank" rel="noopener" aria-label="Abrir cardápio"><Link2/></a></div></header>
  
  {popup===null&&alert}
- {!ops?<section className="sheet center fallback">{loading?'Abrindo painel…':<button onClick={()=>refresh()} className="primary">Tentar novamente</button>}</section>:tab===0?<Board {...ops} open={o=>open(o.id)}/>:tab===1?<Trips {...ops}/>:tab===2?<Cash {...ops}/>:tab===4?<Sales state={ops.state}/>:tab===5?<MenuEditor {...ops}/>:tab===6?<Suppliers {...ops}/>:<Stock {...ops}/>}
+ {!ops?<section className="sheet center fallback">{loading?'Abrindo painel…':<button onClick={()=>refresh()} className="primary">Tentar novamente</button>}</section>:tab===0?<Board {...ops} open={o=>open(o.id)}/>:tab===1?<Trips {...ops}/>:tab===2?<Cash {...ops}/>:tab===4?<Sales state={ops.state}/>:tab===5?<MenuEditor {...ops}/>:tab===7?<Clients {...ops}/>:tab===6?<Suppliers {...ops}/>:<Stock {...ops}/>}
  <footer>Dados fictícios · Nenhum pedido real · Horário de Brasília</footer>
  </main>
  {popup==='add'?<Simulate close={close} busy={busy} send={send}/>:current?<Details o={current} state={data!} close={close} go={()=>change(1)} busy={busy} send={send}/>:null}

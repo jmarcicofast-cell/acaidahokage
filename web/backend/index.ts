@@ -1,3 +1,4 @@
+import {marketing,publish} from "./campaigns.ts"
 import {createClient} from "npm:@supabase/supabase-js@2.120.1"
 import {seed,Issue} from "../../lib/logic.ts"
 import {view,act,assign,type Store} from "./access.ts"
@@ -40,6 +41,8 @@ Deno.serve(async req => {
            target.email.toLowerCase() !== action.email?.trim().toLowerCase())))
           throw new Issue("Confira o e-mail e o código da conta confirmada.")
         assign(store,target.id,target.email ?? "",action.role,action.driver)
+      } else if(action?.kind==='campaign'||action?.kind==='subscribe'){
+        receipt=publish(store,uid,owner,action)
       } else if(action) {
         receipt = act(store,uid,owner,action)
       }
@@ -51,7 +54,8 @@ Deno.serve(async req => {
         if(result.error) throw result.error
         if(!result.data.length) continue
       }
-      return reply({...view(store,uid,owner),revision,...receipt})
+      const result=view(store,uid,owner)
+      return reply({...result,state:{...result.state,marketing:marketing(store,uid,owner,result.role)},revision,...receipt})
     }
     throw new Issue("A loja recebeu várias alterações. Atualize e tente de novo.")
   } catch(error) {

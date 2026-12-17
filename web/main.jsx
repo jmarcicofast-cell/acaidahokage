@@ -1,3 +1,4 @@
+import {campaignTools} from "../app/campaigns"
 import {createElement as h,useState,useEffect,useRef} from "react"
 import {createRoot} from "react-dom/client"
 import {createClient} from "@supabase/supabase-js"
@@ -15,7 +16,8 @@ const {Provider:TrackingProvider,Card:TrackingCard}=trackingTools(React,loadLeaf
 platform.tracking=(order,compact)=><TrackingCard key={order.id+":"+order.driver+":"+order.trip} order={order} compact={compact}/>
 const landing=readLanding()
 const supabase = createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY)
-const tabs = {gerente:[0,1,2,3,4,5,6],proprietário:[0,1,2,3,4,5,6],atendimento:[0,1],caixa:[2],estoque:[3]}
+const {Mail}=campaignTools(h,useState)
+const tabs = {gerente:[0,1,2,3,4,5,6,7],proprietário:[0,1,2,3,4,5,6,7],atendimento:[0,1],caixa:[2],estoque:[3]}
 platform.assets="./public/"
 platform.menu="?cardapio"
 
@@ -193,7 +195,7 @@ function Store({user}){
     </div>}
     {!data ? !error && <p className="center">Consultando loja…</p>
       : management ? <Home key={role}/>
-      : <>{!driver && <Shop/>}<Orders driver={driver} orders={data.state.orders} run={run}/></>}
+      : <>{role==="cliente" && <Mail data={data.state.marketing} run={run}/>}{!driver && <Shop/>}<Orders driver={driver} orders={data.state.orders} run={run}/></>}
     {profile && data && <Account user={user} access={role} team={data.team} run={run} error={error}
       onClose={()=>open(false)} signOut={signOut}/>}
    </div>
