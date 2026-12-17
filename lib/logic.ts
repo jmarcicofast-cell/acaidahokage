@@ -1,26 +1,110 @@
 import {items,places,pay,sum,ingredients,drivers,day,channels,categories,reasons,type Basket} from "./menu.ts"
 export type Listing=Pick<typeof items[number],"name"|"size"|"desc"|"price">
-export type Order=Basket & {catalog?:Listing[],id:number,created:number,changed:number,status:number,channel:number,key:string,total:number,delivery?:"store"|"ifood",eventId?:string,logistics?:string[],driver?:number,trip?:number,position?:number}
+export type Order=Basket & {catalog?:(Listing & {use?:number[],choices?:{name:string,size:string,price:number}[],product?:number})[],id:number,created:number,changed:number,status:number,channel:number,key:string,total:number,delivery?:"store"|"ifood",eventId?:string,logistics?:string[],driver?:number,trip?:number,position?:number}
 export type Entry={key:string,time:number,label:string,method:number,value:number}
 export type Movement={key:string,time:number,label:string,delta:number[]}
-export type State={buying?:Buying,catalog?:Listing[],menuVersion?:number,orders:Order[],cash:Entry[],stock:number[],moves:Movement[],next:number,trip:number,closed:string[]}
+export type State={materials?:Material[],products?:Product[],buying?:Buying,catalog?:Listing[],menuVersion?:number,orders:Order[],cash:Entry[],stock:number[],moves:Movement[],next:number,trip:number,closed:string[]}
 type Action={kind:string,key:string,[field:string]:unknown}
 export class Issue extends Error{}
 function check(x:unknown,msg='Confira os dados da simulação.'):asserts x { if(!x)throw new Issue(msg) }
 function int(x:unknown,max:number,min=0):x is number {return typeof x==='number' && Number.isInteger(x) && x>=min && x<=max}
+type Material=[string,string,number]
+type Part={id:number,qty:number}
+type Variant={size:string,price:number,parts:Part[]}
+type Extra=Part & {size:string,price:number}
+type Product={name:string,category:string,desc:string,variants:Variant[],extras:Extra[],active:boolean}
+type Line={product:number,variant:number,extras:number[],count:number}
+export function materials(s:State){return [...ingredients,...(s.materials??[])]}
+export function products(s:State):Product[]{
+ return s.products??items.map((item,i)=>{
+   const p=s.catalog?.[i]??item
+   return {name:p.name,category:"Açaís",desc:p.desc,active:true,extras:[],variants:[{size:p.size,price:p.price,parts:item.use.flatMap((qty,id)=>qty?[{id,qty}]:[])}]}
+ })
+}
+function label(v:unknown,max:number){
+ check(typeof v==="string"&&v.trim().length>0&&v.trim().length<=max,"Revise os campos do cardápio.")
+ return v.trim()
+}
+const norm=(v:string)=>v.trim().toLocaleLowerCase("pt-BR")
+export function saveMaterial(s:State,a:Action){
+ const name=label(a.name,64),unit=label(a.unit,12)
+ check(["g","ml","un","porção"].includes(unit)&&int(a.min,999999,1)&&int(a.balance,9999999),"Confira a unidade, o saldo e o mínimo.")
+ check(!materials(s).some(m=>norm(m[0])===norm(name)),"Esse item já está no estoque.")
+ ;(s.materials??=[]).push([name,unit,a.min])
+ s.stock.push(a.balance)
+ if(a.balance)s.moves.unshift({key:"initial-"+s.stock.length,time:Date.now(),label:"Saldo inicial · "+name,delta:s.stock.map((v,i)=>i===s.stock.length-1?v:0)})
+}
+export function saveProduct(s:State,a:Action){
+ const list=products(s)
+ check(a.version===(s.menuVersion??0),"O cardápio mudou. Feche e abra novamente.")
+ check(int(a.index,list.length),"Produto inválido.")
+ const index=a.index
+ const p=a.product as Product
+ check(p&&Array.isArray(p.variants)&&p.variants.length>0&&p.variants.length<=30&&Array.isArray(p.extras)&&p.extras.length<=100,"Confira os tamanhos e opcionais.")
+ const name=label(p.name,70),desc=label(p.desc,500),cat=label(p.category,60)
+ const category=list.find(x=>norm(x.category)===norm(cat))?.category??cat
+ check(!list.some((x,i)=>i!==index&&norm(x.category)===norm(category)&&norm(x.name)===norm(name)),"Produto já cadastrado nesta categoria.")
+ function part(v:Part){
+   check(v&&int(v.id,s.stock.length-1)&&int(v.qty,999999,1),"Selecione um item do estoque e uma quantidade inteira positiva.")
+   return {id:v.id,qty:v.qty}
+ }
+ const variants=p.variants.map(v=>{
+   check(v&&int(v.price,999999,1)&&Array.isArray(v.parts)&&v.parts.length&&v.parts.length<=80,"Cada tamanho precisa de preço e composição.")
+   const parts=v.parts.map(part)
+   check(new Set(parts.map(x=>x.id)).size===parts.length,"Some as quantidades do mesmo insumo.")
+   return {size:label(v.size,40),price:v.price,parts}
+ })
+ const extras=p.extras.map(e=>{
+   check(e&&int(e.price,999999),"Preço do opcional inválido.")
+   return {...part(e),price:e.price,size:label(e.size,40)}
+ })
+ check(new Set(variants.map(v=>norm(v.size))).size===variants.length,"Tamanho repetido.")
+ check(new Set(extras.map(e=>e.id+":"+norm(e.size))).size===extras.length,"Opção repetida.")
+ list[index]={name,category,desc,variants,extras,active:p.active!==false}
+ s.products=list
+ s.menuVersion=(s.menuVersion??0)+1
+}
+function compose(s:State,lines:Line[]){
+ const list=products(s),stock=materials(s)
+ check(Array.isArray(lines)&&lines.length>0&&lines.length<=10,"Escolha até 10 itens.")
+ return lines.map(l=>{
+   check(l&&int(l.product,list.length-1)&&int(l.count,10,1)&&Array.isArray(l.extras)&&new Set(l.extras).size===l.extras.length,"Item inválido.")
+   const p=list[l.product]
+   check(p.active&&int(l.variant,p.variants.length-1),"Produto indisponível.")
+   const v=p.variants[l.variant],use=stock.map(()=>0)
+   for(const x of v.parts)use[x.id]+=x.qty
+   let price=v.price
+   const choices=l.extras.map(i=>{
+     check(int(i,p.extras.length-1),"Opção inválida.")
+     const e=p.extras[i]
+     use[e.id]+=e.qty
+     price+=e.price
+     return {name:stock[e.id][0],size:e.size,price:e.price}
+   })
+   return {name:p.name,size:v.size,price,desc:p.desc,category:p.category,use,choices,product:l.product}
+ })
+}
 function inventory(s:State,m:Movement){
  const next=s.stock.map((v,i)=>v+m.delta[i])
  const low=next.findIndex(v=>v<0)
- check(low<0,'Estoque insuficiente de '+ingredients[low]?.[0]+'. Faça uma reposição.')
+ check(low<0,'Estoque insuficiente de '+materials(s)[low]?.[0]+'. Faça uma reposição.')
  s.stock=next
  s.moves.unshift(m)
 }
-function recipe(o:Order){return ingredients.map((_,i)=>sum(o.q.map((v,j)=>v*items[j].use[i])))}
-function insert(s:State,b:Basket,c:number,key:string,t:number){
- const {person,q,method}=b
- check(int(person,places.length-1)&&int(method,pay.length-1)&&Array.isArray(q)&&q.length===items.length&&q.every(n=>int(n,10))&&sum(q)>0&&sum(q)<=10,'Escolha de 1 a 10 itens e um perfil fictício.')
- const catalog=s.catalog ?? items
- const o:Order={catalog:s.catalog,id:s.next++,person,q,method,channel:c,key,total:sum(q.map((n,i)=>n*catalog[i].price))+places[person].fee,created:t,changed:t,status:0}
+function recipe(s:State,o:Order){
+ return s.stock.map((_,i)=>sum(o.q.map((v,j)=>{
+   const use=o.catalog?.[j]?.use??items[j]?.use
+   return v*(use?.[i]??0)
+ })))
+}
+function insert(s:State,b:Basket & {lines?:Line[]},c:number,key:string,t:number){
+ const {person,method,lines}=b
+ check(lines!==undefined||!s.products,"Atualize o cardápio para escolher os tamanhos.")
+ const configured=lines===undefined?undefined:compose(s,lines)
+ const q=lines?.map(l=>l.count)??b.q
+ check(int(person,places.length-1)&&int(method,pay.length-1)&&Array.isArray(q)&&q.length===(configured??items).length&&q.every(n=>int(n,10))&&sum(q)>0&&sum(q)<=10,'Escolha de 1 a 10 itens e um perfil fictício.')
+ const catalog=configured??s.catalog??items
+ const o:Order={catalog:configured??s.catalog,id:s.next++,person,q,method,channel:c,key,total:sum(q.map((n,i)=>n*catalog[i].price))+places[person].fee,created:t,changed:t,status:0}
  s.orders.unshift(o)
  return o
 }
@@ -35,7 +119,7 @@ export function replayPlacement(o:Order){
 }
 function step(s:State,o:Order,to:number,t:number,driver?:number){
  check(o.status<4&&(to===o.status+1 || to===5),'A etapa mudou. Atualize o painel.')
- if(to===1)inventory(s,{key:'start'+o.id,time:t,label:'Preparo #'+o.id,delta:recipe(o).map(x=>-x)})
+ if(to===1)inventory(s,{key:'start'+o.id,time:t,label:'Preparo #'+o.id,delta:recipe(s,o).map(x=>-x)})
  if(to===3&&o.delivery!=="ifood"){check(int(driver,drivers.length-1),'Selecione o entregador.');o.driver=driver}
  if(to===4){
    check(!s.closed.includes(day(t)),'Reabra o caixa antes de concluir a entrega.')
@@ -67,6 +151,7 @@ type BuyCard={index:number,qty:number,offer?:Offer}
 type Receipt=Offer & {time:number,count:number,total:number,key:string}
 type Buying={version:number,offers:Offer[],cards:BuyCard[],receipts:Receipt[]}
 function buy(s:State,a:Action,t:number){
+ const ingredients=materials(s)
  const b=s.buying??={version:0,offers:[],cards:[],receipts:[]}
  if(b.receipts.some(r=>r.key===a.key))return {dup:true}
  check(a.version===b.version,'As compras mudaram. Confira os dados antes de salvar novamente.')
@@ -187,6 +272,7 @@ export function mutate(s:State,a:Action,t=Date.now()):{dup:boolean,id?:number}{
    s.closed=s.closed.filter(d=>d!==date)
    if(a.kind==='close')s.closed.push(date)
  }else if(a.kind==='stock'){
+   const ingredients=materials(s)
    if(s.moves.some(row=>row.key===k))return {dup:true}
    check(int(a.reason,reasons.length-1)&&int(a.value,999999,1)&&int(a.index,ingredients.length-1))
    const delta=ingredients.map(()=>0)

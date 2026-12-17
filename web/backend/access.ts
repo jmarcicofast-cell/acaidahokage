@@ -1,4 +1,4 @@
-import { mutate, Issue, type State } from "../../lib/logic.ts"
+import { products,saveProduct,saveMaterial,mutate, Issue, type State } from "../../lib/logic.ts"
 import { drivers, items } from "../../lib/menu.ts"
 
 export type Member = { role: string, driver?: number, email: string }
@@ -20,18 +20,26 @@ export function view(store: Store, uid: string, owner: string) {
   })
   const limited = {
     catalog:state.catalog, menuVersion:state.menuVersion,
-    orders: orders.map(order => ({...order,key:order.channel === 0 ? String(order.id) : order.key})),
+    orders: orders.map(order => ({...order,...(order.catalog&&{catalog:order.catalog.map(({use,...details})=>details)}),key:order.channel === 0 ? String(order.id) : order.key})),
     ...(role === "caixa" && { cash: state.cash, closed: state.closed }),
     ...(role === "estoque" && { stock: state.stock, moves: state.moves, buying: state.buying })
   }
-  return { role, state: full ? state : limited, team: uid === owner ? store.team : undefined }
+  const menu=products(state)
+  return { role, state: {...(full?state:limited),materials:state.materials,products:full?menu:menu.map(p=>({...p,variants:p.variants.map(({size,price})=>({size,price}))}))}, team: uid === owner ? store.team : undefined }
 }
 
 export function act(store: Store, uid: string, owner: string, action: Parameters<typeof mutate>[1]) {
   const {role} = view(store, uid, owner)
   const {kind} = action
   const full = role === "proprietário" || role === "gerente"
+  if(kind==="saveProduct"||kind==="saveMaterial"){
+    if(!full&&!(role==="estoque"&&kind==="saveMaterial"))throw new Issue("Acesso restrito para este perfil.")
+    if(kind==="saveMaterial")saveMaterial(store.state,action)
+    else saveProduct(store.state,action)
+    return {dup:false}
+  }
   if(kind==="editMenu"){
+    if(store.state.products)throw new Issue("Atualize o painel para editar o cardápio.")
     if(!full)throw new Issue("Acesso restrito para este perfil.")
     const s=store.state
     if(action.version!==(s.menuVersion??0))throw new Issue("Outra pessoa alterou o cardápio. Feche e abra novamente.")
@@ -52,7 +60,7 @@ export function act(store: Store, uid: string, owner: string, action: Parameters
   if (kind === "create" && (role === "cliente" || action.channel === 0 || action.channel === undefined)) {
     if (!/^[a-zA-Z0-9_-]{8,42}$/.test(action.key)) throw new Issue("Referência inválida.")
     const {person,q,method,key} = action
-    const receipt = mutate(store.state,{kind,person,q,method,menuVersion:action.menuVersion,channel:0,key:uid+"-"+key})
+    const receipt = mutate(store.state,{kind,person,q,method,lines:action.lines,menuVersion:action.menuVersion,channel:0,key:uid+"-"+key})
     if(receipt.id) store.customers[receipt.id] = uid
     return receipt
   }

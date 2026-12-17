@@ -1,6 +1,8 @@
 import type { ReactNode } from "react"
 
 export const platform = {
+  inventoryEditor: null as ReactNode,
+  basket: null as null | ((props:any)=>ReactNode),
   menuEditor: null as ReactNode,
   account: null as ReactNode,
   assets: "/",
