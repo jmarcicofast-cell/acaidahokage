@@ -1,5 +1,6 @@
 <!doctype html>
 <html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Açaí da Hokage • Delivery</title><link rel="icon" href="./public/favicon-hokage.png">
 <style>*{box-sizing:border-box}
@@ -225,19 +226,6 @@ input,select{font-size:1rem}.toast{bottom:12px}
 .carrier{margin-top:7px}.event{border-top:1px solid var(--line);margin-top:12px;padding-top:15px}.event p{margin:5px 0 12px}.event .soft{font-size:.86rem}
 
 
-.loginBox,.profileBox{max-width:480px;margin:5vh auto;padding:26px}
-.loginBox img{width:100%;height:168px;object-fit:contain}
-.loginBox form,.profileBox form,.historyList{display:grid;gap:16px;margin-top:20px}
-.loginBox input,.profileBox input,.profileBox select{display:block;width:100%;margin-top:6px;min-width:0}
-.profileBar{display:flex;gap:12px;align-items:center;justify-content:flex-end;background:white;padding:9px 4%;flex-wrap:wrap;border-bottom:1px solid var(--line)}
-.profileBar b{margin-right:auto;text-transform:capitalize}
-.management .profileBar{padding-left:250px}
-.account div,.profileBox{overflow-wrap:anywhere}
-.profileBox article,.historyList article{padding:16px;margin-top:12px}
-.historyList{max-width:1056px;margin:20px auto;padding:12px}
-@media(max-width:1050px){.management .profileBar{padding-left:4%}}
-@media(max-width:530px){.profileBox,.loginBox{margin:15px;padding:20px}.profileBar{gap:8px;font-size:.9rem}}
-
 /* Identidade oficial Açaí da Hokage */
 .brand{justify-content:center;padding:0;min-height:0;height:auto;flex-shrink:0}
 .brand .brandLogo{display:block;width:100%;max-width:160px;height:auto;object-fit:contain;background:#fff;border-radius:14px;padding:7px}
@@ -247,14 +235,103 @@ input,select{font-size:1rem}.toast{bottom:12px}
 @media(max-width:720px){.brand{justify-content:flex-start}.brand .brandLogo{width:92px}.shop header .brandLogo{width:106px}}
 @media(max-width:362px){.brand .brandLogo{display:block;width:82px}}
 
-.loginBox .brandLogo{display:block;width:min(100%,260px);height:auto;max-height:210px;margin:0 auto 10px;object-fit:contain}
-.loginBox .brandTitle{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
-.loginBox>p{text-align:center}
+.profileBox{max-width:480px;margin:5vh auto;padding:26px}
+.profileBox form,.historyList{display:grid;gap:16px;margin-top:20px}
+.profileBox input,.profileBox select{display:block;width:100%;margin-top:6px;min-width:0}
+.profileBar{display:flex;gap:12px;align-items:center;justify-content:flex-end;background:white;padding:9px 4%;flex-wrap:wrap;border-bottom:1px solid var(--line)}
+.profileBar b{margin-right:auto;text-transform:capitalize}
+.management .profileBar{padding-left:250px}
+.account div,.profileBox{overflow-wrap:anywhere}
+.profileBox article,.historyList article{padding:16px;margin-top:12px}
+.historyList{max-width:1056px;margin:20px auto;padding:12px}
+@media(max-width:1050px){.management .profileBar{padding-left:4%}}
+@media(max-width:530px){.profileBox{margin:15px;padding:20px}.profileBar{gap:8px;font-size:.9rem}}
+
 .profileBar .profileLogo{display:block;width:76px;height:auto;flex-shrink:0;object-fit:contain}
 @media(max-width:530px){.profileBar .profileLogo{width:58px}}
 
-
-.authLinks{display:flex;justify-content:center;flex-wrap:wrap;gap:2px;margin-top:10px}.authLinks .link{padding:6px 9px;min-height:34px;text-align:center}
+/* Access and password recovery */
+.access {
+  --plum:#411d65; --link:#63318c; --text:#291d34; --sub:#6b6074;
+  min-height:100vh; min-height:100svh; padding:32px 5vw;
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  background:radial-gradient(ellipse at 15% 25%,#fff3e9,transparent 52%),#f6f2f9;
+  color:var(--text); font-family:"Segoe UI",system-ui,sans-serif;
+}
+.accessCard {
+  width:min(100%,980px); min-height:566px; overflow:hidden;
+  background:white; border-radius:28px; display:grid; grid-template-columns:47% 1fr;
+  box-shadow:0 24px 64px -26px #4623543b,0 2px 8px #39204406; border:1px solid #3b1b500a;
+}
+.accessArt {
+  background:linear-gradient(155deg,#ffdfca,#ffeede 42%,#ffe3c7);
+  position:relative; display:grid; place-items:center; isolation:isolate;
+}
+.accessArt:before,.accessArt:after {content:""; position:absolute; z-index:-1; pointer-events:none}
+.accessArt:before {
+  width:82%; aspect-ratio:1; border-radius:50%; background:#fffbf2;
+  outline:1px solid #cf884978; outline-offset:9px; box-shadow:0 12px 48px #e2ab7126;
+}
+.accessArt:after {inset:0; background:url("./public/acesso-flor.svg") center/100% 100% no-repeat}
+.accessArt img {width:67%; height:auto; object-fit:contain; position:relative; top:-1%}
+.accessContent {align-self:center; padding:48px clamp(38px,5.1vw,70px); min-width:0; overflow-wrap:anywhere}
+.accessContent h1 {font-size:clamp(1.7rem,3vw,2.1rem); letter-spacing:-.045em; color:var(--plum); line-height:1.18; font-weight:750}
+.accessContent h1:focus {outline:0}
+.access p {color:var(--sub); font-size:.95rem; line-height:1.5}
+.access .accessIntro,.accessMail {margin-top:10px}
+.accessMail p+p,.access .accessAddress {margin-top:6px}
+.access .accessAddress {font-weight:650; color:var(--plum)}
+.access .accessAgain {color:#226145}
+.access form {margin-top:30px; display:grid; gap:18px; grid-template-columns:minmax(0,1fr)}
+.accessField label {display:block; margin:0 0 7px; color:var(--text); font-size:.925rem; font-weight:620}
+.accessInput {position:relative; display:flex; align-items:center; color:#81738c}
+.accessInput>svg {position:absolute; left:15px; pointer-events:none}
+.accessInput input {
+  width:100%; min-height:52px; margin:0; font-size:1rem; padding:12px 44px;
+  color:var(--text); border:1px solid #dcd5e2; border-radius:12px; background:#fff;
+}
+.accessInput input[type=email] {padding-right:12px}
+.accessInput input:focus {border-color:#8157a3; box-shadow:0 0 0 3px #6622921a; outline:0}
+.accessInput input::placeholder {font-size:.94rem; color:#83798b}
+.accessInput button {position:absolute; right:4px; width:44px; height:44px}
+.accessInput button:hover {background:#f5f1f7; color:var(--plum)}
+.access .accessLink {font-size:.905rem; font-weight:650; padding:6px 0; color:var(--link); border-radius:5px}
+.access .accessLink:hover {text-decoration:underline; text-underline-offset:3px}
+.accessForgot {display:flex; justify-content:flex-end; margin-top:-13px}
+.accessSubmit {
+  min-height:54px; width:100%; background:var(--plum); color:white; font-size:1rem; font-weight:650;
+  border-radius:13px; gap:11px; padding:12px; box-shadow:0 5px 12px #411d6518;
+}
+.accessSubmit:not(:disabled):hover {background:#582b81}
+.accessHelp,.accessFoot {text-align:center; margin-top:14px}
+.accessFoot {border-top:1px solid #eee8ee; margin-top:28px; padding-top:20px; font-size:.9rem; color:var(--sub)}
+.accessFoot .accessLink {margin:0 3px}
+.access .accessError {color:#932036; padding:11px 14px; background:#fff1f1; border-radius:10px; font-size:.89rem}
+.access .accessTest {margin-top:20px; display:flex; align-items:center; gap:7px; font-size:.8rem}
+.accessTest svg {width:16px; height:16px}
+.accessDone {background:#eefaf0; color:#195f41; display:flex; gap:9px; padding:12px; align-items:center; justify-content:center}
+.accessDone button {text-decoration:underline; padding:4px}
+@media(max-width:800px) {
+  .access {padding:20px 14px}
+  .accessCard {max-width:455px; min-height:0; grid-template-columns:minmax(0,1fr); border-radius:23px}
+  .accessArt {height:clamp(124px,21svh,165px); overflow:hidden}
+  .accessArt img {width:auto; height:80%; max-width:80%; min-height:0; position:absolute}
+  .accessArt:before {height:132%; width:auto}
+  .accessArt:after {background-size:66% auto,66% auto; background-position:left top,right bottom; background-image:url("./public/acesso-flor.svg"),url("./public/acesso-flor.svg")}
+  .accessContent {padding:27px clamp(20px,6vw,34px) 22px}
+  .accessContent h1 {font-size:1.65rem}
+  .access .accessIntro {margin-top:6px; font-size:.91rem}
+  .access form {margin-top:22px; gap:15px}
+  .accessInput input {min-height:50px}
+  .accessForgot {margin-top:-9px}
+  .accessFoot {padding-top:14px; margin-top:21px}
+  .access .accessTest {margin-top:14px; font-size:.76rem}
+}
+@media(max-width:370px) {
+  .access {padding:10px}
+  .accessContent {padding:22px 17px 15px}
+  .access .accessLink,.accessFoot {font-size:.86rem}
+}
 </style></head>
 <body><div id="root">Abrindo a loja…</div>
 <script type="module">"use strict";(()=>{var T0=Object.create;var zf=Object.defineProperty;var E0=Object.getOwnPropertyDescriptor;var R0=Object.getOwnPropertyNames;var O0=Object.getPrototypeOf,D0=Object.prototype.hasOwnProperty;var At=(e,t)=>()=>{try{return t||e((t={exports:{}}).exports,t),t.exports}catch(a){throw t=0,a}};var M0=(e,t,a,r)=>{if(t&&typeof t=="object"||typeof t=="function")for(let s of R0(t))!D0.call(e,s)&&s!==a&&zf(e,s,{get:()=>t[s],enumerable:!(r=E0(t,s))||r.enumerable});return e};var De=(e,t,a)=>(a=e!=null?T0(O0(e)):{},M0(t||!e||!e.__esModule?zf(a,"default",{value:e,enumerable:!0}):a,e));var Qf=At(U=>{"use strict";/**
@@ -518,77 +595,785 @@ ${m}`}var ue=class extends Error{constructor({message:t,code:a,cause:r,name:s}){
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */var Gt=[{name:"A\xE7a\xED cl\xE1ssico",size:"300 ml",price:1690,desc:"A\xE7a\xED, banana e granola crocante.",use:[250,65,25,0,0,1],art:"classico"},{name:"A\xE7a\xED com morango",size:"500 ml",price:2490,desc:"A\xE7a\xED, morango fresco e leite em p\xF3.",use:[410,0,0,75,20,1],art:"morango"},{name:"A\xE7a\xED da casa",size:"700 ml",price:3190,desc:"A\xE7a\xED, banana, morango, granola e leite em p\xF3.",use:[530,70,35,60,25,1],art:"casa"}],le=[{name:"L\xEDvia Rocha",street:"Rua das Pitangas, 52",district:"Jardim Sol",x:1.1,y:1.6,fee:500},{name:"Pedro Lima",street:"Alameda do Ip\xEA, 37",district:"Vila Serena",x:-1.5,y:.6,fee:400},{name:"Bia Costa",street:"Pra\xE7a do Caju, 14",district:"Parque Azul",x:.9,y:-1.4,fee:500},{name:"Rafael Melo",street:"Rua dos Buritis, 81",district:"Vila Serena",x:-1.9,y:.2,fee:400},{name:"Clara Dias",street:"Rua do Pomar, 23",district:"Jardim Sol",x:.8,y:1.2,fee:500},{name:"Lucas Souza",street:"Travessa do Sol, 29",district:"Bela Vista",x:2.4,y:.8,fee:600},{name:"Ana Martins",street:"Rua das Nuvens, 68",district:"Parque Azul",x:1.1,y:-1.6,fee:500},{name:"Davi Alves",street:"Rua do Orvalho, 90",district:"Bela Vista",x:2.3,y:1.4,fee:600},{name:"Sofia Santos",street:"Rua da Brisa, 74",district:"Jardim Sol",x:1.1,y:1.1,fee:500},{name:"Caio Pinto",street:"Rua do Lago, 44",district:"Vila Serena",x:-1,y:.3,fee:400}],Vt=["Pix","Cart\xE3o","Dinheiro"],xe=e=>new Intl.NumberFormat("pt-BR",{style:"currency",currency:"BRL"}).format(e/100),Kt=e=>e.reduce((t,a)=>t+a,0),lu=e=>Kt(e.map((t,a)=>t*Gt[a].price)),p0=()=>({person:0,q:[0,0,0],method:0});function Ca(e){return new Date(e).toLocaleTimeString("pt-BR",{timeZone:"America/Sao_Paulo",hour:"2-digit",minute:"2-digit"})}var Xt=e=>new Date(e-108e5).toISOString().slice(0,10),$o=["Link pr\xF3prio","iFood","Agente IA"],ll=["Novos","Em preparo","Prontos","Em entrega","Entregues","Cancelados"],it=["Duda","Marcos","Jo\xE3o"],wa=[["Polpa de a\xE7a\xED","g",3e3],["Banana","g",750],["Granola","g",400],["Morango","g",650],["Leite em p\xF3","g",350],["Embalagem","un",20]],Df=["Reposi\xE7\xE3o","Perda","Ajuste de entrada","Ajuste de sa\xEDda"],Mf=["Fundo de caixa","Suprimento","Retirada","Compra de insumos","Taxa de entrega","Outra despesa"];var Wo=class extends Error{};function yw(e,t="Confira os dados da simula\xE7\xE3o."){if(!e)throw new Wo(t)}function Bf(e,t){return e.orders.filter(a=>a.status===t&&a.delivery!=="ifood")}var m0="hokage-demo:1:";function g0(e){if(e.channel!==1||!e.eventId||!e.key.startsWith(m0))throw new Wo("Sem evento de teste dispon\xEDvel.");return{kind:"create",key:e.key.slice(m0.length),eventId:e.eventId,channel:1,delivery:e.delivery,q:e.q,method:e.method,person:e.person}}function y0(e){yw(!e.some(o=>o.delivery==="ifood"),"A rota \xE9 exclusiva para entregas da loja.");let t=[{x:0,y:0},...e.map(o=>le[o.person])],a=t.map(o=>t.map(n=>Math.hypot(o.x-n.x,o.y-n.y))),r=1/0,s=[];function l(o,n,i,u){if(!(u>=r)){if(!n.length){r=u,s=i;return}for(let d of n)l(d,n.filter(f=>f!==d),[...i,d],u+a[o][d])}}if(e.length>8)throw new Wo("Selecione at\xE9 8 entregas.");return l(0,e.map((o,n)=>n+1),[],0),{km:r,stops:s.map(o=>e[o-1])}}var He=De(kt(),1);var ol=De(kt(),1);var E=De(Ia(),1),$t=()=>crypto.randomUUID();function Uf(){return(0,E.jsxs)("span",{className:"test",children:[(0,E.jsx)(No,{}),"Modo teste"]})}async function nu(e,t){if(se.call)return se.call(t);let a=new AbortController,r=setTimeout(()=>a.abort(),11e3);try{let s=await fetch(e,{signal:a.signal,cache:"no-store",...t?{method:"POST",headers:{"content-type":"application/json","x-hokage":"demo"},body:JSON.stringify(t)}:{}}),l=await s.json();if(!s.ok||l.error)throw new Error(l.error||"Tente novamente.");return l}catch(s){throw s instanceof Error&&s.name==="Error"?s:new Error("N\xE3o foi poss\xEDvel conectar. Recarregue ou tente novamente.")}finally{clearTimeout(r)}}function or({label:e,value:t,list:a,set:r}){return(0,E.jsxs)("label",{children:[e,(0,E.jsx)("select",{value:t,onChange:s=>r(Number(s.target.value)),children:a.map((s,l)=>(0,E.jsx)("option",{value:l,children:s},l))})]})}function Pf({submit:e,busy:t,shop:a=!1}){let[r,s]=(0,ol.useState)(p0),l=Kt(r.q);function o(u,d){s({...r,q:r.q.map((f,h)=>u===h?f+d:f)})}let n=le[r.person],i=l?n.fee:0;return(0,E.jsxs)("div",{className:a?"ordering shopgrid":"ordering",children:[(0,E.jsxs)("section",{children:[a&&(0,E.jsx)("h2",{children:"Escolha seu a\xE7a\xED"}),Gt.map((u,d)=>(0,E.jsxs)("div",{className:"product",children:[a&&(0,E.jsx)("img",{src:se.assets+u.art+".svg",alt:""}),(0,E.jsxs)("div",{className:"grow",children:[(0,E.jsx)("b",{children:u.name})," ",(0,E.jsx)("small",{children:u.size}),a&&(0,E.jsx)("p",{children:u.desc}),(0,E.jsx)("strong",{children:xe(u.price)})]}),(0,E.jsxs)("div",{className:"stepper",children:[(0,E.jsx)("button",{type:"button","aria-label":"Remover "+u.name,onClick:()=>o(d,-1),disabled:t||!r.q[d],children:(0,E.jsx)(zo,{})}),(0,E.jsx)("b",{children:r.q[d]}),(0,E.jsx)("button",{type:"button","aria-label":"Adicionar "+u.name,onClick:()=>o(d,1),disabled:t||l>=10,children:(0,E.jsx)(xa,{})})]})]},d))]}),(0,E.jsxs)("section",{className:a?"sheet checkout":"",children:[a&&(0,E.jsxs)("h2",{className:"row",children:[(0,E.jsx)(jr,{})," Seu pedido"]}),(0,E.jsx)(or,{label:"Cliente de teste",list:le.map(u=>u.name+" \xB7 "+u.district),value:r.person,set:u=>s({...r,person:u})}),(0,E.jsxs)("p",{className:"caption",children:[n.street," \xB7 ",n.district]}),(0,E.jsx)(or,{label:"Forma de pagamento simulada",list:Vt,value:r.method,set:u=>s({...r,method:u})}),(0,E.jsxs)("div",{className:"summary",children:[(0,E.jsxs)("div",{children:["Itens (",l,")",(0,E.jsx)("span",{children:xe(lu(r.q))})]}),(0,E.jsxs)("div",{children:["Entrega",(0,E.jsx)("span",{children:xe(i)})]}),(0,E.jsxs)("div",{children:[(0,E.jsx)("b",{children:"Total"}),(0,E.jsx)("b",{children:xe(lu(r.q)+i)})]})]}),(0,E.jsxs)("button",{className:"primary wide",disabled:t||!l,onClick:()=>e(r),children:[(0,E.jsx)(Go,{}),t?"Registrando\u2026":"Simular pedido"]}),a&&(0,E.jsx)("p",{className:"caption center",children:"Sem cobran\xE7a ou envio real."})]})]})}function b0(){let[e,t]=(0,ol.useState)(null),[a,r]=(0,ol.useState)(!1),[s,l]=(0,ol.useState)(""),[o,n]=(0,ol.useState)("");async function i(u){if(a)return;r(!0),l("");let d=o||$t();n(d);try{let f=await nu("/api/pedir",{...u,key:d,kind:"create"});t(f.id),n("")}catch(f){l(f.message)}finally{r(!1)}}return(0,E.jsxs)("div",{className:"shop",children:[(0,E.jsxs)("header",{children:[(0,E.jsx)("div",{className:"row",children:(0,E.jsx)("img",{className:"brandLogo",src:se.assets+"logo-hokage.webp",alt:"A\xE7a\xED da Hokage"})}),(0,E.jsx)(Uf,{})]}),(0,E.jsxs)("div",{className:"hero",children:[(0,E.jsxs)("div",{children:[(0,E.jsx)("span",{children:"SOMENTE DELIVERY"}),(0,E.jsx)("h1",{children:"A\xE7a\xED da Hokage"}),(0,E.jsx)("p",{children:"Card\xE1pio de teste. Use os perfis fict\xEDcios para simular uma entrega."})]}),(0,E.jsx)("img",{src:se.assets+"casa.svg",alt:"Tigela de a\xE7a\xED com banana, granola e morangos"})]}),s&&(0,E.jsx)("div",{role:"alert",className:"error",children:s}),e?(0,E.jsxs)("div",{className:"success sheet",children:[(0,E.jsx)(ba,{}),(0,E.jsxs)("h2",{children:["Pedido de teste #",e," registrado"]}),(0,E.jsx)("p",{children:"N\xE3o haver\xE1 entrega ou cobran\xE7a."}),(0,E.jsx)("button",{className:"primary",onClick:()=>t(null),children:"Nova simula\xE7\xE3o"})]}):(0,E.jsx)(Pf,{shop:!0,busy:a,submit:i})]})}var w=De(Ia(),1);function Lw(e){return Xt(e).slice(5).split("-").reverse().join("/")+" \xB7 "+Ca(e)}function x0({state:e,send:t,busy:a}){let r=Bf(e,2),s=Bf(e,3).sort((c,y)=>(c.trip??0)-(y.trip??0)||(c.position??0)-(y.position??0)),[l,o]=(0,He.useState)(1),[n,i]=(0,He.useState)(null),u=r.filter(c=>!n||n.includes(c.id)).slice(0,8),d=u.map(c=>c.id),f=(0,He.useMemo)(()=>y0(u),[d.join(",")]),h=s.some(c=>c.driver===l);return(0,w.jsxs)("div",{className:"cols",children:[(0,w.jsxs)("div",{className:"stack",children:[(0,w.jsxs)("section",{className:"sheet pad",children:[(0,w.jsxs)("h2",{className:"row",children:[(0,w.jsx)(Hr,{}),"Montar rota"]}),(0,w.jsx)("p",{children:"Selecione at\xE9 8 pedidos prontos com entrega pela loja. Entregas pelo iFood ficam em Pedidos."}),!r.length&&(0,w.jsx)("div",{className:"empty",children:"N\xE3o h\xE1 pedidos prontos."}),r.map(c=>{let y=le[c.person];return(0,w.jsxs)("label",{className:"checkline",children:[(0,w.jsx)("input",{type:"checkbox",checked:d.includes(c.id),disabled:u.length===8&&!d.includes(c.id),onChange:v=>i(v.target.checked?[...d,c.id]:d.filter(S=>S!==c.id))}),(0,w.jsxs)("div",{children:[(0,w.jsxs)("b",{children:["#",c.id," \xB7 ",y.name]}),(0,w.jsxs)("p",{children:[y.street," \xB7 ",y.district]})]})]},c.id)}),(0,w.jsx)(or,{label:"Entregador",list:it.map((c,y)=>c+(s.some(v=>v.driver===y)?" \xB7 em entrega":"")),value:l,set:o}),h&&(0,w.jsx)("p",{className:"caption",children:"Este entregador j\xE1 est\xE1 em outra rota."})]}),(0,w.jsxs)("section",{className:"sheet pad",children:[(0,w.jsxs)("h2",{className:"row",children:[(0,w.jsx)(Ft,{}),"Em entrega (",s.length,")"]}),!s.length&&(0,w.jsx)("p",{children:"Nenhum pedido a caminho."}),s.map(c=>(0,w.jsxs)("div",{className:"delivery",children:[(0,w.jsxs)("div",{className:"grow",children:[(0,w.jsxs)("b",{children:["#",c.id," \xB7 ",le[c.person].name]}),(0,w.jsxs)("p",{children:[le[c.person].street," \xB7 ",le[c.person].district]}),(0,w.jsxs)("p",{children:[it[c.driver]," ",c.trip&&"\xB7 Rota "+c.trip+" \xB7 Parada "+c.position," \xB7 ",Vt[c.method]," \xB7 ",xe(c.total)]})]}),(0,w.jsx)("button",{disabled:a,className:"soft",onClick:()=>t({kind:"advance",id:c.id,from:3},"Entrega conclu\xEDda e venda registrada"),children:"Concluir"})]},c.id))]})]}),(0,w.jsxs)("section",{className:"sheet pad",children:[(0,w.jsx)("h2",{children:"Sequ\xEAncia sugerida"}),(0,w.jsx)("p",{children:"Menor percurso em linha reta a partir da loja, sem retorno."}),(0,w.jsx)("div",{className:"map",children:(0,w.jsxs)("svg",{viewBox:"0 0 330 198",role:"img","aria-label":"Diagrama esquem\xE1tico de paradas",children:[f.stops.map((c,y)=>{let v=le[c.person],S=y?le[f.stops[y-1].person]:{x:0,y:0};return(0,w.jsx)("line",{x1:147+S.x*60,y1:99-S.y*46,x2:147+v.x*60,y2:99-v.y*46,stroke:"#813ad4",strokeWidth:"3",strokeDasharray:"6 3"},y)}),(0,w.jsx)("rect",{x:126,y:87,width:42,height:24,fill:"#301542",rx:7}),(0,w.jsx)("text",{x:147,y:104,children:"Loja"}),f.stops.map((c,y)=>{let v=le[c.person];return(0,w.jsxs)("g",{transform:"translate("+(147+v.x*60)+" "+(99-v.y*46)+")",children:[(0,w.jsx)("circle",{r:"12",fill:"#8036d3"}),(0,w.jsx)("text",{y:"5",children:y+1})]},y)})]})}),(0,w.jsxs)("h3",{children:[f.stops.length," ",f.stops.length===1?"parada":"paradas"," \xB7 ",f.km.toLocaleString("pt-BR",{maximumFractionDigits:1,minimumFractionDigits:1})," km"]}),f.stops.map((c,y)=>(0,w.jsxs)("div",{className:"stop",children:[(0,w.jsx)("span",{children:y+1}),(0,w.jsxs)("div",{children:[(0,w.jsx)("b",{children:le[c.person].street}),(0,w.jsxs)("p",{children:["#",c.id," \xB7 ",le[c.person].district," \xB7 ",le[c.person].name]})]})]},c.id)),(0,w.jsx)("p",{className:"note",children:"Trajeto ilustrativo com endere\xE7os fict\xEDcios. Sem mapa de ruas ou tr\xE2nsito."}),(0,w.jsxs)("button",{className:"primary wide",disabled:a||!u.length,onClick:async()=>{await t({kind:"dispatch",ids:f.stops.map(c=>c.id),driver:l},"Rota iniciada por "+it[l])&&i(null)},children:[(0,w.jsx)(Ft,{}),"Iniciar rota com ",it[l]]})]})]})}function C0({state:e,busy:t,send:a,now:r}){let s=Xt(r),[l,o]=(0,He.useState)(""),n=l||s,i=e.cash.filter(x=>Xt(x.time)===n),u=Kt(i.map(x=>Math.max(0,x.value))),d=Kt(i.map(x=>Math.max(0,-x.value))),[f,h]=(0,He.useState)(2),[c,y]=(0,He.useState)(2),[v,S]=(0,He.useState)(""),[m,p]=(0,He.useState)($t),g=e.closed.includes(n),L=n!==s,[_,A]=(0,He.useState)(!1);return(0,w.jsxs)(w.Fragment,{children:[(0,w.jsxs)("div",{className:"apart tools top",children:[(0,w.jsxs)("div",{className:"row",children:[(0,w.jsx)("h2",{children:"Movimento do dia"}),(0,w.jsx)("span",{className:"test",children:L?"Consulta":g?"Fechado":"Aberto"})]}),(0,w.jsx)("input",{type:"date","aria-label":"Data do caixa",max:s,value:n,onChange:x=>{o(x.target.value),A(!1)}})]}),(0,w.jsxs)("div",{className:"cols",children:[(0,w.jsxs)("section",{className:"sheet pad",children:[(0,w.jsx)("div",{className:"balances",children:["Entradas","Sa\xEDdas","Saldo do dia"].map((x,R)=>(0,w.jsxs)("div",{children:[x,(0,w.jsx)("b",{className:["green","red",""][R],children:xe([u,d,u-d][R])})]},x))}),(0,w.jsx)("div",{className:"summary",children:Vt.map((x,R)=>(0,w.jsxs)("div",{children:[x,(0,w.jsx)("b",{children:xe(Kt(i.filter(O=>O.method===R).map(O=>O.value)))})]},x))}),(0,w.jsx)("h2",{children:"Lan\xE7amentos"}),!i.length&&(0,w.jsx)("p",{children:"Sem lan\xE7amentos neste dia."}),i.map(x=>(0,w.jsxs)("div",{className:"ledger",children:[(0,w.jsxs)("div",{children:[(0,w.jsx)("b",{children:x.label}),(0,w.jsxs)("p",{children:[Ca(x.time)," \xB7 ",Vt[x.method]]})]}),(0,w.jsx)("strong",{className:x.value<0?"red":"green",children:xe(x.value)})]},x.key))]}),(0,w.jsxs)("section",{className:"sheet pad",children:[!g&&!L&&(0,w.jsxs)("form",{onSubmit:async x=>{x.preventDefault(),await a({kind:"cash",value:Math.round(Number(v.replace(",","."))*100),reason:f,method:c,key:m},"Lan\xE7amento salvo")&&(S(""),p($t()))},children:[(0,w.jsxs)("h2",{className:"row",children:[(0,w.jsx)(zr,{}),"Novo lan\xE7amento"]}),(0,w.jsx)(or,{label:"Categoria",list:Mf.map((x,R)=>(R<2?"Entrada \xB7 ":"Sa\xEDda \xB7 ")+x),value:f,set:h}),(0,w.jsx)(or,{label:"Meio",list:Vt,value:c,set:y}),(0,w.jsxs)("label",{children:["Valor (R$)",(0,w.jsx)("input",{required:!0,type:"number",inputMode:"decimal",min:"0.01",step:"0.01",max:"99999.99",placeholder:"0,00",value:v,onChange:x=>S(x.target.value)})]}),(0,w.jsxs)("button",{disabled:t,className:"primary wide",children:[(0,w.jsx)(xa,{}),"Registrar ",f<2?"entrada":"sa\xEDda"]})]}),(0,w.jsx)("p",{className:"note",children:L?"Consulta de dia anterior.":g?"Reabra o caixa para concluir entregas ou fazer lan\xE7amentos.":"As vendas s\xE3o registradas ao concluir a entrega. O saldo inclui o fundo de caixa e os lan\xE7amentos manuais."}),!L&&(_?(0,w.jsxs)(w.Fragment,{children:[(0,w.jsxs)("p",{children:["Confirmar ",g?"reabertura":"fechamento"," do caixa de hoje?"]}),(0,w.jsxs)("div",{className:"row gap",children:[(0,w.jsx)("button",{className:"primary",disabled:t,onClick:async()=>{await a({kind:g?"reopen":"close",date:n},g?"Caixa reaberto":"Caixa fechado")&&A(!1)},children:"Confirmar"}),(0,w.jsx)("button",{className:"soft",onClick:()=>A(!1),children:"Voltar"})]})]}):(0,w.jsx)("button",{className:"soft wide",onClick:()=>A(!0),children:g?"Reabrir caixa":"Fechar caixa"}))]})]})]})}function w0({state:e,busy:t,send:a}){let[r,s]=(0,He.useState)(0),[l,o]=(0,He.useState)(0),[n,i]=(0,He.useState)(""),[u,d]=(0,He.useState)($t),f=wa[r][1];return(0,w.jsxs)("div",{className:"cols",children:[(0,w.jsxs)("section",{className:"sheet pad",children:[(0,w.jsxs)("h2",{className:"row",children:[(0,w.jsx)(Nr,{}),"Ingredientes e embalagens"]}),(0,w.jsx)("p",{children:"A quantidade \xE9 descontada quando come\xE7a o preparo."}),wa.map(([h,c,y],v)=>(0,w.jsxs)("button",{className:"ledger ingredient","aria-pressed":r===v,onClick:()=>{s(v),i("")},children:[(0,w.jsxs)("div",{children:[(0,w.jsx)("b",{children:h}),(0,w.jsxs)("p",{children:["M\xEDnimo \xB7 ",y.toLocaleString("pt-BR")," ",c]})]}),(0,w.jsxs)("div",{children:[(0,w.jsxs)("b",{children:[e.stock[v].toLocaleString("pt-BR")," ",c]}),e.stock[v]<=y?(0,w.jsxs)("p",{className:"red row",children:[(0,w.jsx)(lr,{}),"Repor"]}):(0,w.jsx)("p",{className:"green",children:"Em dia"})]})]},v))]}),(0,w.jsxs)("div",{className:"stack",children:[(0,w.jsxs)("form",{className:"sheet pad",onSubmit:async h=>{h.preventDefault(),await a({kind:"stock",index:r,reason:l,value:Number(n),key:u},"Estoque atualizado")&&(i(""),d($t()))},children:[(0,w.jsx)("h2",{children:"Movimentar estoque"}),(0,w.jsx)(or,{label:"Item",value:r,list:wa.map(h=>h[0]),set:h=>{s(h),i("")}}),(0,w.jsx)(or,{label:"Motivo",list:Df,value:l,set:o}),(0,w.jsxs)("label",{children:["Quantidade (",f,")",(0,w.jsx)("input",{required:!0,type:"number",inputMode:"numeric",step:"1",min:"1",max:"999999",placeholder:"0",value:n,onChange:h=>i(h.target.value)})]}),(0,w.jsxs)("button",{className:"primary wide",disabled:t,children:[(0,w.jsx)(ba,{}),"Salvar movimento"]})]}),(0,w.jsxs)("section",{className:"sheet pad",children:[(0,w.jsx)("h2",{children:"\xDAltimos movimentos"}),e.moves.slice(0,8).map(h=>(0,w.jsxs)("details",{children:[(0,w.jsxs)("summary",{children:[h.label," \xB7 ",Lw(h.time)]}),h.delta.map((c,y)=>c!==0&&(0,w.jsxs)("p",{children:[wa[y][0]," \xB7 ",c>0?"+":"",c," ",wa[y][1]]},y))]},h.key))]})]})]})}var b=De(Ia(),1),I0=["Pedidos","Entregas","Caixa","Estoque"],bw=[Po,Ft,zr,Nr],xw=["Iniciar preparo","Marcar pronto","Despachar","Concluir entrega"];function A0(e){return e.delivery==="ifood"&&e.status===2?"Simular coleta":e.delivery==="ifood"&&e.status===3?"Simular entrega":xw[e.status]}var Cw=[qo,Uo,Fo,Ft];function Nf({channel:e}){let t=[qr,Ko,Bo][e];return(0,b.jsxs)("span",{className:"source src"+e,children:[(0,b.jsx)(t,{}),$o[e]]})}function qf({title:e,close:t,children:a}){let r=(0,oe.useRef)(null);return(0,oe.useEffect)(()=>{let s=r.current;return s.showModal(),()=>s.close()},[]),(0,b.jsx)("dialog",{ref:r,"aria-label":e,onCancel:s=>{s.preventDefault(),t()},onClick:s=>{s.target===r.current&&t()},children:(0,b.jsxs)("div",{className:"inside",children:[(0,b.jsxs)("div",{className:"apart",children:[(0,b.jsx)("h2",{children:e}),(0,b.jsx)("button",{className:"icon","aria-label":"Fechar",onClick:t,children:(0,b.jsx)(sl,{})})]}),a]})})}function _0(e){return e.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase()}function ww({o:e,view:t,next:a,busy:r}){let s=le[e.person];return(0,b.jsxs)("article",{className:"ticket",children:[(0,b.jsxs)("button",{className:"summaryButton",onClick:t,"aria-label":"Ver pedido "+e.id,children:[(0,b.jsxs)("div",{className:"apart",children:[(0,b.jsxs)("b",{className:"num",children:["#",e.id]}),(0,b.jsx)(Nf,{channel:e.channel})]}),(0,b.jsx)("h3",{children:s.name}),(0,b.jsxs)("div",{className:"where",children:[(0,b.jsx)(jo,{}),s.district]}),(0,b.jsx)("div",{className:"lines",children:e.q.map((l,o)=>l>0&&(0,b.jsxs)("div",{children:[(0,b.jsxs)("b",{children:[l,"\xD7"]})," ",Gt[o].name," ",(0,b.jsx)("small",{children:Gt[o].size})]},o))}),(0,b.jsxs)("div",{className:"apart foot",children:[(0,b.jsxs)("span",{className:"row",children:[(0,b.jsx)(al,{}),Ca(e.created)]}),(0,b.jsx)("strong",{children:xe(e.total)})]}),(e.channel===1||e.status===3)&&(0,b.jsxs)("div",{className:"where carrier",children:[(0,b.jsx)(Ft,{})," ",e.delivery==="ifood"?"Entrega pelo iFood":e.status===3?it[e.driver]:"Entrega pela loja"]})]}),(0,b.jsx)("button",{className:"move",disabled:r,onClick:a,children:A0(e)})]})}function Iw({state:e,open:t,send:a,busy:r}){let[s,l]=(0,oe.useState)(""),[o,n]=(0,oe.useState)(-1),[i,u]=(0,oe.useState)(!1),d=e.orders.filter(S=>(o<0||S.channel===o)&&_0("#"+S.id+" "+le[S.person].name+" "+le[S.person].district).includes(_0(s.trim()))),f=d.filter(S=>S.status<4),h=d.filter(S=>S.status>=4).sort((S,m)=>m.changed-S.changed),c=Xt(Date.now()),y=e.orders.filter(S=>S.status===4&&Xt(S.changed)===c),v=[{label:"Pedidos hoje",value:e.orders.filter(S=>Xt(S.created)===c).length,icon:jr},{label:"Em andamento",value:e.orders.filter(S=>S.status<4).length,icon:al},{label:"Entregues hoje",value:y.length,icon:rr},{label:"Vendas hoje",value:xe(Kt(y.map(S=>S.total))),icon:Xo}];return(0,b.jsxs)(b.Fragment,{children:[(0,b.jsx)("section",{className:"stats sheet",children:v.map(({label:S,value:m,icon:p},g)=>(0,b.jsxs)("div",{className:"metric metric"+g,children:[(0,b.jsx)("span",{children:(0,b.jsx)(p,{})}),(0,b.jsxs)("div",{children:[S,(0,b.jsx)("strong",{children:m})]})]},S))}),(0,b.jsxs)("div",{className:"tools apart",children:[(0,b.jsxs)("div",{className:"switch",children:[(0,b.jsxs)("button",{"aria-pressed":!i,onClick:()=>u(!1),children:[(0,b.jsx)(Ho,{}),"Quadro"]}),(0,b.jsxs)("button",{"aria-pressed":i,onClick:()=>u(!0),children:[(0,b.jsx)(sr,{}),"Hist\xF3rico"]})]}),(0,b.jsxs)("div",{className:"filters row",children:[(0,b.jsxs)("div",{className:"search",children:[(0,b.jsx)(Vo,{}),(0,b.jsx)("input",{type:"search","aria-label":"Buscar pedido",placeholder:"Nome ou n\xFAmero",value:s,onChange:S=>l(S.target.value)})]}),(0,b.jsxs)("select",{"aria-label":"Canal",value:o,onChange:S=>n(Number(S.target.value)),children:[(0,b.jsx)("option",{value:"-1",children:"Todos os canais"}),$o.map((S,m)=>(0,b.jsx)("option",{value:m,children:S},m))]})]})]}),i?(0,b.jsxs)("section",{className:"sheet list",children:[h.length===0&&(0,b.jsx)("p",{children:"Nenhum pedido encontrado."}),h.map(S=>(0,b.jsxs)("button",{className:"listRow",onClick:()=>t(S),children:[(0,b.jsxs)("b",{children:["#",S.id," \xB7 ",le[S.person].name]}),(0,b.jsx)(Nf,{channel:S.channel}),(0,b.jsxs)("span",{children:[Xt(S.changed).split("-").reverse().join("/")," \xB7 ",Ca(S.changed)]}),(0,b.jsx)("span",{className:S.status===4?"green":"red",children:ll[S.status].slice(0,-1)}),(0,b.jsx)("b",{children:xe(S.total)})]},S.id))]}):(0,b.jsx)("section",{className:"board",children:ll.slice(0,4).map((S,m)=>{let p=f.filter(L=>L.status===m),g=Cw[m];return(0,b.jsxs)("div",{className:"column col"+m,children:[(0,b.jsxs)("div",{className:"colTitle",children:[(0,b.jsx)(g,{}),S,(0,b.jsx)("span",{children:p.length})]}),p.map(L=>(0,b.jsx)(ww,{o:L,view:()=>t(L),busy:r,next:()=>m>1?t(L):a({kind:"advance",id:L.id,from:m},m?"Pedido pronto":"Preparo iniciado")},L.id)),!p.length&&(0,b.jsx)("div",{className:"empty",children:"Sem pedidos"})]},S)})})]})}function _w({o:e,state:t,send:a,busy:r,close:s,go:l}){let[o,n]=(0,oe.useState)(!1),[i,u]=(0,oe.useState)(0),d=le[e.person],f=e.delivery==="ifood",h=f&&e.status>=2,c=t.cash?.filter(S=>S.key==="order"+e.id).length,y=t.moves?.filter(S=>S.key==="start"+e.id).length,v=t.orders.filter(S=>S.key===e.key).length;return(0,b.jsxs)(qf,{close:s,title:"Pedido #"+e.id,children:[(0,b.jsxs)("div",{className:"apart gap",children:[(0,b.jsx)(Nf,{channel:e.channel}),(0,b.jsxs)("span",{children:[Ca(e.created)," \xB7 ",ll[e.status]]})]}),(0,b.jsxs)("div",{className:"note",children:[(0,b.jsx)("b",{children:d.name}),(0,b.jsxs)("p",{children:[d.street," \xB7 ",d.district]}),e.channel===1&&(0,b.jsx)("p",{children:f?"Entrega pelo iFood \xB7 Fora das rotas da loja":"Entrega pela loja"}),e.driver!==void 0&&(0,b.jsxs)("p",{children:["Entregador \xB7 ",it[e.driver]]})]}),(0,b.jsxs)("div",{className:"summary",children:[e.q.map((S,m)=>S>0&&(0,b.jsxs)("div",{children:[(0,b.jsxs)("span",{children:[S,"\xD7 ",Gt[m].name," \xB7 ",Gt[m].size]}),(0,b.jsx)("span",{children:xe(Gt[m].price*S)})]},m)),(0,b.jsxs)("div",{children:["Entrega",(0,b.jsx)("span",{children:xe(d.fee)})]}),(0,b.jsxs)("div",{children:[(0,b.jsxs)("b",{children:["Total \xB7 ",Vt[e.method]]}),(0,b.jsx)("b",{children:xe(e.total)})]})]}),e.status===2&&f&&!o&&(0,b.jsx)("p",{className:"note",children:"Aguardando a coleta pelo iFood. Simule o aviso de retirada para acompanhar a entrega no painel."}),e.status===2&&!f&&!o&&(0,b.jsxs)(b.Fragment,{children:[(0,b.jsxs)("label",{children:["Entregador",(0,b.jsx)("select",{value:i,onChange:S=>u(+S.target.value),children:it.map((S,m)=>(0,b.jsx)("option",{value:m,children:S},m))})]}),(0,b.jsxs)("button",{className:"link wide",onClick:l,children:[(0,b.jsx)(Hr,{}),"Montar rota com outros pedidos"]})]}),e.status===3&&!o&&(0,b.jsx)("p",{className:"note",children:"Ao concluir, o total ser\xE1 lan\xE7ado no caixa de teste."}),e.status<4&&(o?(0,b.jsxs)(b.Fragment,{children:[(0,b.jsxs)("p",{className:"note",children:["Cancelar este pedido? ",e.status!==0&&"Os ingredientes usados no preparo continuar\xE3o baixados."]}),(0,b.jsx)("button",{className:"danger wide",disabled:r,onClick:()=>a({kind:"cancel",id:e.id,from:e.status},"Pedido cancelado"),children:"Confirmar cancelamento"}),(0,b.jsx)("button",{className:"link wide",onClick:()=>n(!1),children:"Voltar"})]}):(0,b.jsxs)(b.Fragment,{children:[(0,b.jsx)("button",{className:"primary wide",disabled:r,onClick:()=>a(h?{kind:"ifoodUpdate",id:e.id,from:e.status}:{kind:"advance",id:e.id,from:e.status,driver:i},e.status===3?"Entrega conclu\xEDda e venda registrada":"Pedido atualizado"),children:A0(e)}),(0,b.jsx)("button",{className:"link red wide",disabled:r,onClick:()=>n(!0),children:"Cancelar pedido"})]})),e.channel===1&&e.eventId&&!o&&(0,b.jsxs)("section",{className:"event",children:[(0,b.jsxs)("div",{className:"apart",children:[(0,b.jsx)("b",{children:"Evento de teste do iFood"}),(0,b.jsxs)("small",{children:["#",e.id]})]}),t.cash&&(0,b.jsxs)("p",{children:[v," pedido \xB7 ",y," ",y===1?"baixa":"baixas"," \xB7 ",c," ",c===1?"venda":"vendas"]}),(0,b.jsxs)("button",{className:"soft wide",disabled:r,onClick:()=>a(g0(e),"Evento recebido"),children:[(0,b.jsx)(rl,{}),"Reenviar evento do iFood"]})]})]})}function Aw({close:e,busy:t,send:a}){let[r,s]=(0,oe.useState)(1),[l,o]=(0,oe.useState)("ifood"),[n,i]=(0,oe.useState)($t);return(0,b.jsxs)(qf,{close:e,title:"Simular pedido",children:[(0,b.jsx)("div",{className:"switch gap",children:$o.map((u,d)=>(0,b.jsx)("button",{"aria-pressed":d===r,onClick:()=>{s(d),i($t())},children:u},d))}),r===0?(0,b.jsxs)(b.Fragment,{children:[(0,b.jsx)("p",{className:"note",children:"Abra o card\xE1pio separado e use um perfil de teste. O pedido aparecer\xE1 no quadro."}),(0,b.jsx)("a",{className:"primary wide",href:se.menu,target:"_blank",rel:"noopener",children:"Abrir card\xE1pio"})]}):(0,b.jsxs)(b.Fragment,{children:[(0,b.jsx)("p",{className:"note",children:r===1?"Exemplo de recebimento do iFood. A integra\xE7\xE3o oficial est\xE1 pendente.":"Teste manual do canal do agente de IA. Nenhuma conversa ou mensagem \xE9 enviada."}),r===1&&(0,b.jsxs)("label",{children:["Quem faz a entrega?",(0,b.jsxs)("select",{value:l,onChange:u=>o(u.target.value),children:[(0,b.jsx)("option",{value:"ifood",children:"Entrega pelo iFood"}),(0,b.jsx)("option",{value:"store",children:"Entrega pela loja"})]})]}),(0,b.jsx)(Pf,{busy:t,submit:u=>a({...u,kind:"create",key:n,channel:r,...r===1?{delivery:l,eventId:"placed-"+n}:{}},"Pedido registrado")})]})]})}function Hf(){let[e,t]=(0,oe.useState)(se.tabs[0]),[a,r]=(0,oe.useState)(null),[s,l]=(0,oe.useState)(!1),[o,n]=(0,oe.useState)(!0),[i,u]=(0,oe.useState)(""),[d,f]=(0,oe.useState)(""),[h,c]=(0,oe.useState)(null),y=(0,oe.useRef)(0),v=(0,oe.useRef)(!1),[S,m]=(0,oe.useState)(0),p=()=>{v.current||(c(null),u(""))};function g(F){F.revision>=y.current&&(y.current=F.revision,r(F.state)),m(Date.now())}async function L(F=!1){F||(n(!0),u(""));try{g(await nu("/api/painel")),F||u("")}catch(_e){(!F||!y.current)&&u(_e.message)}finally{n(!1)}}(0,oe.useEffect)(()=>{L();let F=setInterval(()=>{!document.hidden&&!v.current&&L(!0)},14e3),_e=()=>{v.current||L(!0)};return window.addEventListener("focus",_e),()=>{clearInterval(F),window.removeEventListener("focus",_e)}},[]),(0,oe.useEffect)(()=>{if(d){let F=setTimeout(()=>f(""),3500);return()=>clearTimeout(F)}},[d]);let _=async(F,_e)=>{if(v.current)return!1;v.current=!0,l(!0),u(""),f("");try{let _t=await nu("/api/painel",{key:$t(),...F});return g(_t),c(null),f(_t.dup?_t.id?"Evento repetido \xB7 Pedido #"+_t.id+" sem altera\xE7\xE3o":"Movimento j\xE1 registrado":_e+(_t.id?" \xB7 #"+_t.id:"")),!0}catch(_t){return u(_t.message),L(!0),!1}finally{v.current=!1,l(!1)}},A=a?.orders.find(F=>F.id===h);function x(F){p(),t(F)}let R=a?.stock?.filter((F,_e)=>F<=wa[_e][2]).length,O=a?{state:a,send:_,busy:s,now:S}:null,j=i?(0,b.jsxs)("div",{className:"error",role:"alert",children:[i,(0,b.jsx)("button",{"aria-label":"Dispensar aviso",onClick:()=>u(""),children:(0,b.jsx)(sl,{})})]}):null;return(0,b.jsxs)("div",{className:"app",children:[(0,b.jsxs)("aside",{children:[(0,b.jsx)("div",{className:"brand",children:(0,b.jsx)("img",{className:"brandLogo",src:se.assets+"logo-hokage.webp",alt:"A\xE7a\xED da Hokage"})}),(0,b.jsx)("div",{className:"navtitle",children:"GEST\xC3O"}),(0,b.jsx)("nav",{children:I0.map((F,_e)=>{if(!se.tabs.includes(_e))return null;let _t=bw[_e];return(0,b.jsxs)("button",{"aria-current":e===_e?"page":void 0,onClick:()=>x(_e),children:[(0,b.jsx)(_t,{}),F,_e===3&&!!R&&(0,b.jsx)("em",{children:R})]},_e)})}),(0,b.jsxs)("a",{className:"storeLink",target:"_blank",rel:"noopener",href:se.menu,children:[(0,b.jsx)("img",{src:se.assets+"casa.svg",alt:""}),(0,b.jsx)("b",{children:"Card\xE1pio de teste"}),(0,b.jsxs)("span",{children:[(0,b.jsx)(qr,{})," Abrir card\xE1pio"]})]}),(0,b.jsxs)("div",{className:"account",children:[(0,b.jsx)("span",{children:se.call?se.name.slice(0,2).toUpperCase():"JM"}),(0,b.jsxs)("div",{children:[se.name,(0,b.jsx)("small",{children:se.role})]})]})]}),(0,b.jsxs)("main",{children:[(0,b.jsxs)("header",{className:"apart",children:[(0,b.jsxs)("div",{children:[(0,b.jsxs)("div",{className:"row",children:[(0,b.jsx)("h1",{children:I0[e]}),(0,b.jsx)(Uf,{})]}),(0,b.jsx)("p",{className:"date",children:S?new Date(S).toLocaleDateString("pt-BR",{weekday:"long",day:"numeric",month:"long",timeZone:"America/Sao_Paulo"}):""})]}),(0,b.jsxs)("div",{className:"row actions",children:[(0,b.jsx)("button",{className:"icon","aria-label":"Atualizar painel",disabled:o||s,onClick:()=>L(),children:(0,b.jsx)(rl,{className:o?"spin":""})}),e===0&&(0,b.jsxs)("button",{className:"primary",onClick:()=>c("add"),disabled:!a,children:[(0,b.jsx)(xa,{}),"Simular pedido"]}),(0,b.jsx)("a",{className:"mobileLink icon",href:se.menu,target:"_blank",rel:"noopener","aria-label":"Abrir card\xE1pio",children:(0,b.jsx)(qr,{})})]})]}),h===null&&j,O?e===0?(0,b.jsx)(Iw,{...O,open:F=>c(F.id)}):e===1?(0,b.jsx)(x0,{...O}):e===2?(0,b.jsx)(C0,{...O}):(0,b.jsx)(w0,{...O}):(0,b.jsx)("section",{className:"sheet center fallback",children:o?"Abrindo painel\u2026":(0,b.jsx)("button",{onClick:()=>L(),className:"primary",children:"Tentar novamente"})}),(0,b.jsx)("footer",{children:"Dados fict\xEDcios \xB7 Nenhum pedido real \xB7 Hor\xE1rio de Bras\xEDlia"})]}),h==="add"?(0,b.jsx)(Aw,{close:p,busy:s,send:_}):A?(0,b.jsx)(_w,{o:A,state:a,close:p,go:()=>x(1),busy:s,send:_}):null,h!==null&&i&&(0,b.jsx)(qf,{title:"Confira os dados",close:()=>u(""),children:j}),d&&(0,b.jsxs)("div",{className:"toast",role:"status",children:[(0,b.jsx)(ba,{}),d]})]})}var recoveryHash=new URLSearchParams(location.hash.slice(1)),initialRecovery=recoveryHash.get("type")==="recovery"&&recoveryHash.has("access_token"),authRedirect=location.origin+location.pathname;var T=De(Ia(),1),Yo=i0("https://cwmixlzwgnrwhsdbdqkq.supabase.co","sb_publishable_wXcpNeI3o-PJX_TDWqrJ8A_78jmHezd"),jf={gerente:[0,1,2,3],propriet\u00E1rio:[0,1,2,3],atendimento:[0,1],caixa:[2],estoque:[3]};se.assets="./public/";se.menu="?cardapio";function hokageAuthElement(type,props,...children){return (children.length>1?T.jsxs:T.jsx)(type,{...props,children:children.length>1?children:children[0]})}
-function kw({notice=""}){
-  const [mode,setMode]=je.useState("login")
-  const [email,setEmail]=je.useState("")
-  const [busy,setBusy]=je.useState(false)
-  const [message,notify]=je.useState(notice)
-  function changeMode(next){setMode(next);notify("")}
-  function authError(error){
-    if(error.status===429)return "Limite de e-mails atingido. Aguarde antes de tentar novamente."
-    if(error.code==="email_address_not_authorized")return "O serviço de e-mail ainda não está habilitado para este endereço. Fale com o suporte."
-    if(error.code==="email_not_confirmed")return "Confirme seu e-mail ou solicite o reenvio."
-    if(error.code==="invalid_credentials")return "E-mail ou senha incorretos. Confira os dados ou use Esqueci minha senha."
-    return "Não foi possível concluir. Verifique os dados e tente novamente."
+ */var Gt=[{name:"A\xE7a\xED cl\xE1ssico",size:"300 ml",price:1690,desc:"A\xE7a\xED, banana e granola crocante.",use:[250,65,25,0,0,1],art:"classico"},{name:"A\xE7a\xED com morango",size:"500 ml",price:2490,desc:"A\xE7a\xED, morango fresco e leite em p\xF3.",use:[410,0,0,75,20,1],art:"morango"},{name:"A\xE7a\xED da casa",size:"700 ml",price:3190,desc:"A\xE7a\xED, banana, morango, granola e leite em p\xF3.",use:[530,70,35,60,25,1],art:"casa"}],le=[{name:"L\xEDvia Rocha",street:"Rua das Pitangas, 52",district:"Jardim Sol",x:1.1,y:1.6,fee:500},{name:"Pedro Lima",street:"Alameda do Ip\xEA, 37",district:"Vila Serena",x:-1.5,y:.6,fee:400},{name:"Bia Costa",street:"Pra\xE7a do Caju, 14",district:"Parque Azul",x:.9,y:-1.4,fee:500},{name:"Rafael Melo",street:"Rua dos Buritis, 81",district:"Vila Serena",x:-1.9,y:.2,fee:400},{name:"Clara Dias",street:"Rua do Pomar, 23",district:"Jardim Sol",x:.8,y:1.2,fee:500},{name:"Lucas Souza",street:"Travessa do Sol, 29",district:"Bela Vista",x:2.4,y:.8,fee:600},{name:"Ana Martins",street:"Rua das Nuvens, 68",district:"Parque Azul",x:1.1,y:-1.6,fee:500},{name:"Davi Alves",street:"Rua do Orvalho, 90",district:"Bela Vista",x:2.3,y:1.4,fee:600},{name:"Sofia Santos",street:"Rua da Brisa, 74",district:"Jardim Sol",x:1.1,y:1.1,fee:500},{name:"Caio Pinto",street:"Rua do Lago, 44",district:"Vila Serena",x:-1,y:.3,fee:400}],Vt=["Pix","Cart\xE3o","Dinheiro"],xe=e=>new Intl.NumberFormat("pt-BR",{style:"currency",currency:"BRL"}).format(e/100),Kt=e=>e.reduce((t,a)=>t+a,0),lu=e=>Kt(e.map((t,a)=>t*Gt[a].price)),p0=()=>({person:0,q:[0,0,0],method:0});function Ca(e){return new Date(e).toLocaleTimeString("pt-BR",{timeZone:"America/Sao_Paulo",hour:"2-digit",minute:"2-digit"})}var Xt=e=>new Date(e-108e5).toISOString().slice(0,10),$o=["Link pr\xF3prio","iFood","Agente IA"],ll=["Novos","Em preparo","Prontos","Em entrega","Entregues","Cancelados"],it=["Duda","Marcos","Jo\xE3o"],wa=[["Polpa de a\xE7a\xED","g",3e3],["Banana","g",750],["Granola","g",400],["Morango","g",650],["Leite em p\xF3","g",350],["Embalagem","un",20]],Df=["Reposi\xE7\xE3o","Perda","Ajuste de entrada","Ajuste de sa\xEDda"],Mf=["Fundo de caixa","Suprimento","Retirada","Compra de insumos","Taxa de entrega","Outra despesa"];var Wo=class extends Error{};function yw(e,t="Confira os dados da simula\xE7\xE3o."){if(!e)throw new Wo(t)}function Bf(e,t){return e.orders.filter(a=>a.status===t&&a.delivery!=="ifood")}var m0="hokage-demo:1:";function g0(e){if(e.channel!==1||!e.eventId||!e.key.startsWith(m0))throw new Wo("Sem evento de teste dispon\xEDvel.");return{kind:"create",key:e.key.slice(m0.length),eventId:e.eventId,channel:1,delivery:e.delivery,q:e.q,method:e.method,person:e.person}}function y0(e){yw(!e.some(o=>o.delivery==="ifood"),"A rota \xE9 exclusiva para entregas da loja.");let t=[{x:0,y:0},...e.map(o=>le[o.person])],a=t.map(o=>t.map(n=>Math.hypot(o.x-n.x,o.y-n.y))),r=1/0,s=[];function l(o,n,i,u){if(!(u>=r)){if(!n.length){r=u,s=i;return}for(let d of n)l(d,n.filter(f=>f!==d),[...i,d],u+a[o][d])}}if(e.length>8)throw new Wo("Selecione at\xE9 8 entregas.");return l(0,e.map((o,n)=>n+1),[],0),{km:r,stops:s.map(o=>e[o-1])}}var He=De(kt(),1);var ol=De(kt(),1);var E=De(Ia(),1),$t=()=>crypto.randomUUID();function Uf(){return(0,E.jsxs)("span",{className:"test",children:[(0,E.jsx)(No,{}),"Modo teste"]})}async function nu(e,t){if(se.call)return se.call(t);let a=new AbortController,r=setTimeout(()=>a.abort(),11e3);try{let s=await fetch(e,{signal:a.signal,cache:"no-store",...t?{method:"POST",headers:{"content-type":"application/json","x-hokage":"demo"},body:JSON.stringify(t)}:{}}),l=await s.json();if(!s.ok||l.error)throw new Error(l.error||"Tente novamente.");return l}catch(s){throw s instanceof Error&&s.name==="Error"?s:new Error("N\xE3o foi poss\xEDvel conectar. Recarregue ou tente novamente.")}finally{clearTimeout(r)}}function or({label:e,value:t,list:a,set:r}){return(0,E.jsxs)("label",{children:[e,(0,E.jsx)("select",{value:t,onChange:s=>r(Number(s.target.value)),children:a.map((s,l)=>(0,E.jsx)("option",{value:l,children:s},l))})]})}function Pf({submit:e,busy:t,shop:a=!1}){let[r,s]=(0,ol.useState)(p0),l=Kt(r.q);function o(u,d){s({...r,q:r.q.map((f,h)=>u===h?f+d:f)})}let n=le[r.person],i=l?n.fee:0;return(0,E.jsxs)("div",{className:a?"ordering shopgrid":"ordering",children:[(0,E.jsxs)("section",{children:[a&&(0,E.jsx)("h2",{children:"Escolha seu a\xE7a\xED"}),Gt.map((u,d)=>(0,E.jsxs)("div",{className:"product",children:[a&&(0,E.jsx)("img",{src:se.assets+u.art+".svg",alt:""}),(0,E.jsxs)("div",{className:"grow",children:[(0,E.jsx)("b",{children:u.name})," ",(0,E.jsx)("small",{children:u.size}),a&&(0,E.jsx)("p",{children:u.desc}),(0,E.jsx)("strong",{children:xe(u.price)})]}),(0,E.jsxs)("div",{className:"stepper",children:[(0,E.jsx)("button",{type:"button","aria-label":"Remover "+u.name,onClick:()=>o(d,-1),disabled:t||!r.q[d],children:(0,E.jsx)(zo,{})}),(0,E.jsx)("b",{children:r.q[d]}),(0,E.jsx)("button",{type:"button","aria-label":"Adicionar "+u.name,onClick:()=>o(d,1),disabled:t||l>=10,children:(0,E.jsx)(xa,{})})]})]},d))]}),(0,E.jsxs)("section",{className:a?"sheet checkout":"",children:[a&&(0,E.jsxs)("h2",{className:"row",children:[(0,E.jsx)(jr,{})," Seu pedido"]}),(0,E.jsx)(or,{label:"Cliente de teste",list:le.map(u=>u.name+" \xB7 "+u.district),value:r.person,set:u=>s({...r,person:u})}),(0,E.jsxs)("p",{className:"caption",children:[n.street," \xB7 ",n.district]}),(0,E.jsx)(or,{label:"Forma de pagamento simulada",list:Vt,value:r.method,set:u=>s({...r,method:u})}),(0,E.jsxs)("div",{className:"summary",children:[(0,E.jsxs)("div",{children:["Itens (",l,")",(0,E.jsx)("span",{children:xe(lu(r.q))})]}),(0,E.jsxs)("div",{children:["Entrega",(0,E.jsx)("span",{children:xe(i)})]}),(0,E.jsxs)("div",{children:[(0,E.jsx)("b",{children:"Total"}),(0,E.jsx)("b",{children:xe(lu(r.q)+i)})]})]}),(0,E.jsxs)("button",{className:"primary wide",disabled:t||!l,onClick:()=>e(r),children:[(0,E.jsx)(Go,{}),t?"Registrando\u2026":"Simular pedido"]}),a&&(0,E.jsx)("p",{className:"caption center",children:"Sem cobran\xE7a ou envio real."})]})]})}function b0(){let[e,t]=(0,ol.useState)(null),[a,r]=(0,ol.useState)(!1),[s,l]=(0,ol.useState)(""),[o,n]=(0,ol.useState)("");async function i(u){if(a)return;r(!0),l("");let d=o||$t();n(d);try{let f=await nu("/api/pedir",{...u,key:d,kind:"create"});t(f.id),n("")}catch(f){l(f.message)}finally{r(!1)}}return(0,E.jsxs)("div",{className:"shop",children:[(0,E.jsxs)("header",{children:[(0,E.jsx)("div",{className:"row",children:(0,E.jsx)("img",{className:"brandLogo",src:se.assets+"logo-hokage.webp",alt:"A\xE7a\xED da Hokage"})}),(0,E.jsx)(Uf,{})]}),(0,E.jsxs)("div",{className:"hero",children:[(0,E.jsxs)("div",{children:[(0,E.jsx)("span",{children:"SOMENTE DELIVERY"}),(0,E.jsx)("h1",{children:"A\xE7a\xED da Hokage"}),(0,E.jsx)("p",{children:"Card\xE1pio de teste. Use os perfis fict\xEDcios para simular uma entrega."})]}),(0,E.jsx)("img",{src:se.assets+"casa.svg",alt:"Tigela de a\xE7a\xED com banana, granola e morangos"})]}),s&&(0,E.jsx)("div",{role:"alert",className:"error",children:s}),e?(0,E.jsxs)("div",{className:"success sheet",children:[(0,E.jsx)(ba,{}),(0,E.jsxs)("h2",{children:["Pedido de teste #",e," registrado"]}),(0,E.jsx)("p",{children:"N\xE3o haver\xE1 entrega ou cobran\xE7a."}),(0,E.jsx)("button",{className:"primary",onClick:()=>t(null),children:"Nova simula\xE7\xE3o"})]}):(0,E.jsx)(Pf,{shop:!0,busy:a,submit:i})]})}var w=De(Ia(),1);function Lw(e){return Xt(e).slice(5).split("-").reverse().join("/")+" \xB7 "+Ca(e)}function x0({state:e,send:t,busy:a}){let r=Bf(e,2),s=Bf(e,3).sort((c,y)=>(c.trip??0)-(y.trip??0)||(c.position??0)-(y.position??0)),[l,o]=(0,He.useState)(1),[n,i]=(0,He.useState)(null),u=r.filter(c=>!n||n.includes(c.id)).slice(0,8),d=u.map(c=>c.id),f=(0,He.useMemo)(()=>y0(u),[d.join(",")]),h=s.some(c=>c.driver===l);return(0,w.jsxs)("div",{className:"cols",children:[(0,w.jsxs)("div",{className:"stack",children:[(0,w.jsxs)("section",{className:"sheet pad",children:[(0,w.jsxs)("h2",{className:"row",children:[(0,w.jsx)(Hr,{}),"Montar rota"]}),(0,w.jsx)("p",{children:"Selecione at\xE9 8 pedidos prontos com entrega pela loja. Entregas pelo iFood ficam em Pedidos."}),!r.length&&(0,w.jsx)("div",{className:"empty",children:"N\xE3o h\xE1 pedidos prontos."}),r.map(c=>{let y=le[c.person];return(0,w.jsxs)("label",{className:"checkline",children:[(0,w.jsx)("input",{type:"checkbox",checked:d.includes(c.id),disabled:u.length===8&&!d.includes(c.id),onChange:v=>i(v.target.checked?[...d,c.id]:d.filter(S=>S!==c.id))}),(0,w.jsxs)("div",{children:[(0,w.jsxs)("b",{children:["#",c.id," \xB7 ",y.name]}),(0,w.jsxs)("p",{children:[y.street," \xB7 ",y.district]})]})]},c.id)}),(0,w.jsx)(or,{label:"Entregador",list:it.map((c,y)=>c+(s.some(v=>v.driver===y)?" \xB7 em entrega":"")),value:l,set:o}),h&&(0,w.jsx)("p",{className:"caption",children:"Este entregador j\xE1 est\xE1 em outra rota."})]}),(0,w.jsxs)("section",{className:"sheet pad",children:[(0,w.jsxs)("h2",{className:"row",children:[(0,w.jsx)(Ft,{}),"Em entrega (",s.length,")"]}),!s.length&&(0,w.jsx)("p",{children:"Nenhum pedido a caminho."}),s.map(c=>(0,w.jsxs)("div",{className:"delivery",children:[(0,w.jsxs)("div",{className:"grow",children:[(0,w.jsxs)("b",{children:["#",c.id," \xB7 ",le[c.person].name]}),(0,w.jsxs)("p",{children:[le[c.person].street," \xB7 ",le[c.person].district]}),(0,w.jsxs)("p",{children:[it[c.driver]," ",c.trip&&"\xB7 Rota "+c.trip+" \xB7 Parada "+c.position," \xB7 ",Vt[c.method]," \xB7 ",xe(c.total)]})]}),(0,w.jsx)("button",{disabled:a,className:"soft",onClick:()=>t({kind:"advance",id:c.id,from:3},"Entrega conclu\xEDda e venda registrada"),children:"Concluir"})]},c.id))]})]}),(0,w.jsxs)("section",{className:"sheet pad",children:[(0,w.jsx)("h2",{children:"Sequ\xEAncia sugerida"}),(0,w.jsx)("p",{children:"Menor percurso em linha reta a partir da loja, sem retorno."}),(0,w.jsx)("div",{className:"map",children:(0,w.jsxs)("svg",{viewBox:"0 0 330 198",role:"img","aria-label":"Diagrama esquem\xE1tico de paradas",children:[f.stops.map((c,y)=>{let v=le[c.person],S=y?le[f.stops[y-1].person]:{x:0,y:0};return(0,w.jsx)("line",{x1:147+S.x*60,y1:99-S.y*46,x2:147+v.x*60,y2:99-v.y*46,stroke:"#813ad4",strokeWidth:"3",strokeDasharray:"6 3"},y)}),(0,w.jsx)("rect",{x:126,y:87,width:42,height:24,fill:"#301542",rx:7}),(0,w.jsx)("text",{x:147,y:104,children:"Loja"}),f.stops.map((c,y)=>{let v=le[c.person];return(0,w.jsxs)("g",{transform:"translate("+(147+v.x*60)+" "+(99-v.y*46)+")",children:[(0,w.jsx)("circle",{r:"12",fill:"#8036d3"}),(0,w.jsx)("text",{y:"5",children:y+1})]},y)})]})}),(0,w.jsxs)("h3",{children:[f.stops.length," ",f.stops.length===1?"parada":"paradas"," \xB7 ",f.km.toLocaleString("pt-BR",{maximumFractionDigits:1,minimumFractionDigits:1})," km"]}),f.stops.map((c,y)=>(0,w.jsxs)("div",{className:"stop",children:[(0,w.jsx)("span",{children:y+1}),(0,w.jsxs)("div",{children:[(0,w.jsx)("b",{children:le[c.person].street}),(0,w.jsxs)("p",{children:["#",c.id," \xB7 ",le[c.person].district," \xB7 ",le[c.person].name]})]})]},c.id)),(0,w.jsx)("p",{className:"note",children:"Trajeto ilustrativo com endere\xE7os fict\xEDcios. Sem mapa de ruas ou tr\xE2nsito."}),(0,w.jsxs)("button",{className:"primary wide",disabled:a||!u.length,onClick:async()=>{await t({kind:"dispatch",ids:f.stops.map(c=>c.id),driver:l},"Rota iniciada por "+it[l])&&i(null)},children:[(0,w.jsx)(Ft,{}),"Iniciar rota com ",it[l]]})]})]})}function C0({state:e,busy:t,send:a,now:r}){let s=Xt(r),[l,o]=(0,He.useState)(""),n=l||s,i=e.cash.filter(x=>Xt(x.time)===n),u=Kt(i.map(x=>Math.max(0,x.value))),d=Kt(i.map(x=>Math.max(0,-x.value))),[f,h]=(0,He.useState)(2),[c,y]=(0,He.useState)(2),[v,S]=(0,He.useState)(""),[m,p]=(0,He.useState)($t),g=e.closed.includes(n),L=n!==s,[_,A]=(0,He.useState)(!1);return(0,w.jsxs)(w.Fragment,{children:[(0,w.jsxs)("div",{className:"apart tools top",children:[(0,w.jsxs)("div",{className:"row",children:[(0,w.jsx)("h2",{children:"Movimento do dia"}),(0,w.jsx)("span",{className:"test",children:L?"Consulta":g?"Fechado":"Aberto"})]}),(0,w.jsx)("input",{type:"date","aria-label":"Data do caixa",max:s,value:n,onChange:x=>{o(x.target.value),A(!1)}})]}),(0,w.jsxs)("div",{className:"cols",children:[(0,w.jsxs)("section",{className:"sheet pad",children:[(0,w.jsx)("div",{className:"balances",children:["Entradas","Sa\xEDdas","Saldo do dia"].map((x,R)=>(0,w.jsxs)("div",{children:[x,(0,w.jsx)("b",{className:["green","red",""][R],children:xe([u,d,u-d][R])})]},x))}),(0,w.jsx)("div",{className:"summary",children:Vt.map((x,R)=>(0,w.jsxs)("div",{children:[x,(0,w.jsx)("b",{children:xe(Kt(i.filter(O=>O.method===R).map(O=>O.value)))})]},x))}),(0,w.jsx)("h2",{children:"Lan\xE7amentos"}),!i.length&&(0,w.jsx)("p",{children:"Sem lan\xE7amentos neste dia."}),i.map(x=>(0,w.jsxs)("div",{className:"ledger",children:[(0,w.jsxs)("div",{children:[(0,w.jsx)("b",{children:x.label}),(0,w.jsxs)("p",{children:[Ca(x.time)," \xB7 ",Vt[x.method]]})]}),(0,w.jsx)("strong",{className:x.value<0?"red":"green",children:xe(x.value)})]},x.key))]}),(0,w.jsxs)("section",{className:"sheet pad",children:[!g&&!L&&(0,w.jsxs)("form",{onSubmit:async x=>{x.preventDefault(),await a({kind:"cash",value:Math.round(Number(v.replace(",","."))*100),reason:f,method:c,key:m},"Lan\xE7amento salvo")&&(S(""),p($t()))},children:[(0,w.jsxs)("h2",{className:"row",children:[(0,w.jsx)(zr,{}),"Novo lan\xE7amento"]}),(0,w.jsx)(or,{label:"Categoria",list:Mf.map((x,R)=>(R<2?"Entrada \xB7 ":"Sa\xEDda \xB7 ")+x),value:f,set:h}),(0,w.jsx)(or,{label:"Meio",list:Vt,value:c,set:y}),(0,w.jsxs)("label",{children:["Valor (R$)",(0,w.jsx)("input",{required:!0,type:"number",inputMode:"decimal",min:"0.01",step:"0.01",max:"99999.99",placeholder:"0,00",value:v,onChange:x=>S(x.target.value)})]}),(0,w.jsxs)("button",{disabled:t,className:"primary wide",children:[(0,w.jsx)(xa,{}),"Registrar ",f<2?"entrada":"sa\xEDda"]})]}),(0,w.jsx)("p",{className:"note",children:L?"Consulta de dia anterior.":g?"Reabra o caixa para concluir entregas ou fazer lan\xE7amentos.":"As vendas s\xE3o registradas ao concluir a entrega. O saldo inclui o fundo de caixa e os lan\xE7amentos manuais."}),!L&&(_?(0,w.jsxs)(w.Fragment,{children:[(0,w.jsxs)("p",{children:["Confirmar ",g?"reabertura":"fechamento"," do caixa de hoje?"]}),(0,w.jsxs)("div",{className:"row gap",children:[(0,w.jsx)("button",{className:"primary",disabled:t,onClick:async()=>{await a({kind:g?"reopen":"close",date:n},g?"Caixa reaberto":"Caixa fechado")&&A(!1)},children:"Confirmar"}),(0,w.jsx)("button",{className:"soft",onClick:()=>A(!1),children:"Voltar"})]})]}):(0,w.jsx)("button",{className:"soft wide",onClick:()=>A(!0),children:g?"Reabrir caixa":"Fechar caixa"}))]})]})]})}function w0({state:e,busy:t,send:a}){let[r,s]=(0,He.useState)(0),[l,o]=(0,He.useState)(0),[n,i]=(0,He.useState)(""),[u,d]=(0,He.useState)($t),f=wa[r][1];return(0,w.jsxs)("div",{className:"cols",children:[(0,w.jsxs)("section",{className:"sheet pad",children:[(0,w.jsxs)("h2",{className:"row",children:[(0,w.jsx)(Nr,{}),"Ingredientes e embalagens"]}),(0,w.jsx)("p",{children:"A quantidade \xE9 descontada quando come\xE7a o preparo."}),wa.map(([h,c,y],v)=>(0,w.jsxs)("button",{className:"ledger ingredient","aria-pressed":r===v,onClick:()=>{s(v),i("")},children:[(0,w.jsxs)("div",{children:[(0,w.jsx)("b",{children:h}),(0,w.jsxs)("p",{children:["M\xEDnimo \xB7 ",y.toLocaleString("pt-BR")," ",c]})]}),(0,w.jsxs)("div",{children:[(0,w.jsxs)("b",{children:[e.stock[v].toLocaleString("pt-BR")," ",c]}),e.stock[v]<=y?(0,w.jsxs)("p",{className:"red row",children:[(0,w.jsx)(lr,{}),"Repor"]}):(0,w.jsx)("p",{className:"green",children:"Em dia"})]})]},v))]}),(0,w.jsxs)("div",{className:"stack",children:[(0,w.jsxs)("form",{className:"sheet pad",onSubmit:async h=>{h.preventDefault(),await a({kind:"stock",index:r,reason:l,value:Number(n),key:u},"Estoque atualizado")&&(i(""),d($t()))},children:[(0,w.jsx)("h2",{children:"Movimentar estoque"}),(0,w.jsx)(or,{label:"Item",value:r,list:wa.map(h=>h[0]),set:h=>{s(h),i("")}}),(0,w.jsx)(or,{label:"Motivo",list:Df,value:l,set:o}),(0,w.jsxs)("label",{children:["Quantidade (",f,")",(0,w.jsx)("input",{required:!0,type:"number",inputMode:"numeric",step:"1",min:"1",max:"999999",placeholder:"0",value:n,onChange:h=>i(h.target.value)})]}),(0,w.jsxs)("button",{className:"primary wide",disabled:t,children:[(0,w.jsx)(ba,{}),"Salvar movimento"]})]}),(0,w.jsxs)("section",{className:"sheet pad",children:[(0,w.jsx)("h2",{children:"\xDAltimos movimentos"}),e.moves.slice(0,8).map(h=>(0,w.jsxs)("details",{children:[(0,w.jsxs)("summary",{children:[h.label," \xB7 ",Lw(h.time)]}),h.delta.map((c,y)=>c!==0&&(0,w.jsxs)("p",{children:[wa[y][0]," \xB7 ",c>0?"+":"",c," ",wa[y][1]]},y))]},h.key))]})]})]})}var b=De(Ia(),1),I0=["Pedidos","Entregas","Caixa","Estoque"],bw=[Po,Ft,zr,Nr],xw=["Iniciar preparo","Marcar pronto","Despachar","Concluir entrega"];function A0(e){return e.delivery==="ifood"&&e.status===2?"Simular coleta":e.delivery==="ifood"&&e.status===3?"Simular entrega":xw[e.status]}var Cw=[qo,Uo,Fo,Ft];function Nf({channel:e}){let t=[qr,Ko,Bo][e];return(0,b.jsxs)("span",{className:"source src"+e,children:[(0,b.jsx)(t,{}),$o[e]]})}function qf({title:e,close:t,children:a}){let r=(0,oe.useRef)(null);return(0,oe.useEffect)(()=>{let s=r.current;return s.showModal(),()=>s.close()},[]),(0,b.jsx)("dialog",{ref:r,"aria-label":e,onCancel:s=>{s.preventDefault(),t()},onClick:s=>{s.target===r.current&&t()},children:(0,b.jsxs)("div",{className:"inside",children:[(0,b.jsxs)("div",{className:"apart",children:[(0,b.jsx)("h2",{children:e}),(0,b.jsx)("button",{className:"icon","aria-label":"Fechar",onClick:t,children:(0,b.jsx)(sl,{})})]}),a]})})}function _0(e){return e.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase()}function ww({o:e,view:t,next:a,busy:r}){let s=le[e.person];return(0,b.jsxs)("article",{className:"ticket",children:[(0,b.jsxs)("button",{className:"summaryButton",onClick:t,"aria-label":"Ver pedido "+e.id,children:[(0,b.jsxs)("div",{className:"apart",children:[(0,b.jsxs)("b",{className:"num",children:["#",e.id]}),(0,b.jsx)(Nf,{channel:e.channel})]}),(0,b.jsx)("h3",{children:s.name}),(0,b.jsxs)("div",{className:"where",children:[(0,b.jsx)(jo,{}),s.district]}),(0,b.jsx)("div",{className:"lines",children:e.q.map((l,o)=>l>0&&(0,b.jsxs)("div",{children:[(0,b.jsxs)("b",{children:[l,"\xD7"]})," ",Gt[o].name," ",(0,b.jsx)("small",{children:Gt[o].size})]},o))}),(0,b.jsxs)("div",{className:"apart foot",children:[(0,b.jsxs)("span",{className:"row",children:[(0,b.jsx)(al,{}),Ca(e.created)]}),(0,b.jsx)("strong",{children:xe(e.total)})]}),(e.channel===1||e.status===3)&&(0,b.jsxs)("div",{className:"where carrier",children:[(0,b.jsx)(Ft,{})," ",e.delivery==="ifood"?"Entrega pelo iFood":e.status===3?it[e.driver]:"Entrega pela loja"]})]}),(0,b.jsx)("button",{className:"move",disabled:r,onClick:a,children:A0(e)})]})}function Iw({state:e,open:t,send:a,busy:r}){let[s,l]=(0,oe.useState)(""),[o,n]=(0,oe.useState)(-1),[i,u]=(0,oe.useState)(!1),d=e.orders.filter(S=>(o<0||S.channel===o)&&_0("#"+S.id+" "+le[S.person].name+" "+le[S.person].district).includes(_0(s.trim()))),f=d.filter(S=>S.status<4),h=d.filter(S=>S.status>=4).sort((S,m)=>m.changed-S.changed),c=Xt(Date.now()),y=e.orders.filter(S=>S.status===4&&Xt(S.changed)===c),v=[{label:"Pedidos hoje",value:e.orders.filter(S=>Xt(S.created)===c).length,icon:jr},{label:"Em andamento",value:e.orders.filter(S=>S.status<4).length,icon:al},{label:"Entregues hoje",value:y.length,icon:rr},{label:"Vendas hoje",value:xe(Kt(y.map(S=>S.total))),icon:Xo}];return(0,b.jsxs)(b.Fragment,{children:[(0,b.jsx)("section",{className:"stats sheet",children:v.map(({label:S,value:m,icon:p},g)=>(0,b.jsxs)("div",{className:"metric metric"+g,children:[(0,b.jsx)("span",{children:(0,b.jsx)(p,{})}),(0,b.jsxs)("div",{children:[S,(0,b.jsx)("strong",{children:m})]})]},S))}),(0,b.jsxs)("div",{className:"tools apart",children:[(0,b.jsxs)("div",{className:"switch",children:[(0,b.jsxs)("button",{"aria-pressed":!i,onClick:()=>u(!1),children:[(0,b.jsx)(Ho,{}),"Quadro"]}),(0,b.jsxs)("button",{"aria-pressed":i,onClick:()=>u(!0),children:[(0,b.jsx)(sr,{}),"Hist\xF3rico"]})]}),(0,b.jsxs)("div",{className:"filters row",children:[(0,b.jsxs)("div",{className:"search",children:[(0,b.jsx)(Vo,{}),(0,b.jsx)("input",{type:"search","aria-label":"Buscar pedido",placeholder:"Nome ou n\xFAmero",value:s,onChange:S=>l(S.target.value)})]}),(0,b.jsxs)("select",{"aria-label":"Canal",value:o,onChange:S=>n(Number(S.target.value)),children:[(0,b.jsx)("option",{value:"-1",children:"Todos os canais"}),$o.map((S,m)=>(0,b.jsx)("option",{value:m,children:S},m))]})]})]}),i?(0,b.jsxs)("section",{className:"sheet list",children:[h.length===0&&(0,b.jsx)("p",{children:"Nenhum pedido encontrado."}),h.map(S=>(0,b.jsxs)("button",{className:"listRow",onClick:()=>t(S),children:[(0,b.jsxs)("b",{children:["#",S.id," \xB7 ",le[S.person].name]}),(0,b.jsx)(Nf,{channel:S.channel}),(0,b.jsxs)("span",{children:[Xt(S.changed).split("-").reverse().join("/")," \xB7 ",Ca(S.changed)]}),(0,b.jsx)("span",{className:S.status===4?"green":"red",children:ll[S.status].slice(0,-1)}),(0,b.jsx)("b",{children:xe(S.total)})]},S.id))]}):(0,b.jsx)("section",{className:"board",children:ll.slice(0,4).map((S,m)=>{let p=f.filter(L=>L.status===m),g=Cw[m];return(0,b.jsxs)("div",{className:"column col"+m,children:[(0,b.jsxs)("div",{className:"colTitle",children:[(0,b.jsx)(g,{}),S,(0,b.jsx)("span",{children:p.length})]}),p.map(L=>(0,b.jsx)(ww,{o:L,view:()=>t(L),busy:r,next:()=>m>1?t(L):a({kind:"advance",id:L.id,from:m},m?"Pedido pronto":"Preparo iniciado")},L.id)),!p.length&&(0,b.jsx)("div",{className:"empty",children:"Sem pedidos"})]},S)})})]})}function _w({o:e,state:t,send:a,busy:r,close:s,go:l}){let[o,n]=(0,oe.useState)(!1),[i,u]=(0,oe.useState)(0),d=le[e.person],f=e.delivery==="ifood",h=f&&e.status>=2,c=t.cash?.filter(S=>S.key==="order"+e.id).length,y=t.moves?.filter(S=>S.key==="start"+e.id).length,v=t.orders.filter(S=>S.key===e.key).length;return(0,b.jsxs)(qf,{close:s,title:"Pedido #"+e.id,children:[(0,b.jsxs)("div",{className:"apart gap",children:[(0,b.jsx)(Nf,{channel:e.channel}),(0,b.jsxs)("span",{children:[Ca(e.created)," \xB7 ",ll[e.status]]})]}),(0,b.jsxs)("div",{className:"note",children:[(0,b.jsx)("b",{children:d.name}),(0,b.jsxs)("p",{children:[d.street," \xB7 ",d.district]}),e.channel===1&&(0,b.jsx)("p",{children:f?"Entrega pelo iFood \xB7 Fora das rotas da loja":"Entrega pela loja"}),e.driver!==void 0&&(0,b.jsxs)("p",{children:["Entregador \xB7 ",it[e.driver]]})]}),(0,b.jsxs)("div",{className:"summary",children:[e.q.map((S,m)=>S>0&&(0,b.jsxs)("div",{children:[(0,b.jsxs)("span",{children:[S,"\xD7 ",Gt[m].name," \xB7 ",Gt[m].size]}),(0,b.jsx)("span",{children:xe(Gt[m].price*S)})]},m)),(0,b.jsxs)("div",{children:["Entrega",(0,b.jsx)("span",{children:xe(d.fee)})]}),(0,b.jsxs)("div",{children:[(0,b.jsxs)("b",{children:["Total \xB7 ",Vt[e.method]]}),(0,b.jsx)("b",{children:xe(e.total)})]})]}),e.status===2&&f&&!o&&(0,b.jsx)("p",{className:"note",children:"Aguardando a coleta pelo iFood. Simule o aviso de retirada para acompanhar a entrega no painel."}),e.status===2&&!f&&!o&&(0,b.jsxs)(b.Fragment,{children:[(0,b.jsxs)("label",{children:["Entregador",(0,b.jsx)("select",{value:i,onChange:S=>u(+S.target.value),children:it.map((S,m)=>(0,b.jsx)("option",{value:m,children:S},m))})]}),(0,b.jsxs)("button",{className:"link wide",onClick:l,children:[(0,b.jsx)(Hr,{}),"Montar rota com outros pedidos"]})]}),e.status===3&&!o&&(0,b.jsx)("p",{className:"note",children:"Ao concluir, o total ser\xE1 lan\xE7ado no caixa de teste."}),e.status<4&&(o?(0,b.jsxs)(b.Fragment,{children:[(0,b.jsxs)("p",{className:"note",children:["Cancelar este pedido? ",e.status!==0&&"Os ingredientes usados no preparo continuar\xE3o baixados."]}),(0,b.jsx)("button",{className:"danger wide",disabled:r,onClick:()=>a({kind:"cancel",id:e.id,from:e.status},"Pedido cancelado"),children:"Confirmar cancelamento"}),(0,b.jsx)("button",{className:"link wide",onClick:()=>n(!1),children:"Voltar"})]}):(0,b.jsxs)(b.Fragment,{children:[(0,b.jsx)("button",{className:"primary wide",disabled:r,onClick:()=>a(h?{kind:"ifoodUpdate",id:e.id,from:e.status}:{kind:"advance",id:e.id,from:e.status,driver:i},e.status===3?"Entrega conclu\xEDda e venda registrada":"Pedido atualizado"),children:A0(e)}),(0,b.jsx)("button",{className:"link red wide",disabled:r,onClick:()=>n(!0),children:"Cancelar pedido"})]})),e.channel===1&&e.eventId&&!o&&(0,b.jsxs)("section",{className:"event",children:[(0,b.jsxs)("div",{className:"apart",children:[(0,b.jsx)("b",{children:"Evento de teste do iFood"}),(0,b.jsxs)("small",{children:["#",e.id]})]}),t.cash&&(0,b.jsxs)("p",{children:[v," pedido \xB7 ",y," ",y===1?"baixa":"baixas"," \xB7 ",c," ",c===1?"venda":"vendas"]}),(0,b.jsxs)("button",{className:"soft wide",disabled:r,onClick:()=>a(g0(e),"Evento recebido"),children:[(0,b.jsx)(rl,{}),"Reenviar evento do iFood"]})]})]})}function Aw({close:e,busy:t,send:a}){let[r,s]=(0,oe.useState)(1),[l,o]=(0,oe.useState)("ifood"),[n,i]=(0,oe.useState)($t);return(0,b.jsxs)(qf,{close:e,title:"Simular pedido",children:[(0,b.jsx)("div",{className:"switch gap",children:$o.map((u,d)=>(0,b.jsx)("button",{"aria-pressed":d===r,onClick:()=>{s(d),i($t())},children:u},d))}),r===0?(0,b.jsxs)(b.Fragment,{children:[(0,b.jsx)("p",{className:"note",children:"Abra o card\xE1pio separado e use um perfil de teste. O pedido aparecer\xE1 no quadro."}),(0,b.jsx)("a",{className:"primary wide",href:se.menu,target:"_blank",rel:"noopener",children:"Abrir card\xE1pio"})]}):(0,b.jsxs)(b.Fragment,{children:[(0,b.jsx)("p",{className:"note",children:r===1?"Exemplo de recebimento do iFood. A integra\xE7\xE3o oficial est\xE1 pendente.":"Teste manual do canal do agente de IA. Nenhuma conversa ou mensagem \xE9 enviada."}),r===1&&(0,b.jsxs)("label",{children:["Quem faz a entrega?",(0,b.jsxs)("select",{value:l,onChange:u=>o(u.target.value),children:[(0,b.jsx)("option",{value:"ifood",children:"Entrega pelo iFood"}),(0,b.jsx)("option",{value:"store",children:"Entrega pela loja"})]})]}),(0,b.jsx)(Pf,{busy:t,submit:u=>a({...u,kind:"create",key:n,channel:r,...r===1?{delivery:l,eventId:"placed-"+n}:{}},"Pedido registrado")})]})]})}function Hf(){let[e,t]=(0,oe.useState)(se.tabs[0]),[a,r]=(0,oe.useState)(null),[s,l]=(0,oe.useState)(!1),[o,n]=(0,oe.useState)(!0),[i,u]=(0,oe.useState)(""),[d,f]=(0,oe.useState)(""),[h,c]=(0,oe.useState)(null),y=(0,oe.useRef)(0),v=(0,oe.useRef)(!1),[S,m]=(0,oe.useState)(0),p=()=>{v.current||(c(null),u(""))};function g(F){F.revision>=y.current&&(y.current=F.revision,r(F.state)),m(Date.now())}async function L(F=!1){F||(n(!0),u(""));try{g(await nu("/api/painel")),F||u("")}catch(_e){(!F||!y.current)&&u(_e.message)}finally{n(!1)}}(0,oe.useEffect)(()=>{L();let F=setInterval(()=>{!document.hidden&&!v.current&&L(!0)},14e3),_e=()=>{v.current||L(!0)};return window.addEventListener("focus",_e),()=>{clearInterval(F),window.removeEventListener("focus",_e)}},[]),(0,oe.useEffect)(()=>{if(d){let F=setTimeout(()=>f(""),3500);return()=>clearTimeout(F)}},[d]);let _=async(F,_e)=>{if(v.current)return!1;v.current=!0,l(!0),u(""),f("");try{let _t=await nu("/api/painel",{key:$t(),...F});return g(_t),c(null),f(_t.dup?_t.id?"Evento repetido \xB7 Pedido #"+_t.id+" sem altera\xE7\xE3o":"Movimento j\xE1 registrado":_e+(_t.id?" \xB7 #"+_t.id:"")),!0}catch(_t){return u(_t.message),L(!0),!1}finally{v.current=!1,l(!1)}},A=a?.orders.find(F=>F.id===h);function x(F){p(),t(F)}let R=a?.stock?.filter((F,_e)=>F<=wa[_e][2]).length,O=a?{state:a,send:_,busy:s,now:S}:null,j=i?(0,b.jsxs)("div",{className:"error",role:"alert",children:[i,(0,b.jsx)("button",{"aria-label":"Dispensar aviso",onClick:()=>u(""),children:(0,b.jsx)(sl,{})})]}):null;return(0,b.jsxs)("div",{className:"app",children:[(0,b.jsxs)("aside",{children:[(0,b.jsx)("div",{className:"brand",children:(0,b.jsx)("img",{className:"brandLogo",src:se.assets+"logo-hokage.webp",alt:"A\xE7a\xED da Hokage"})}),(0,b.jsx)("div",{className:"navtitle",children:"GEST\xC3O"}),(0,b.jsx)("nav",{children:I0.map((F,_e)=>{if(!se.tabs.includes(_e))return null;let _t=bw[_e];return(0,b.jsxs)("button",{"aria-current":e===_e?"page":void 0,onClick:()=>x(_e),children:[(0,b.jsx)(_t,{}),F,_e===3&&!!R&&(0,b.jsx)("em",{children:R})]},_e)})}),(0,b.jsxs)("a",{className:"storeLink",target:"_blank",rel:"noopener",href:se.menu,children:[(0,b.jsx)("img",{src:se.assets+"casa.svg",alt:""}),(0,b.jsx)("b",{children:"Card\xE1pio de teste"}),(0,b.jsxs)("span",{children:[(0,b.jsx)(qr,{})," Abrir card\xE1pio"]})]}),(0,b.jsxs)("div",{className:"account",children:[(0,b.jsx)("span",{children:se.call?se.name.slice(0,2).toUpperCase():"JM"}),(0,b.jsxs)("div",{children:[se.name,(0,b.jsx)("small",{children:se.role})]})]})]}),(0,b.jsxs)("main",{children:[(0,b.jsxs)("header",{className:"apart",children:[(0,b.jsxs)("div",{children:[(0,b.jsxs)("div",{className:"row",children:[(0,b.jsx)("h1",{children:I0[e]}),(0,b.jsx)(Uf,{})]}),(0,b.jsx)("p",{className:"date",children:S?new Date(S).toLocaleDateString("pt-BR",{weekday:"long",day:"numeric",month:"long",timeZone:"America/Sao_Paulo"}):""})]}),(0,b.jsxs)("div",{className:"row actions",children:[(0,b.jsx)("button",{className:"icon","aria-label":"Atualizar painel",disabled:o||s,onClick:()=>L(),children:(0,b.jsx)(rl,{className:o?"spin":""})}),e===0&&(0,b.jsxs)("button",{className:"primary",onClick:()=>c("add"),disabled:!a,children:[(0,b.jsx)(xa,{}),"Simular pedido"]}),(0,b.jsx)("a",{className:"mobileLink icon",href:se.menu,target:"_blank",rel:"noopener","aria-label":"Abrir card\xE1pio",children:(0,b.jsx)(qr,{})})]})]}),h===null&&j,O?e===0?(0,b.jsx)(Iw,{...O,open:F=>c(F.id)}):e===1?(0,b.jsx)(x0,{...O}):e===2?(0,b.jsx)(C0,{...O}):(0,b.jsx)(w0,{...O}):(0,b.jsx)("section",{className:"sheet center fallback",children:o?"Abrindo painel\u2026":(0,b.jsx)("button",{onClick:()=>L(),className:"primary",children:"Tentar novamente"})}),(0,b.jsx)("footer",{children:"Dados fict\xEDcios \xB7 Nenhum pedido real \xB7 Hor\xE1rio de Bras\xEDlia"})]}),h==="add"?(0,b.jsx)(Aw,{close:p,busy:s,send:_}):A?(0,b.jsx)(_w,{o:A,state:a,close:p,go:()=>x(1),busy:s,send:_}):null,h!==null&&i&&(0,b.jsx)(qf,{title:"Confira os dados",close:()=>u(""),children:j}),d&&(0,b.jsxs)("div",{className:"toast",role:"status",children:[(0,b.jsx)(ba,{}),d]})]})}
+var T=De(Ia(),1);
+((createRoot,createClient,Home,Shop,platform,places,stages,money,drivers,time,SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY)=>{
+const {useEffect,useState,useRef}=je;
+const {jsx:_jsx, Fragment:_Fragment, jsxs:_jsxs}=T;
+// Capture the redirect intent before Supabase consumes the URL. Keep no credentials.
+function readLanding() {
+  const query = new URLSearchParams(location.search);
+  const hash = new URLSearchParams(location.hash.slice(1));
+  const param = name => hash.get(name) || query.get(name);
+  return {
+    recovery: param("type") === "recovery",
+    failed: Boolean(param("error") || param("error_code")),
+    recoverPage: query.has("recuperar"),
+    catalog: query.has("cardapio")
+  };
+}
+function icon(name) {
+  const shapes = {
+    mail: _jsxs(_Fragment, {
+      children: [_jsx("rect", {
+        x: "2",
+        y: "4",
+        width: "20",
+        height: "16",
+        rx: "3"
+      }), _jsx("path", {
+        d: "m3 6 9 7 9-7"
+      })]
+    }),
+    lock: _jsxs(_Fragment, {
+      children: [_jsx("rect", {
+        x: "4",
+        y: "10",
+        width: "16",
+        height: "12",
+        rx: "3"
+      }), _jsx("path", {
+        d: "M7 10V7a5 5 0 0 1 10 0v3M12 15v2"
+      })]
+    }),
+    show: _jsxs(_Fragment, {
+      children: [_jsx("path", {
+        d: "M2 12s3-7 10-7 10 7 10 7-3 7-10 7S2 12 2 12Z"
+      }), _jsx("circle", {
+        cx: "12",
+        cy: "12",
+        r: "3"
+      })]
+    }),
+    hide: _jsx("path", {
+      d: "m3 3 18 18M9 5.5a10 10 0 0 1 3-.5c7 0 10 7 10 7a17 17 0 0 1-3 4M6 7a20 20 0 0 0-4 5s3 7 10 7c1.7 0 3-.4 4.3-1M10 10a3 3 0 0 0 4 4"
+    }),
+    arrow: _jsx("path", {
+      d: "M4 12h16m-6-6 6 6-6 6"
+    }),
+    back: _jsx("path", {
+      d: "M20 12H4m6-6-6 6 6 6"
+    }),
+    test: _jsx("path", {
+      d: "M8 3h8m-6 0v7l-6 9q-1 2 2 2h12q3 0 2-2l-6-9V3M8 14h8"
+    }),
+    check: _jsx("path", {
+      d: "m4 12 5 5L20 6"
+    })
+  };
+  return _jsx("svg", {
+    "aria-hidden": "true",
+    width: "20",
+    height: "20",
+    viewBox: "0 0 24 24",
+    fill: "none",
+    stroke: "currentColor",
+    strokeWidth: "1.8",
+    strokeLinecap: "round",
+    strokeLinejoin: "round",
+    children: shapes[name]
+  });
+}
+function Frame({
+  children
+}) {
+  return _jsxs("div", {
+    className: "access",
+    children: [_jsxs("div", {
+      className: "accessCard",
+      children: [_jsx("div", {
+        className: "accessArt",
+        children: _jsx("img", {
+          src: "./public/logo-hokage.webp",
+          width: "800",
+          height: "663",
+          alt: "A\xE7a\xED da Hokage"
+        })
+      }), _jsx("div", {
+        className: "accessContent",
+        role: "main",
+        children: children
+      })]
+    }), _jsxs("p", {
+      className: "accessTest",
+      children: [icon("test"), " Ambiente de teste \xB7 Pedidos simulados"]
+    })]
+  });
+}
+function Password({
+  name = "password",
+  label,
+  current = false,
+  disabled
+}) {
+  const [show, toggle] = useState(false);
+  return _jsxs("div", {
+    className: "accessField",
+    children: [_jsx("label", {
+      htmlFor: name,
+      children: label
+    }), _jsxs("div", {
+      className: "accessInput",
+      children: [icon("lock"), _jsx("input", {
+        id: name,
+        name: name,
+        type: show ? "text" : "password",
+        required: true,
+        disabled: disabled,
+        placeholder: current ? "Digite sua senha" : name === "repeat" ? "Repita a senha" : "No mínimo 8 caracteres",
+        autoComplete: current ? "current-password" : "new-password",
+        minLength: current ? undefined : 8
+      }), _jsx("button", {
+        type: "button",
+        disabled: disabled,
+        onClick: () => toggle(!show),
+        "aria-label": (show ? "Ocultar " : "Mostrar ") + label.toLowerCase(),
+        children: icon(show ? "hide" : "show")
+      })]
+    })]
+  });
+}
+const screens = {
+  login: ["Entrar na loja", "Acesse sua conta com e-mail e senha.", "Entrar", "Entrando…"],
+  register: ["Criar conta", "Use um e-mail que você consiga acessar.", "Criar conta", "Criando…"],
+  recover: ["Recuperar senha", "Informe seu e-mail para receber o link de recuperação.", "Enviar link de recuperação", "Enviando…"],
+  sent: ["Confira seu e-mail", "", "Reenviar link", "Enviando…"],
+  confirm: ["Confirme seu e-mail", "", "Reenviar confirmação", "Enviando…"],
+  reset: ["Criar nova senha", "Escolha uma senha diferente da anterior.", "Salvar e entrar", "Salvando…"]
+};
+function messageFor(error) {
+  const messages = {
+    invalid_credentials: "E-mail ou senha incorretos. Confira os dados ou toque em “Esqueci minha senha”.",
+    same_password: "Essa é a sua senha atual. Escolha outra senha.",
+    weak_password: "Escolha uma senha mais forte, com pelo menos 8 caracteres, letras e números.",
+    email_address_invalid: "Confira se o e-mail está escrito corretamente.",
+    email_address_not_authorized: "O envio para esse endereço ainda não está habilitado. Fale com a loja.",
+    over_email_send_rate_limit: "O limite de e-mails foi atingido. Aguarde antes de pedir outro link.",
+    signup_disabled: "O cadastro está indisponível no momento.",
+    reauthentication_needed: "Para sua segurança, entre novamente ou solicite um novo link de recuperação."
+  };
+  if (messages[error?.code]) return messages[error.code];
+  if (error?.status === 429) return "Muitas tentativas. Aguarde um pouco e tente novamente.";
+  if (!error?.status || error.status >= 500) return "Não foi possível conectar à loja. Tente novamente em instantes.";
+  return "Não foi possível concluir. Confira os dados e tente novamente.";
+}
+const expired = "Este link expirou ou já foi usado. Peça um novo link para trocar sua senha.";
+const redirect = location.origin + location.pathname;
+function AccessForm({
+  auth,
+  initial,
+  notice = "",
+  user,
+  finish,
+  cancel
+}) {
+  const [mode, setMode] = useState(initial);
+  const [email, setEmail] = useState("");
+  const [error, setError] = useState(notice);
+  const [busy, setBusy] = useState(false);
+  const [wait, setWait] = useState(0);
+  const [repeated, setRepeated] = useState(false);
+  async function leaveReset(stale) {
+    setBusy(true);
+    try {
+      await cancel(stale);
+    } catch {
+      setError("Não foi possível sair. Verifique sua conexão e tente de novo.");
+    } finally {
+      setBusy(false);
+    }
   }
-  async function submit(event){
-    event.preventDefault()
-    if(busy)return
-    const address=email.trim().toLowerCase()
-    if(/@gmaill\.com$/i.test(address)){notify("Confira o endereço: Gmail termina em @gmail.com.");return}
-    setBusy(true);notify("")
-    try{
-      if(mode==="recover"||mode==="resend"){
-        const result=mode==="recover"
-          ? await Yo.auth.resetPasswordForEmail(address,{redirectTo:authRedirect})
-          : await Yo.auth.resend({type:"signup",email:address,options:{emailRedirectTo:authRedirect}})
-        if(result.error)notify(authError(result.error))
-        else notify(mode==="recover"?"Se a conta existir, enviaremos um link para redefinir a senha. Confira a caixa de entrada e o spam.":"Se o cadastro estiver pendente, enviaremos a confirmação. Se já estiver confirmado, entre ou recupere sua senha.")
-        return
+  const title = useRef(null);
+  const first = useRef(true);
+  const sending = useRef(false);
+  const login = mode === "login",
+    reset = mode === "reset",
+    signup = mode === "register";
+  const confirmation = mode === "confirm",
+    awaiting = confirmation || mode === "sent";
+  const [heading, intro, action, pending] = screens[mode];
+  useEffect(() => {
+    if (first.current) first.current = false;else title.current?.focus();
+  }, [mode]);
+  useEffect(() => {
+    if (!wait) return;
+    const timer = setTimeout(() => setWait(n => n - 1), 1000);
+    return () => clearTimeout(timer);
+  }, [wait]);
+  function go(next, text = "") {
+    setError(text);
+    setMode(next);
+    setRepeated(false);
+    const url = new URL(location.href);
+    if (next === "recover" || next === "sent") url.searchParams.set("recuperar", "");else url.searchParams.delete("recuperar");
+    history.replaceState(null, "", url.pathname + url.search);
+  }
+  async function submit(event) {
+    event.preventDefault();
+    if (sending.current || awaiting && wait) return;
+    const form = new FormData(event.currentTarget);
+    const address = (form.get("email") ?? email).trim().toLowerCase();
+    const password = form.get("password");
+    if (!reset && /@gmaill\.com$/i.test(address)) {
+      setError("Confira o endereço. O Gmail termina em @gmail.com, com um L.");
+      return;
+    }
+    if ((reset || signup) && password !== form.get("repeat")) {
+      setError("As senhas não coincidem. Digite a mesma senha nos dois campos.");
+      return;
+    }
+    sending.current = true;
+    setBusy(true);
+    setError("");
+    setEmail(address);
+    try {
+      if (reset) {
+        const {
+          data,
+          error
+        } = await auth.updateUser({
+          password
+        });
+        if (error) throw error;
+        finish(data.user);
+        return;
       }
-      const form=new FormData(event.currentTarget)
-      const credentials={email:address,password:form.get("password")}
-      const result=mode==="register"
-        ? await Yo.auth.signUp({...credentials,options:{emailRedirectTo:authRedirect}})
-        : await Yo.auth.signInWithPassword(credentials)
-      if(result.error)notify(authError(result.error))
-      else if(mode==="register"&&!result.data.session){
-        setMode("login")
-        notify("Se o cadastro for novo, confira a confirmação no e-mail. Se já tiver conta, entre ou recupere sua senha.")
+      if (login) {
+        const {
+          error
+        } = await auth.signInWithPassword({
+          email: address,
+          password
+        });
+        if (error) throw error;
+        return;
       }
-    }catch{notify("Não foi possível conectar. Tente novamente.")}
-    finally{setBusy(false)}
+      const options = {
+        emailRedirectTo: redirect
+      };
+      if (signup) {
+        const {
+          data,
+          error
+        } = await auth.signUp({
+          email: address,
+          password,
+          options
+        });
+        if (error) throw error;
+        if (data.session) return;
+        if (data.user?.identities?.length === 0) {
+          go("login", "Se você já tem conta, entre com sua senha ou toque em “Esqueci minha senha”.");
+          return;
+        }
+        go("confirm");
+      } else {
+        const {
+          error
+        } = confirmation ? await auth.resend({
+          type: "signup",
+          email: address,
+          options
+        }) : await auth.resetPasswordForEmail(address, {
+          redirectTo: redirect
+        });
+        if (error) throw error;
+        if (!awaiting) go("sent");else setRepeated(true);
+      }
+      setWait(60);
+    } catch (reason) {
+      if (reason.code === "email_not_confirmed") {
+        setWait(0);
+        go("confirm");
+      } else if (reason.code === "user_already_exists" || reason.code === "email_exists") go("login", "Se você já tem uma conta, entre ou recupere sua senha.");else if (reset && (reason.status === 401 || ["session_not_found", "session_expired", "otp_expired"].includes(reason.code))) await leaveReset(true);else setError(messageFor(reason));
+    } finally {
+      sending.current = false;
+      setBusy(false);
+    }
   }
-  const emailOnly=mode==="recover"||mode==="resend"
-return hokageAuthElement("section",{className:"loginBox sheet"},
-hokageAuthElement("img",{className:"brandLogo",src:"./public/logo-hokage.webp",alt:""}),
-hokageAuthElement("h1",{className:"brandTitle"},"Açaí da Hokage"),
-hokageAuthElement("p",{},mode==="recover"?"Recuperar senha":mode==="resend"?"Reenviar confirmação":mode==="register"?"Criar conta":"Loja de teste · Pedidos simulados"),
-hokageAuthElement("form",{onSubmit:submit},
-hokageAuthElement("label",{},"E-mail",hokageAuthElement("input",{name:"email",type:"email",value:email,onChange:e=>setEmail(e.target.value),autoComplete:"email",required:true})),
-!emailOnly&&hokageAuthElement("label",{},"Senha",hokageAuthElement("input",{name:"password",type:"password",autoComplete:mode==="register"?"new-password":"current-password",minLength:mode==="register"?8:undefined,required:true})),
-message&&hokageAuthElement("p",{role:"status"},message),
-hokageAuthElement("button",{className:"primary",disabled:busy},busy?"Aguarde…":mode==="recover"?"Enviar link de recuperação":mode==="resend"?"Reenviar confirmação":mode==="register"?"Criar conta":"Entrar")),
-hokageAuthElement("div",{className:"authLinks"},mode==="login"?hokageAuthElement(T.Fragment,{},hokageAuthElement("button",{className:"link",disabled:busy,onClick:()=>changeMode("register")},"Criar conta"),hokageAuthElement("button",{className:"link",disabled:busy,onClick:()=>changeMode("recover")},"Esqueci minha senha"),hokageAuthElement("button",{className:"link",disabled:busy,onClick:()=>changeMode("resend")},"Reenviar confirmação")):hokageAuthElement("button",{className:"link",disabled:busy,onClick:()=>changeMode("login")},"Voltar para entrar")))}
-function ResetPassword({done}){
-  const [busy,setBusy]=je.useState(false)
-  const [message,notify]=je.useState("")
-  async function submit(event){
-    event.preventDefault()
-    const form=new FormData(event.currentTarget)
-    const password=form.get("password")
-    if(password!==form.get("repeat")){notify("As senhas não coincidem.");return}
-    setBusy(true);notify("")
-    try{
-      const result=await Yo.auth.updateUser({password})
-      if(result.error){notify("Não foi possível alterar a senha. Solicite um novo link se ele tiver expirado.");return}
-      await Yo.auth.signOut({scope:"local"})
-      done()
-    }catch{notify("Não foi possível conectar. Tente novamente.")}
-    finally{setBusy(false)}
+  const link = (text, next) => _jsx("button", {
+    type: "button",
+    className: "accessLink",
+    disabled: busy,
+    onClick: () => go(next),
+    children: text
+  });
+  return _jsxs(Frame, {
+    children: [_jsx("h1", {
+      tabIndex: "-1",
+      ref: title,
+      children: heading
+    }), intro && _jsx("p", {
+      className: "accessIntro",
+      children: intro
+    }), reset && _jsx("p", {
+      className: "accessAddress",
+      children: user.email
+    }), awaiting && _jsxs("div", {
+      className: "accessMail",
+      role: "status",
+      children: [_jsx("p", {
+        children: confirmation ? "Abra a mensagem de confirmação enviada para" : "Se houver uma conta, o link para criar uma nova senha será enviado para"
+      }), _jsx("p", {
+        className: "accessAddress",
+        children: email
+      }), _jsx("p", {
+        children: "Abra o link mais recente. Confira tamb\xE9m o spam."
+      }), repeated && _jsx("p", {
+        className: "accessAgain",
+        children: "Novo envio solicitado."
+      })]
+    }), _jsxs("form", {
+      onSubmit: submit,
+      "aria-busy": busy,
+      onChange: () => {
+        if (error) setError("");
+      },
+      children: [!reset && !awaiting && _jsxs("div", {
+        className: "accessField",
+        children: [_jsx("label", {
+          htmlFor: "email",
+          children: "E-mail"
+        }), _jsxs("div", {
+          className: "accessInput",
+          children: [icon("mail"), _jsx("input", {
+            id: "email",
+            name: "email",
+            placeholder: "seu@email.com",
+            type: "email",
+            autoCapitalize: "none",
+            autoComplete: "username",
+            spellCheck: false,
+            required: true,
+            disabled: busy,
+            value: email,
+            onChange: e => setEmail(e.target.value)
+          })]
+        })]
+      }), reset && _jsx("input", {
+        type: "hidden",
+        name: "username",
+        value: user.email,
+        autoComplete: "username"
+      }), (login || signup || reset) && _jsx(Password, {
+        label: reset ? "Nova senha" : "Senha",
+        current: login,
+        disabled: busy
+      }), (signup || reset) && _jsx(Password, {
+        name: "repeat",
+        label: "Confirmar senha",
+        disabled: busy
+      }), login && _jsx("div", {
+        className: "accessForgot",
+        children: link("Esqueci minha senha", "recover")
+      }), error && _jsx("p", {
+        className: "accessError",
+        role: "alert",
+        children: error
+      }), _jsxs("button", {
+        className: "accessSubmit",
+        disabled: busy || awaiting && wait > 0,
+        type: "submit",
+        children: [busy ? pending : awaiting && wait ? "Reenviar em " + wait + "s" : action, !busy && !awaiting && icon(reset ? "check" : "arrow")]
+      })]
+    }, mode), awaiting && _jsx("div", {
+      className: "accessHelp",
+      children: confirmation ? link("Esqueci minha senha", "recover") : link("Corrigir e-mail", "recover")
+    }), _jsx("div", {
+      className: "accessFoot",
+      children: login ? _jsxs(_Fragment, {
+        children: ["Ainda n\xE3o tem conta? ", link("Criar conta", "register")]
+      }) : _jsxs("button", {
+        className: "accessLink",
+        type: "button",
+        disabled: busy,
+        onClick: () => reset ? leaveReset(false) : go("login"),
+        children: [icon("back"), reset ? "Cancelar e sair" : "Voltar para entrar"]
+      })
+    })]
+  });
+}
+function Access({
+  auth,
+  landing,
+  Store
+}) {
+  const [session, setSession] = useState(undefined);
+  const [changing, change] = useState(landing.recovery || landing.recoverPage);
+  const [invalid, setInvalid] = useState(landing.failed);
+  const [slow, setSlow] = useState(false);
+  const [success, setSuccess] = useState(false);
+  const account = useRef(null);
+  const home = location.pathname + (landing.catalog ? "?cardapio" : "");
+  useEffect(() => {
+    const timer = setTimeout(() => setSlow(true), 12000);
+    const {
+      data
+    } = auth.onAuthStateChange((event, next) => {
+      clearTimeout(timer);
+      if (event === "SIGNED_OUT") {
+        account.current = null;
+        change(false);
+        setSuccess(false);
+        history.replaceState(null, "", home);
+      } else if (event === "PASSWORD_RECOVERY" || event === "INITIAL_SESSION" && next && !landing.failed && (landing.recovery || landing.recoverPage)) {
+        account.current = next?.user.id;
+        setInvalid(false);
+        change(true);
+        history.replaceState(null, "", location.pathname + "?recuperar");
+      } else if (event === "INITIAL_SESSION" && (landing.failed || landing.recovery && !next)) {
+        setInvalid(true);
+        history.replaceState(null, "", location.pathname + "?recuperar");
+      } else if (event === "SIGNED_IN" && next && !account.current) {
+        change(false);
+        setInvalid(false);
+        history.replaceState(null, "", home);
+      }
+      if (next && account.current && account.current !== next.user.id) {
+        account.current = null;
+        change(false);
+      }
+      setSession(next);
+    });
+    return () => {
+      clearTimeout(timer);
+      data.subscription.unsubscribe();
+    };
+  }, [auth, landing, home]);
+  function finish(user) {
+    if (!user || user.id !== session?.user.id) return;
+    account.current = null;
+    history.replaceState(null, "", home);
+    setSuccess(true);
+    change(false);
   }
-return hokageAuthElement("section",{className:"loginBox sheet"},hokageAuthElement("img",{className:"brandLogo",src:"./public/logo-hokage.webp",alt:"Açaí da Hokage"}),hokageAuthElement("h1",{},"Crie uma nova senha"),hokageAuthElement("form",{onSubmit:submit},hokageAuthElement("label",{},"Nova senha",hokageAuthElement("input",{name:"password",type:"password",autoComplete:"new-password",minLength:8,required:true})),hokageAuthElement("label",{},"Confirme a senha",hokageAuthElement("input",{name:"repeat",type:"password",autoComplete:"new-password",minLength:8,required:true})),message&&hokageAuthElement("p",{role:"status"},message),hokageAuthElement("button",{className:"primary",disabled:busy},busy?"Salvando…":"Salvar nova senha")))}
-function Tw({user:e,team:t,run:a}){let[r,s]=(0,je.useState)(""),[l,o]=(0,je.useState)("atendimento");async function n(i){i.preventDefault();let u=i.currentTarget,d=Object.fromEntries(new FormData(u));await a({kind:"assign",...d,driver:Number(d.driver)})&&(s("Permiss\xE3o atualizada."),u.reset(),o("atendimento"))}return(0,T.jsxs)("section",{className:"profileBox sheet",children:[(0,T.jsx)("h2",{children:"Minha conta"}),(0,T.jsx)("p",{children:e.email}),(0,T.jsx)("p",{children:"C\xF3digo da conta"}),(0,T.jsx)("code",{children:e.id}),t&&(0,T.jsxs)(T.Fragment,{children:[(0,T.jsx)("h2",{className:"gap",children:"Equipe"}),(0,T.jsx)("p",{children:"Pe\xE7a \xE0 pessoa que crie a conta e informe o e-mail e o c\xF3digo exibido em Minha conta."}),(0,T.jsxs)("form",{onSubmit:n,children:[(0,T.jsxs)("label",{children:["E-mail da pessoa",(0,T.jsx)("input",{name:"email",type:"email",required:!0})]}),(0,T.jsxs)("label",{children:["C\xF3digo da conta",(0,T.jsx)("input",{name:"target",required:!0})]}),(0,T.jsxs)("label",{children:["Fun\xE7\xE3o",(0,T.jsx)("select",{name:"role",value:l,onChange:i=>o(i.target.value),children:Object.keys(jf).filter(i=>i!=="propriet\xE1rio").concat("entregador").map(i=>(0,T.jsx)("option",{children:i},i))})]}),l==="entregador"&&(0,T.jsxs)("label",{children:["Entregador de teste",(0,T.jsx)("select",{name:"driver",children:it.map((i,u)=>(0,T.jsx)("option",{value:u,children:i},u))})]}),(0,T.jsx)("button",{className:"primary",children:"Salvar acesso"}),(0,T.jsx)("p",{role:"status",children:r})]}),Object.entries(t).map(([i,u])=>(0,T.jsxs)("article",{className:"sheet",children:[(0,T.jsx)("b",{children:u.email}),(0,T.jsxs)("p",{children:[u.role," ",it[u.driver]]}),(0,T.jsx)("button",{className:"link",onClick:()=>a({kind:"assign",target:i,email:u.email,role:"cliente"}),children:"Remover da equipe"})]},i))]})]})}function Ew({orders:e,driver:t,run:a}){return(0,T.jsxs)("section",{className:"historyList",children:[(0,T.jsx)("h2",{children:t?"Minhas entregas":"Meus pedidos"}),!e.length&&(0,T.jsx)("p",{children:t?"Nenhuma entrega atribu\xEDda.":"Voc\xEA ainda n\xE3o fez pedidos."}),e.map(r=>(0,T.jsxs)("article",{className:"sheet",children:[(0,T.jsxs)("div",{className:"apart",children:[(0,T.jsxs)("b",{children:["#",r.id," \xB7 ",ll[r.status]]}),(0,T.jsx)("span",{children:xe(r.total)})]}),(0,T.jsxs)("p",{children:[Ca(r.created)," \xB7 ",le[r.person].street," \xB7 ",le[r.person].district]}),t&&(0,T.jsx)("button",{className:"primary gap",onClick:()=>a({kind:"advance",id:r.id,from:3,key:crypto.randomUUID()}),children:"Concluir entrega"})]},r.id))]})}function Rw({user:e}){let[t,a]=(0,je.useState)(null),[r,s]=(0,je.useState)(""),[l,o]=(0,je.useState)(!1),n=(0,je.useRef)(null);async function i(c){let{data:y,error:v}=await Yo.functions.invoke("hokage-store",{body:{action:c}});if(v){let S=await v.context?.json?.().catch(()=>null);throw Error(S?.error||"Falha ao acessar a loja. Verifique a conex\xE3o.")}return(!n.current||y.revision>=n.current.revision)&&(n.current=y,a(y)),s(""),y}async function u(c){try{return await i(c),!0}catch(y){return s(y.message),!1}}let d=t?.role,f=jf[d]&&!location.search.includes("cardapio");(0,je.useEffect)(()=>{if(u(),f&&!l)return;let c=()=>{document.hidden||u()},y=setInterval(c,1e4);return window.addEventListener("focus",c),()=>{clearInterval(y),window.removeEventListener("focus",c)}},[f,l]),se.call=i,se.role=d,se.name=e.email.split("@")[0],se.tabs=jf[d]??[];let h=d==="entregador";return(0,T.jsxs)("div",{className:f&&!l?"management":"",children:[(0,T.jsxs)("div",{className:"profileBar",children:[(l||h)&&(0,T.jsx)("img",{className:"profileLogo",src:"./public/logo-hokage.webp",alt:"A\xE7a\xED da Hokage"}),(0,T.jsx)("b",{children:d}),(0,T.jsx)("button",{className:"link",onClick:()=>o(!l),children:l?"Voltar":"Minha conta"}),(0,T.jsx)("button",{className:"soft",onClick:()=>Yo.auth.signOut({scope:"local"}),children:"Sair"})]}),r&&(0,T.jsxs)("div",{className:"error",role:"alert",children:[r,(0,T.jsx)("button",{onClick:()=>u(),children:"Atualizar"})]}),t?l?(0,T.jsx)(Tw,{user:e,team:t.team,run:u}):f?(0,T.jsx)(Hf,{},d):(0,T.jsxs)(T.Fragment,{children:[!h&&(0,T.jsx)(b0,{}),(0,T.jsx)(Ew,{driver:h,orders:t.state.orders,run:u})]}):(0,T.jsx)("p",{className:"center",children:"Consultando loja\u2026"})]})}function Ow(){const [session,set]=je.useState(undefined),[recovery,setRecovery]=je.useState(initialRecovery),[notice,setNotice]=je.useState("");je.useEffect(()=>{const{data}=Yo.auth.onAuthStateChange((event,session)=>{if(event==="PASSWORD_RECOVERY")setRecovery(true);set(session)});return()=>data.subscription.unsubscribe()},[]);function done(){setRecovery(false);setNotice("Senha alterada. Entre com sua nova senha.");history.replaceState(null,"",location.pathname)}if(session===undefined)return hokageAuthElement("p",{},"Carregando…");if(recovery&&session)return hokageAuthElement(ResetPassword,{done});if(recovery&&!session)return hokageAuthElement(kw,{notice:"Link de recuperação inválido ou expirado. Solicite um novo link."});return session?T.jsx(Rw,{user:session.user},session.user.id):T.jsx(kw,{notice})}(0,k0.createRoot)(document.getElementById("root")).render((0,T.jsx)(Ow,{}));})();
+  async function cancel(stale) {
+    const {
+      error
+    } = await auth.signOut({
+      scope: "local"
+    });
+    if (error) throw error;
+    setInvalid(stale);
+    if (stale) history.replaceState(null, "", location.pathname + "?recuperar");
+  }
+  if (session === undefined) return _jsxs(Frame, {
+    children: [_jsx("p", {
+      role: "status",
+      children: slow ? "A conexão com a loja está demorando." : "Verificando acesso…"
+    }), slow && _jsx("button", {
+      className: "accessSubmit",
+      onClick: () => location.reload(),
+      children: "Tentar novamente"
+    })]
+  });
+  if (!session) return _jsx(AccessForm, {
+    auth: auth,
+    initial: invalid || changing ? "recover" : "login",
+    notice: invalid ? expired : ""
+  }, invalid ? "expired" : "access");
+  if (invalid) return _jsxs(Frame, {
+    children: [_jsx("h1", {
+      children: "Link inv\xE1lido"
+    }), _jsx("p", {
+      className: "accessIntro",
+      children: "O link expirou ou j\xE1 foi usado. H\xE1 uma conta conectada neste navegador."
+    }), _jsx("p", {
+      className: "accessAddress",
+      children: session.user.email
+    }), _jsxs("div", {
+      className: "accessFoot",
+      children: [_jsx("button", {
+        className: "accessSubmit",
+        onClick: () => {
+          account.current = session.user.id;
+          setInvalid(false);
+          change(true);
+        },
+        children: "Alterar senha desta conta"
+      }), _jsx("button", {
+        className: "accessLink",
+        onClick: () => {
+          setInvalid(false);
+          change(false);
+          history.replaceState(null, "", home);
+        },
+        children: "Voltar \xE0 loja"
+      })]
+    })]
+  });
+  if (changing && account.current === session.user.id) return _jsx(AccessForm, {
+    auth: auth,
+    user: session.user,
+    initial: "reset",
+    finish: finish,
+    cancel: cancel
+  }, "reset-" + session.user.id);
+  return _jsxs(_Fragment, {
+    children: [success && _jsxs("div", {
+      className: "accessDone",
+      role: "status",
+      children: [icon("check"), " Senha alterada com sucesso.", _jsx("button", {
+        type: "button",
+        onClick: () => setSuccess(false),
+        children: "Fechar"
+      })]
+    }), _jsx(Store, {
+      user: session.user
+    }, session.user.id)]
+  });
+}
+const landing = readLanding();
+const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+const tabs = {
+  gerente: [0, 1, 2, 3],
+  proprietário: [0, 1, 2, 3],
+  atendimento: [0, 1],
+  caixa: [2],
+  estoque: [3]
+};
+platform.assets = "./public/";
+platform.menu = "?cardapio";
+function Account({
+  user,
+  team,
+  run
+}) {
+  const [message, set] = useState("");
+  const [role, choose] = useState("atendimento");
+  async function submit(event) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const fields = Object.fromEntries(new FormData(form));
+    if (await run({
+      kind: "assign",
+      ...fields,
+      driver: Number(fields.driver)
+    })) {
+      set("Permissão atualizada.");
+      form.reset();
+      choose("atendimento");
+    }
+  }
+  return _jsxs("section", {
+    className: "profileBox sheet",
+    children: [_jsx("h2", {
+      children: "Minha conta"
+    }), _jsx("p", {
+      children: user.email
+    }), _jsx("a", {
+      className: "link",
+      href: "?recuperar",
+      children: "Alterar senha"
+    }), _jsx("p", {
+      children: "C\xF3digo da conta"
+    }), _jsx("code", {
+      children: user.id
+    }), team && _jsxs(_Fragment, {
+      children: [_jsx("h2", {
+        className: "gap",
+        children: "Equipe"
+      }), _jsx("p", {
+        children: "Pe\xE7a \xE0 pessoa que crie a conta e informe o e-mail e o c\xF3digo exibido em Minha conta."
+      }), _jsxs("form", {
+        onSubmit: submit,
+        children: [_jsxs("label", {
+          children: ["E-mail da pessoa", _jsx("input", {
+            name: "email",
+            type: "email",
+            required: true
+          })]
+        }), _jsxs("label", {
+          children: ["C\xF3digo da conta", _jsx("input", {
+            name: "target",
+            required: true
+          })]
+        }), _jsxs("label", {
+          children: ["Fun\xE7\xE3o", _jsx("select", {
+            name: "role",
+            value: role,
+            onChange: e => choose(e.target.value),
+            children: Object.keys(tabs).filter(r => r !== "proprietário").concat("entregador").map(r => _jsx("option", {
+              children: r
+            }, r))
+          })]
+        }), role === "entregador" && _jsxs("label", {
+          children: ["Entregador de teste", _jsx("select", {
+            name: "driver",
+            children: drivers.map((name, i) => _jsx("option", {
+              value: i,
+              children: name
+            }, i))
+          })]
+        }), _jsx("button", {
+          className: "primary",
+          children: "Salvar acesso"
+        }), _jsx("p", {
+          role: "status",
+          children: message
+        })]
+      }), Object.entries(team).map(([target, m]) => _jsxs("article", {
+        className: "sheet",
+        children: [_jsx("b", {
+          children: m.email
+        }), _jsxs("p", {
+          children: [m.role, " ", drivers[m.driver]]
+        }), _jsx("button", {
+          className: "link",
+          onClick: () => run({
+            kind: "assign",
+            target,
+            email: m.email,
+            role: "cliente"
+          }),
+          children: "Remover da equipe"
+        })]
+      }, target))]
+    })]
+  });
+}
+function Orders({
+  orders,
+  driver,
+  run
+}) {
+  return _jsxs("section", {
+    className: "historyList",
+    children: [_jsx("h2", {
+      children: driver ? "Minhas entregas" : "Meus pedidos"
+    }), !orders.length && _jsx("p", {
+      children: driver ? "Nenhuma entrega atribuída." : "Você ainda não fez pedidos."
+    }), orders.map(o => _jsxs("article", {
+      className: "sheet",
+      children: [_jsxs("div", {
+        className: "apart",
+        children: [_jsxs("b", {
+          children: ["#", o.id, " \xB7 ", stages[o.status]]
+        }), _jsx("span", {
+          children: money(o.total)
+        })]
+      }), _jsxs("p", {
+        children: [time(o.created), " \xB7 ", places[o.person].street, " \xB7 ", places[o.person].district]
+      }), driver && _jsx("button", {
+        className: "primary gap",
+        onClick: () => run({
+          kind: "advance",
+          id: o.id,
+          from: 3,
+          key: crypto.randomUUID()
+        }),
+        children: "Concluir entrega"
+      })]
+    }, o.id))]
+  });
+}
+function Store({
+  user
+}) {
+  const [data, update] = useState(null);
+  const [error, fail] = useState("");
+  const [profile, open] = useState(false);
+  const current = useRef(null);
+  async function call(action) {
+    const {
+      data: result,
+      error
+    } = await supabase.functions.invoke("hokage-store", {
+      body: {
+        action
+      }
+    });
+    if (error) {
+      const reason = await error.context?.json?.().catch(() => null);
+      throw Error(reason?.error || "Falha ao acessar a loja. Verifique a conexão.");
+    }
+    if (!current.current || result.revision >= current.current.revision) {
+      current.current = result;
+      update(result);
+    }
+    fail("");
+    return result;
+  }
+  async function run(action) {
+    try {
+      await call(action);
+      return true;
+    } catch (e) {
+      fail(e.message);
+      return false;
+    }
+  }
+  const role = data?.role;
+  const management = tabs[role] && !location.search.includes("cardapio");
+  useEffect(() => {
+    run();
+    if (management && !profile) return;
+    const sync = () => {
+      if (!document.hidden) run();
+    };
+    const timer = setInterval(sync, 10000);
+    window.addEventListener("focus", sync);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener("focus", sync);
+    };
+  }, [management, profile]);
+  platform.call = call;
+  platform.role = role;
+  platform.name = user.email.split("@")[0];
+  platform.tabs = tabs[role] ?? [];
+  const driver = role === "entregador";
+  return _jsxs("div", {
+    className: management && !profile ? "management" : "",
+    children: [_jsxs("div", {
+      className: "profileBar",
+      children: [(profile || driver) && _jsx("img", {
+        className: "profileLogo",
+        src: "./public/logo-hokage.webp",
+        alt: "A\xE7a\xED da Hokage"
+      }), _jsx("b", {
+        children: role
+      }), _jsx("button", {
+        className: "link",
+        onClick: () => open(!profile),
+        children: profile ? "Voltar" : "Minha conta"
+      }), _jsx("button", {
+        className: "soft",
+        onClick: () => supabase.auth.signOut({
+          scope: "local"
+        }),
+        children: "Sair"
+      })]
+    }), error && _jsxs("div", {
+      className: "error",
+      role: "alert",
+      children: [error, _jsx("button", {
+        onClick: () => run(),
+        children: "Atualizar"
+      })]
+    }), !data ? _jsx("p", {
+      className: "center",
+      children: "Consultando loja\u2026"
+    }) : profile ? _jsx(Account, {
+      user: user,
+      team: data.team,
+      run: run
+    }) : management ? _jsx(Home, {}, role) : _jsxs(_Fragment, {
+      children: [!driver && _jsx(Shop, {}), _jsx(Orders, {
+        driver: driver,
+        orders: data.state.orders,
+        run: run
+      })]
+    })]
+  });
+}
+createRoot(document.getElementById("root")).render(_jsx(Access, {
+  auth: supabase.auth,
+  landing: landing,
+  Store: Store
+}));
+
+})(k0.createRoot,i0,Hf,b0,se,le,ll,xe,it,Ca,"https://cwmixlzwgnrwhsdbdqkq.supabase.co","sb_publishable_wXcpNeI3o-PJX_TDWqrJ8A_78jmHezd");
+})();
 </script>
 </body></html>

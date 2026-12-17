@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 480 570" preserveAspectRatio="none" width="480" height="570" fill="none">
+  <defs>
+    <linearGradient id="pink" x1="0" y1="0" x2=".7" y2="1">
+      <stop stop-color="#ef8a78"/><stop offset="1" stop-color="#ffdbba"/>
+    </linearGradient>
+    <g id="petal"><path d="M0 0C-9-4-12-14-4-19L0-16L4-19C12-14 9-4 0 0" fill="url(#pink)"/></g>
+    <g id="flower">
+      <use xlink:href="#petal"/><use xlink:href="#petal" transform="rotate(72)"/><use xlink:href="#petal" transform="rotate(144)"/>
+      <use xlink:href="#petal" transform="rotate(216)"/><use xlink:href="#petal" transform="rotate(288)"/>
+      <circle r="4" fill="#c84550"/><circle r="2" fill="#fff0b9"/>
+    </g>
+    <g id="stem" fill="#73415d">
+      <path d="M-10 138Q32 109 44 88L74 69Q94 63 103 46Q136 44 158 25L177 27L160 22L179 3Q134 42 104 43L119 24L141 14L119 21L132-5L94 49L71 63L49 67L49 41L69 25L76 5L65 23L47 35L42-6H34L40 43L36 69L21 91L-10 108Z"/>
+      <path d="M0 90L28 65L39 34L25 55L-5 67ZM60 72Q105 66 147 87L168 79L146 84Q105 63 69 66ZM48 75Q65 77 81 107L82 116L85 105L69 82L97 86L63 76Z"/>
+      <use xlink:href="#flower" transform="translate(24 73) rotate(-30) scale(1.4)"/>
+      <use xlink:href="#flower" transform="translate(43 32) rotate(21) scale(1.1)"/>
+      <use xlink:href="#flower" transform="translate(70 14) rotate(35) scale(.84)"/>
+      <use xlink:href="#flower" transform="translate(70 76) rotate(14) scale(1.1)"/>
+      <use xlink:href="#flower" transform="translate(106 46) rotate(-12) scale(1.22)"/>
+      <use xlink:href="#flower" transform="translate(145 78) rotate(13) scale(.75)"/>
+      <use xlink:href="#flower" transform="translate(159 23) rotate(24) scale(.81)"/>
+      <use xlink:href="#flower" transform="translate(76 108) rotate(42) scale(.75)"/>
+      <use xlink:href="#flower" transform="translate(15 121) scale(.97)"/>
+    </g>
+    <path id="fall" d="M0 0C8-2 15-6 15-17L10-14L9-18C2-14-1-9 0 0" fill="url(#pink)"/>
+    <path id="star" d="M0-10Q1-1 9 0Q1 1 0 10Q-1 1-9 0Q-1-1 0-10" fill="#d49249"/>
+    <g id="cloud" stroke="#dfa360" stroke-width="2" stroke-linecap="round">
+      <path d="M0 0h84a5 5 0 0 0 0-10H58a5 5 0 1 1 0-10h63M26-10H0m125 0h-20m-70 0h3"/>
+    </g>
+    <pattern id="tide" width="52" height="26" patternUnits="userSpaceOnUse">
+      <path id="arc" d="M-26 0a26 26 0 0 1 52 0M-20 0a20 20 0 0 1 40 0M-14 0a14 14 0 0 1 28 0M-8 0a8 8 0 0 1 16 0" stroke="#d89a6b" stroke-width="1.4" fill="#ffdfc2"/>
+      <use xlink:href="#arc" x="52"/><use xlink:href="#arc" x="26" y="13"/>
+      <use xlink:href="#arc" y="26"/><use xlink:href="#arc" x="52" y="26"/><use xlink:href="#arc" x="26" y="39"/>
+    </pattern>
+  </defs>
+  <path d="M0 474Q50 441 100 483Q154 474 191 514Q234 481 291 499Q357 448 402 470Q449 415 480 437V570H0Z" fill="url(#tide)" opacity=".32"/>
+  <use xlink:href="#cloud" transform="translate(373 89)" opacity=".75"/>
+  <use xlink:href="#cloud" transform="translate(-26 423) scale(.93)" opacity=".75"/>
+  <use xlink:href="#stem"/><use xlink:href="#stem" transform="translate(480 570) rotate(180) scale(1.13)"/>
+  <use xlink:href="#fall" transform="translate(154 119) rotate(78) scale(.9)"/>
+  <use xlink:href="#fall" transform="translate(316 57) rotate(-16)"/>
+  <use xlink:href="#fall" transform="translate(42 180) rotate(8) scale(.8)"/>
+  <use xlink:href="#fall" transform="translate(451 225) rotate(-90)"/>
+  <use xlink:href="#fall" transform="translate(442 385) rotate(40) scale(.8)"/>
+  <use xlink:href="#fall" transform="translate(43 345) rotate(-93)"/>
+  <use xlink:href="#fall" transform="translate(138 468) rotate(-21)"/>
+  <use xlink:href="#fall" transform="translate(270 506) rotate(-95) scale(.8)"/>
+  <use xlink:href="#star" x="206" y="62"/><use xlink:href="#star" x="418" y="145"/>
+  <use xlink:href="#star" x="48" y="265"/><use xlink:href="#star" x="391" y="434"/>
+  <use xlink:href="#star" x="211" y="474"/>
+</svg>

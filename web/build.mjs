@@ -15,6 +15,7 @@ const css = await readFile("../app/globals.css","utf8")
 const theme = await readFile("theme.css","utf8")
 await writeFile("../index.html",`<!doctype html>
 <html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Açaí da Hokage • Delivery</title><link rel="icon" href="./public/favicon-hokage.png">
 <style>${css}\n${theme}</style></head>

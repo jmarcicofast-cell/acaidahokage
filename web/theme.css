@@ -1,7 +1,6 @@
-.loginBox,.profileBox{max-width:480px;margin:5vh auto;padding:26px}
-.loginBox img{width:100%;height:168px;object-fit:contain}
-.loginBox form,.profileBox form,.historyList{display:grid;gap:16px;margin-top:20px}
-.loginBox input,.profileBox input,.profileBox select{display:block;width:100%;margin-top:6px;min-width:0}
+.profileBox{max-width:480px;margin:5vh auto;padding:26px}
+.profileBox form,.historyList{display:grid;gap:16px;margin-top:20px}
+.profileBox input,.profileBox select{display:block;width:100%;margin-top:6px;min-width:0}
 .profileBar{display:flex;gap:12px;align-items:center;justify-content:flex-end;background:white;padding:9px 4%;flex-wrap:wrap;border-bottom:1px solid var(--line)}
 .profileBar b{margin-right:auto;text-transform:capitalize}
 .management .profileBar{padding-left:250px}
@@ -9,12 +8,90 @@
 .profileBox article,.historyList article{padding:16px;margin-top:12px}
 .historyList{max-width:1056px;margin:20px auto;padding:12px}
 @media(max-width:1050px){.management .profileBar{padding-left:4%}}
-@media(max-width:530px){.profileBox,.loginBox{margin:15px;padding:20px}.profileBar{gap:8px;font-size:.9rem}}
+@media(max-width:530px){.profileBox{margin:15px;padding:20px}.profileBar{gap:8px;font-size:.9rem}}
 
-.loginBox .brandLogo{display:block;width:min(100%,260px);height:auto;max-height:210px;margin:0 auto 10px;object-fit:contain}
-.loginBox .brandTitle{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
-.loginBox>p{text-align:center}
 .profileBar .profileLogo{display:block;width:76px;height:auto;flex-shrink:0;object-fit:contain}
 @media(max-width:530px){.profileBar .profileLogo{width:58px}}
 
-.authLinks{display:flex;justify-content:center;flex-wrap:wrap;gap:2px;margin-top:10px}.authLinks .link{padding:6px 9px;min-height:34px;text-align:center}
+/* Access and password recovery */
+.access {
+  --plum:#411d65; --link:#63318c; --text:#291d34; --sub:#6b6074;
+  min-height:100vh; min-height:100svh; padding:32px 5vw;
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  background:radial-gradient(ellipse at 15% 25%,#fff3e9,transparent 52%),#f6f2f9;
+  color:var(--text); font-family:"Segoe UI",system-ui,sans-serif;
+}
+.accessCard {
+  width:min(100%,980px); min-height:566px; overflow:hidden;
+  background:white; border-radius:28px; display:grid; grid-template-columns:47% 1fr;
+  box-shadow:0 24px 64px -26px #4623543b,0 2px 8px #39204406; border:1px solid #3b1b500a;
+}
+.accessArt {
+  background:linear-gradient(155deg,#ffdfca,#ffeede 42%,#ffe3c7);
+  position:relative; display:grid; place-items:center; isolation:isolate;
+}
+.accessArt:before,.accessArt:after {content:""; position:absolute; z-index:-1; pointer-events:none}
+.accessArt:before {
+  width:82%; aspect-ratio:1; border-radius:50%; background:#fffbf2;
+  outline:1px solid #cf884978; outline-offset:9px; box-shadow:0 12px 48px #e2ab7126;
+}
+.accessArt:after {inset:0; background:url("./public/acesso-flor.svg") center/100% 100% no-repeat}
+.accessArt img {width:67%; height:auto; object-fit:contain; position:relative; top:-1%}
+.accessContent {align-self:center; padding:48px clamp(38px,5.1vw,70px); min-width:0; overflow-wrap:anywhere}
+.accessContent h1 {font-size:clamp(1.7rem,3vw,2.1rem); letter-spacing:-.045em; color:var(--plum); line-height:1.18; font-weight:750}
+.accessContent h1:focus {outline:0}
+.access p {color:var(--sub); font-size:.95rem; line-height:1.5}
+.access .accessIntro,.accessMail {margin-top:10px}
+.accessMail p+p,.access .accessAddress {margin-top:6px}
+.access .accessAddress {font-weight:650; color:var(--plum)}
+.access .accessAgain {color:#226145}
+.access form {margin-top:30px; display:grid; gap:18px; grid-template-columns:minmax(0,1fr)}
+.accessField label {display:block; margin:0 0 7px; color:var(--text); font-size:.925rem; font-weight:620}
+.accessInput {position:relative; display:flex; align-items:center; color:#81738c}
+.accessInput>svg {position:absolute; left:15px; pointer-events:none}
+.accessInput input {
+  width:100%; min-height:52px; margin:0; font-size:1rem; padding:12px 44px;
+  color:var(--text); border:1px solid #dcd5e2; border-radius:12px; background:#fff;
+}
+.accessInput input[type=email] {padding-right:12px}
+.accessInput input:focus {border-color:#8157a3; box-shadow:0 0 0 3px #6622921a; outline:0}
+.accessInput input::placeholder {font-size:.94rem; color:#83798b}
+.accessInput button {position:absolute; right:4px; width:44px; height:44px}
+.accessInput button:hover {background:#f5f1f7; color:var(--plum)}
+.access .accessLink {font-size:.905rem; font-weight:650; padding:6px 0; color:var(--link); border-radius:5px}
+.access .accessLink:hover {text-decoration:underline; text-underline-offset:3px}
+.accessForgot {display:flex; justify-content:flex-end; margin-top:-13px}
+.accessSubmit {
+  min-height:54px; width:100%; background:var(--plum); color:white; font-size:1rem; font-weight:650;
+  border-radius:13px; gap:11px; padding:12px; box-shadow:0 5px 12px #411d6518;
+}
+.accessSubmit:not(:disabled):hover {background:#582b81}
+.accessHelp,.accessFoot {text-align:center; margin-top:14px}
+.accessFoot {border-top:1px solid #eee8ee; margin-top:28px; padding-top:20px; font-size:.9rem; color:var(--sub)}
+.accessFoot .accessLink {margin:0 3px}
+.access .accessError {color:#932036; padding:11px 14px; background:#fff1f1; border-radius:10px; font-size:.89rem}
+.access .accessTest {margin-top:20px; display:flex; align-items:center; gap:7px; font-size:.8rem}
+.accessTest svg {width:16px; height:16px}
+.accessDone {background:#eefaf0; color:#195f41; display:flex; gap:9px; padding:12px; align-items:center; justify-content:center}
+.accessDone button {text-decoration:underline; padding:4px}
+@media(max-width:800px) {
+  .access {padding:20px 14px}
+  .accessCard {max-width:455px; min-height:0; grid-template-columns:minmax(0,1fr); border-radius:23px}
+  .accessArt {height:clamp(124px,21svh,165px); overflow:hidden}
+  .accessArt img {width:auto; height:80%; max-width:80%; min-height:0; position:absolute}
+  .accessArt:before {height:132%; width:auto}
+  .accessArt:after {background-size:66% auto,66% auto; background-position:left top,right bottom; background-image:url("./public/acesso-flor.svg"),url("./public/acesso-flor.svg")}
+  .accessContent {padding:27px clamp(20px,6vw,34px) 22px}
+  .accessContent h1 {font-size:1.65rem}
+  .access .accessIntro {margin-top:6px; font-size:.91rem}
+  .access form {margin-top:22px; gap:15px}
+  .accessInput input {min-height:50px}
+  .accessForgot {margin-top:-9px}
+  .accessFoot {padding-top:14px; margin-top:21px}
+  .access .accessTest {margin-top:14px; font-size:.76rem}
+}
+@media(max-width:370px) {
+  .access {padding:10px}
+  .accessContent {padding:22px 17px 15px}
+  .access .accessLink,.accessFoot {font-size:.86rem}
+}
