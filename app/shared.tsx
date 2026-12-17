@@ -1,7 +1,7 @@
 "use client"
 import {platform} from "./platform"
-import {useState} from "react"
-import {Check,FlaskConical,Minus,Plus,ReceiptText,ShoppingBag} from "lucide-react"
+import {useState,useEffect,useRef} from "react"
+import {Bike,MapPin,ArrowRight,CreditCard,Banknote,QrCode,Check,FlaskConical,Minus,Plus,ReceiptText,ShoppingBag} from "lucide-react"
 import {empty,items,pay,sum,subtotal,money,places,type Basket} from "@/lib/menu"
 export const token=()=>crypto.randomUUID()
 export function Notice(){return <span className="test"><FlaskConical/>Modo teste</span>}
@@ -27,14 +27,66 @@ export function BasketForm({submit,busy,shop=false}:{submit:(b:Basket)=>void,bus
  const count=sum(b.q)
  function adjust(index:number,n:number){set({...b,q:b.q.map((qty,i)=>index===i?qty+n:qty)})}
  const p=places[b.person],fee=count?p.fee:0
- return <div className={shop?'ordering shopgrid':'ordering'}>
- <section>{shop&&<h2>Escolha seu açaí</h2>}
- {items.map((a,i)=><div className="product" key={i}>{shop&&<img src={platform.assets+a.art+'.svg'} alt=""/>}
- <div className="grow"><b>{a.name}</b> <small>{a.size}</small>{shop&&<p>{a.desc}</p>}<strong>{money(a.price)}</strong></div>
+ const checkout=useRef<HTMLElement>(null)
+ const [visible,show]=useState(false)
+ useEffect(()=>{
+  if(!checkout.current)return
+  const observer=new IntersectionObserver(([entry])=>show(entry.isIntersecting),{threshold:0.16})
+  observer.observe(checkout.current)
+  return ()=>observer.disconnect()
+ },[])
+ if(shop){
+  const total=money(subtotal(b.q)+fee)
+  return <div className="shopgrid">
+   <section id="sabores">
+    <div className="apart"><h2>Escolha seu açaí</h2><small>{count===10?"Limite atingido":count+" de 10 itens"}</small></div>
+    {items.map((a,i)=><article key={a.art} className={"flavor "+a.art+(b.q[i]?" picked":"")}>
+     <div className="drawing"><img src={platform.assets+a.art+'.svg'} alt=""/></div>
+     <div className="details">
+      <div className="row"><h3>{a.name}</h3><small>{a.size}</small></div>
+      <p>{a.desc}</p>
+      <div className="apart"><strong>{money(a.price)}</strong>
+       {b.q[i]?<div className="stepper">
+        <button aria-label={'Remover '+a.name} disabled={busy} onClick={()=>adjust(i,-1)}><Minus/></button>
+        <b>{b.q[i]}</b>
+        <button aria-label={'Adicionar '+a.name} disabled={busy||count>=10} onClick={()=>adjust(i,1)}><Plus/></button>
+       </div>:<button className="addFlavor" aria-label={'Adicionar '+a.name} disabled={busy||count>=10} onClick={()=>adjust(i,1)}><Plus/>Adicionar</button>}
+      </div>
+     </div>
+    </article>)}
+   </section>
+   <section ref={checkout} className="sheet checkout" tabIndex={-1}>
+    <h2 className="row"><ShoppingBag/>Seu pedido</h2>
+    <div className="linesCart" aria-live="polite">
+     {count?items.map((a,i)=>b.q[i]?<div className="apart" key={i}><span><b>{b.q[i]}×</b> {a.name}</span>{money(a.price*b.q[i])}</div>:null):<p>Adicione um açaí para começar.</p>}
+    </div>
+    <fieldset disabled={busy}>
+     <Options label="Cliente de teste" list={places.map(v=>v.name+' · '+v.district)} value={b.person} set={person=>set({...b,person})}/>
+     <p className="caption row"><MapPin/>{p.street} · {p.district}</p>
+     <div className="payTitle">Pagamento simulado</div>
+     <div className="payments">{pay.map((method,i)=>{
+      const Icon=[QrCode,CreditCard,Banknote][i]
+      return <button key={method} aria-pressed={i===b.method} onClick={()=>set({...b,method:i})}><Icon/>{method}</button>
+     })}</div>
+    </fieldset>
+    <div className="summary">
+     <div>Subtotal<span>{money(subtotal(b.q))}</span></div>
+     <div>Entrega<span>{money(fee)}</span></div>
+     <div><b>Total</b><b>{total}</b></div>
+    </div>
+    <button className="primary wide" disabled={busy||!count} onClick={()=>submit(b)}>{busy?'Registrando…':'Simular pedido'}<ArrowRight/></button>
+    <p className="caption center">Sem cobrança ou entrega real.</p>
+   </section>
+   {!!count&&!visible&&<button className="cartJump" onClick={()=>{checkout.current?.focus({preventScroll:true});checkout.current?.scrollIntoView({block:'start'})}}><ShoppingBag/>Ver pedido ({count})<b>{total}</b></button>}
+  </div>
+ }
+ return <div className='ordering'>
+ <section>
+ {items.map((a,i)=><div className="product" key={i}>
+ <div className="grow"><b>{a.name}</b> <small>{a.size}</small><strong>{money(a.price)}</strong></div>
  <div className="stepper"><button type="button" aria-label={'Remover '+a.name} onClick={()=>adjust(i,-1)} disabled={busy||!b.q[i]}><Minus/></button><b>{b.q[i]}</b><button type="button" aria-label={'Adicionar '+a.name} onClick={()=>adjust(i,1)} disabled={busy||count>=10}><Plus/></button></div>
  </div>)}</section>
- <section className={shop?'sheet checkout':''}>
- {shop&&<h2 className="row"><ShoppingBag/> Seu pedido</h2>}
+ <section>
  <Options label="Cliente de teste" list={places.map(v=>v.name+' · '+v.district)} value={b.person} set={person=>set({...b,person})}/>
  <p className="caption">{p.street} · {p.district}</p>
  <Options label="Forma de pagamento simulada" list={pay} value={b.method} set={method=>set({...b,method})}/>
@@ -43,7 +95,7 @@ export function BasketForm({submit,busy,shop=false}:{submit:(b:Basket)=>void,bus
  <div>Entrega<span>{money(fee)}</span></div>
  <div><b>Total</b><b>{money(subtotal(b.q)+fee)}</b></div></div>
  <button className="primary wide" disabled={busy||!count} onClick={()=>submit(b)}><ReceiptText/>{busy?'Registrando…':'Simular pedido'}</button>
- {shop&&<p className="caption center">Sem cobrança ou envio real.</p>}</section></div>
+ </section></div>
 }
 export function Shop(){
  const [receipt,set]=useState<number|null>(null), [busy,loading]=useState(false), [error,fail]=useState(""), [key,id]=useState('')
@@ -56,8 +108,10 @@ export function Shop(){
   catch(e){fail((e as Error).message)}
   finally{loading(false)}
  }
- return <div className="shop"><header><div className="row"><img className="brandLogo" src={platform.assets+"logo-hokage.webp"} alt="Açaí da Hokage"/></div><Notice/></header>
- <div className="hero"><div><span>SOMENTE DELIVERY</span><h1>Açaí da Hokage</h1><p>Cardápio de teste. Use os perfis fictícios para simular uma entrega.</p></div><img src={platform.assets+"casa.svg"} alt="Tigela de açaí com banana, granola e morangos"/></div>
+ useEffect(()=>{if(receipt||error)window.scrollTo(0,0)},[receipt,error])
+ return <div className="shop">
+ <header><div className="row"><img src={platform.assets+"logo-hokage.webp"} alt="Açaí da Hokage"/><span>Açaí da Hokage<small><Bike/> Somente delivery</small></span></div><Notice/></header>
+ <div className="hero"><div><span>CARDÁPIO</span><h1>Qual vai ser o seu?</h1><p>Escolha o sabor e a quantidade para simular seu pedido.</p></div><img src={platform.assets+"casa.svg"} alt=""/></div>
  {error&&<div role="alert" className="error">{error}</div>}
  {receipt?<div className="success sheet"><Check/><h2>Pedido de teste #{receipt} registrado</h2><p>Não haverá entrega ou cobrança.</p><button className="primary" onClick={()=>set(null)}>Nova simulação</button></div>:<BasketForm shop busy={busy} submit={submit}/>}</div>
 }

@@ -251,3 +251,70 @@ input,select{font-size:1rem}.toast{bottom:12px}
 .hkRanks section:nth-child(even) i{background:#be5623}
 @media(max-width:1050px){.hkMonths{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:680px){.hkMonths{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.hkMonths button{padding:10px}.hkRanks,.hkTotals{grid-template-columns:1fr}.hkTotals .sheet{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap}.hkSales strong{font-size:1.14rem}.management aside nav{overflow-x:auto}.management aside nav button{flex-shrink:0;min-width:60px}}
+
+/* Cardápio de simulação */
+body:has(.shop){background:#faf9fc}
+.shop{max-width:1180px;--accent:#602198;--muted:#655c70;padding-top:14px}
+.shop header img{width:76px;border-radius:18px}
+.shop header small{display:flex;align-items:center;gap:6px;font-weight:500;letter-spacing:0;margin-top:3px}
+.shop .hero{position:relative;isolation:isolate;margin:16px 0 26px;background:linear-gradient(112deg,#2d113f,#542079 66%,#7934a1);padding:22px 4%;min-height:170px}
+.shop .hero:before{content:"";position:absolute;z-index:-1;width:29%;aspect-ratio:1;right:3%;border:1px solid #ffffff24;border-radius:50%;box-shadow:0 0 0 36px #ffffff09,0 0 0 74px #ffffff08,0 0 0 114px #ffffff06}
+.shop .hero img{position:absolute;right:7%;width:22%;max-height:98%}
+.shop .hero h1{font-size:clamp(1.7rem,3.4vw,2.7rem);margin:5px 0 7px}
+.shop .hero p{max-width:100%}
+.shop h2{font-size:1.35rem}
+.flavor{display:flex;align-items:stretch;background:white;border:1px solid var(--line);border-radius:19px;margin-top:14px;padding:13px;gap:20px;box-shadow:0 4px 14px #36154e06}
+.flavor.picked{border-color:#965bc9;box-shadow:0 0 0 1px #965bc9}
+.drawing{display:grid;place-items:center;width:26%;border-radius:13px;background:#fff3dd}
+.morango .drawing{background:#ffedf1}.casa .drawing{background:#f0eaff}
+.drawing img{width:95%;max-height:116px}
+.details{flex:1;align-self:center;padding:3px 6px 3px 0}
+.details .row{flex-wrap:wrap;gap:5px 10px}
+.details h3{font-size:1.16rem}
+.details small{font-size:.79rem;font-weight:600;background:#f4f2f6;padding:3px 8px;border-radius:7px}
+.details p{margin:5px 0 12px}
+.details strong{color:#542080;font-size:1.14rem}
+.addFlavor,.shop .stepper button:last-child,.cartJump{background:var(--accent);color:white}
+.addFlavor{padding:0 14px;height:44px}
+.shop .stepper{padding:0;gap:8px}
+.shop .stepper button{width:44px;height:44px;border:1px solid #e9dcf7}
+.shop button:not(:disabled):hover{filter:brightness(.92)}
+.shop .checkout{box-shadow:0 8px 28px #33164509;scroll-margin:14px}
+.checkout h2 svg,.linesCart b,.checkout .caption svg{color:var(--accent)}
+.linesCart{margin-top:16px;background:#f8f5fc;border-radius:12px;padding:14px;font-size:.91rem}
+.linesCart div+div{margin-top:8px}
+.checkout fieldset{border:0;padding:0;margin:0;min-width:0}
+.payTitle{font-weight:600;margin:18px 0 8px;font-size:.9rem}
+.payments{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+.payments button{border:1px solid var(--line);padding:10px 0;flex-direction:column;font-size:.84rem;gap:4px}
+.payments [aria-pressed=true]{background:#f5edff;border-color:var(--accent);color:var(--accent)}
+.shop .summary>div:last-child{font-size:1.2rem}
+.shop .checkout .primary{min-height:50px;font-size:1rem}
+.cartJump{display:none}
+@media(max-width:900px){
+.shopgrid{grid-template-columns:1fr}
+.shop{max-width:720px;padding-bottom:100px}
+.shop .hero p{max-width:65%}
+.shop .checkout{position:static}
+.cartJump{display:flex;position:fixed;bottom:calc(12px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:min(92%,670px);padding:17px;border-radius:15px;box-shadow:0 4px 22px #28123740}
+.cartJump b{margin-left:auto}
+}
+@media(max-width:600px){
+.shop header img{width:54px;border-radius:12px}
+.shop header small{font-size:.76rem}
+.shop .hero{padding:18px;min-height:142px;margin-bottom:20px;border-radius:17px}
+.shop .hero div{width:64%}
+.shop .hero p{max-width:none;font-size:.86rem}
+.shop .hero img{width:36%;right:1%}
+.shop .hero h1{font-size:1.48rem}
+.shop h2{font-size:1.15rem}
+.flavor{padding:10px;gap:11px}
+.details{padding:0}
+.details h3,.details strong{font-size:1rem}
+.details p{font-size:.84rem;margin:5px 0 9px}
+.details .apart{flex-wrap:wrap;gap:5px}
+.addFlavor{padding:0 9px;font-size:.83rem;gap:4px}
+.shop .stepper{gap:4px}
+.shop header .test{padding:5px;gap:3px}
+}
+@media(max-width:365px){.shop header .test svg{display:none}.shop header{font-size:.88rem}.drawing{width:22%}}
