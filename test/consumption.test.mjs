@@ -25,3 +25,12 @@ test('Exibe o perfil junto ao grupo do cadastro',()=>{
  const tree=Clients({state:{marketing:{clients:[{code,count:1,group:'Novos'}],history:[]},orders:[order([2])]}})
  assert.match(JSON.stringify(tree),/Dupla . casal · inicial/)
 })
+
+test('Conta cada sabor uma vez por entrega e preserva receitas antigas',()=>{
+ const catalog=[{name:'Nutella',complements:[{id:'n',grams:20}]},{name:'Chocolate branco'}]
+ const orders=[{...order([2,1]),catalog},{...order([1]),catalog},order([0,1]),{...order([0,1],5),catalog}]
+ const [r]=consumptionProfiles([{code,count:3}],orders,[{id:'n',name:'Nutella'}])
+ assert.deepEqual(r.favorites.map(x=>x.hits),[2,1,1])
+ assert.equal(r.favorites[0].name,'Nutella')
+ assert.equal(profile([order([0,1])]).favorites.some(x=>x.name==='Morango'),true)
+})
