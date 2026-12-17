@@ -55,7 +55,7 @@ Os produtos anteriores ficam na categoria inicial Açaís; os pesos iniciais sã
 
 ## Segurança das rotas
 
-Somente pedidos prontos, de entrega própria e sem vínculo podem ser despachados. Um entregador não recebe uma nova rota enquanto tiver pedidos ativos. Em **Entregas → Em entrega**, use **Transferir entrega**, selecione outro entregador livre e confirme. O pedido sai da rota anterior e inicia uma nova rota de uma parada; os demais pedidos ficam onde estavam. A transferência não movimenta estoque nem lança venda. Dados antigos com entregador e sem número de rota continuam transferíveis.
+Somente pedidos prontos, de entrega própria e sem vínculo podem ser despachados. Ao confirmar o despacho, o pedido desaparece da lista e do mapa de montagem de rotas e passa para **Em entrega**. Um entregador não recebe uma nova rota enquanto tiver pedidos ativos. Em **Entregas → Em entrega**, use **Transferir entrega**, selecione outro entregador livre e confirme. O pedido sai da rota anterior e inicia uma nova rota de uma parada; os demais pedidos ficam onde estavam. A transferência não movimenta estoque nem lança venda. Dados antigos com entregador e sem número de rota continuam transferíveis.
 
 O servidor revalida as atribuições depois de cada conflito de revisão: se dois operadores disputarem o mesmo pedido ou entregador, só uma operação é confirmada. O entregador anterior perde autorização para concluir o pedido transferido; a conclusão continua gerando apenas uma venda.
 
