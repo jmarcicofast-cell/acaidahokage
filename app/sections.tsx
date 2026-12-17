@@ -42,31 +42,9 @@ export function TransferDelivery({order:o,state,busy,send}:{order:Order,state:St
  <button className="link" disabled={busy} onClick={()=>show(false)}>Voltar</button>
  </div>:<><button className="link" disabled={busy||!available} onClick={()=>show(true)}>Transferir entrega</button>{!available&&<small>Nenhum outro entregador livre.</small>}</>
 }
-export function Cash({state:s,busy,send,now}:Ops){
- const today=day(now),[date,pick]=useState(''),dateKey=date||today
- const rows=s.cash.filter(a=>day(a.time)===dateKey)
- const incoming=sum(rows.map(r=>Math.max(0,r.value))),outgoing=sum(rows.map(r=>Math.max(0,-r.value)))
- const [reason,set]=useState(2),[method,select]=useState(2),[value,edit]=useState(''),[key,id]=useState(token)
- const closed=s.closed.includes(dateKey),past=dateKey!==today
- const [confirm,ask]=useState(false)
- return <><div className="apart tools top"><div className="row"><h2>Movimento do dia</h2><span className="test">{past?'Consulta':closed?'Fechado':'Aberto'}</span></div><input type="date" aria-label="Data do caixa" max={today} value={dateKey} onChange={e=>{pick(e.target.value);ask(false)}}/></div>
- <div className="cols"><section className="sheet pad">
- <div className="balances">{['Entradas','Saídas','Saldo do dia'].map((v,i)=><div key={v}>{v}<b className={['green','red',''][i]}>{money([incoming,outgoing,incoming-outgoing][i])}</b></div>)}</div>
- <div className="summary">{pay.map((v,i)=><div key={v}>{v}<b>{money(sum(rows.filter(a=>a.method===i).map(a=>a.value)))}</b></div>)}</div>
- <h2>Lançamentos</h2>
- {!rows.length&&<p>Sem lançamentos neste dia.</p>}
- {rows.map(r=><div className="ledger" key={r.key}><div><b>{r.label}</b><p>{time(r.time)} · {pay[r.method]}</p></div><strong className={r.value<0?'red':'green'}>{money(r.value)}</strong></div>)}</section>
- <section className="sheet pad">
- {!closed&&!past&&<form onSubmit={async e=>{e.preventDefault();if(await send({kind:'cash',value:Math.round(Number(value.replace(',','.'))*100),reason,method,key},'Lançamento salvo')){edit('');id(token())}}}>
- <h2 className="row"><Wallet/>Novo lançamento</h2>
- <Options label="Categoria" list={categories.map((x,i)=>(i<2?'Entrada · ':'Saída · ')+x)} value={reason} set={set}/>
- <Options label="Meio" list={pay} value={method} set={select}/>
- <label>Valor (R$)<input required type="number" inputMode="decimal" min="0.01" step="0.01" max="99999.99" placeholder="0,00" value={value} onChange={e=>edit(e.target.value)}/></label>
- <button disabled={busy} className="primary wide"><Plus/>Registrar {reason<2?'entrada':'saída'}</button></form>}
- <p className="note">{past?'Consulta de dia anterior.':closed?'Reabra o caixa para concluir entregas ou fazer lançamentos.':'As vendas são registradas ao concluir a entrega. O saldo inclui o fundo de caixa e os lançamentos manuais.'}</p>
- {!past&&(confirm?<><p>Confirmar {closed?'reabertura':'fechamento'} do caixa de hoje?</p><div className="row gap"><button className="primary" disabled={busy} onClick={async()=>{if(await send({kind:closed?'reopen':'close',date:dateKey},closed?'Caixa reaberto':'Caixa fechado'))ask(false)}}>Confirmar</button><button className="soft" onClick={()=>ask(false)}>Voltar</button></div></>:<button className="soft wide" onClick={()=>ask(true)}>{closed?'Reabrir caixa':'Fechar caixa'}</button>)}
- </section></div></>
-}
+import {createHokageCash} from "./hokageCash"
+import * as runtime from "react/jsx-runtime"
+export const Cash=createHokageCash(React,runtime)
 import {purchaseTools} from "./purchases"
 export const {Purchases:Stock}=purchaseTools(React,ingredients,money,Inventory)
 function Inventory({state:s,busy,send,onReceive,lastInfo}:Ops & {onReceive:(i:number)=>void,lastInfo:(i:number)=>string}){
