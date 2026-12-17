@@ -2,7 +2,7 @@ import type { ReactNode } from "react"
 import type { Order } from "../lib/logic"
 
 export const platform = {
-  tracking: undefined as undefined | ((order:Order,compact?:boolean)=>ReactNode),
+  tracking: undefined as undefined | ((order:Order,compact?:boolean|"row")=>ReactNode),
   menuEditor: null as ReactNode,
   account: null as ReactNode,
   assets: "/",

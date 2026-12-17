@@ -11,8 +11,8 @@ import {items,places,stages,money,drivers,time} from "../lib/menu"
 
 import {Access, readLanding} from "./Access"
 
-const {Provider:TrackingProvider,Card:TrackingCard}=trackingTools(React,loadLeaflet)
-platform.tracking=(order,compact)=><TrackingCard order={order} compact={compact}/>
+const {Provider:TrackingProvider,Card:TrackingCard}=trackingTools(React,loadLeaflet,drivers)
+platform.tracking=(order,compact)=><TrackingCard key={order.id+":"+order.driver+":"+order.trip} order={order} compact={compact}/>
 const landing=readLanding()
 const supabase = createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY)
 const tabs = {gerente:[0,1,2,3,4,5,6],proprietário:[0,1,2,3,4,5,6],atendimento:[0,1],caixa:[2],estoque:[3]}

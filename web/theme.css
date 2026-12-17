@@ -226,3 +226,36 @@
 .delivery:has(.gpsCard) .grow{flex-basis:220px}
 .historyList:has(.gpsCard){max-width:680px}
 .historyList .gpsCard{margin:14px 0 0}
+
+/* O mapa completo abre sem sair da lista de entregas. */
+.deliveryActions{display:flex;align-items:center;justify-content:flex-end;gap:5px 9px;flex-wrap:wrap;max-width:100%}
+.deliveryActions>.link{padding:8px}
+.deliveryActions>small{flex-basis:100%;font-size:.81rem;line-height:1.4;text-align:right}
+.deliveryActions>div{flex-basis:100%;min-width:0}
+.gpsOpen{min-height:42px;border:1px solid #d5c1ed;color:#59268d;background:white;padding:9px 14px;font-size:.88rem;white-space:nowrap}
+.gpsOpen:hover,.gpsOpen:focus-visible{border-color:#8d61bd;background:#f1e6ff}
+.gpsCard:not(.gpsRow)>.gpsOpen{width:100%;margin-top:10px}
+.gpsCard.gpsRow{display:flex;align-items:center;justify-content:space-between;gap:8px;flex:1 1 100%;margin:0;padding:8px 9px 8px 14px;flex-wrap:wrap}
+.gpsRow>.gpsTitle{justify-content:flex-start;gap:4px 12px}
+.gpsDialog{width:min(640px,95vw);max-height:92dvh;overscroll-behavior:contain}
+.gpsDialog .gpsHead{margin-bottom:15px}
+.gpsHead small{font-size:.88rem;font-weight:550;color:#705a82}
+.gpsDialog .gpsHead h2{font-size:1.3rem;margin:3px 0 0;color:#351a51}
+.gpsDialog .gpsHead .icon{font-size:1.55rem;line-height:1;flex:none;background:#f4f0f9}
+.gpsDialog .gpsMapWrap{position:relative;border-radius:13px;margin-top:13px}
+.gpsDialog .gpsMap{height:clamp(205px,49dvh,420px)}
+.gpsDialog .gpsMap[hidden]{display:none}
+.gpsCenter{position:absolute;right:10px;top:10px;z-index:700;min-height:36px;border:1px solid #e1d8eb;box-shadow:0 2px 7px #30164320;padding:6px 11px;background:white;color:#4c2178}
+.gpsDetails{margin-top:11px;display:flex;gap:6px 12px;flex-wrap:wrap;align-items:center;justify-content:space-between;color:#584d67;font-size:.88rem}
+.gpsDetails a{color:var(--accent);font-weight:650;padding:7px 0}
+.gpsDetails a:hover{text-decoration:underline}
+.gpsEmpty{background:#f8f6fb;border-radius:14px;padding:32px 18px;margin-top:14px;display:grid;justify-items:center;text-align:center;gap:11px}
+.gpsEmpty>svg{color:#6731bb;width:30px;height:30px}
+.gpsDialog .gpsEmpty p{margin:0;max-width:40ch;font-size:.94rem;line-height:1.5}
+@media(max-width:560px){
+ .deliveryActions{justify-content:flex-start}
+ .deliveryActions>small{text-align:left}
+ .gpsRow>.gpsOpen{flex:1 0 auto}
+ .gpsDialog .gpsHead h2{font-size:1.12rem}
+ .gpsDetails a{width:100%}
+}
