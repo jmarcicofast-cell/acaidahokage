@@ -1,8 +1,9 @@
-import {items,places,pay,sum,subtotal,ingredients,drivers,day,channels,categories,reasons,type Basket} from "./menu.ts"
-export type Order=Basket & {id:number,created:number,changed:number,status:number,channel:number,key:string,total:number,delivery?:"store"|"ifood",eventId?:string,logistics?:string[],driver?:number,trip?:number,position?:number}
+import {items,places,pay,sum,ingredients,drivers,day,channels,categories,reasons,type Basket} from "./menu.ts"
+export type Listing=Pick<typeof items[number],"name"|"size"|"desc"|"price">
+export type Order=Basket & {catalog?:Listing[],id:number,created:number,changed:number,status:number,channel:number,key:string,total:number,delivery?:"store"|"ifood",eventId?:string,logistics?:string[],driver?:number,trip?:number,position?:number}
 export type Entry={key:string,time:number,label:string,method:number,value:number}
 export type Movement={key:string,time:number,label:string,delta:number[]}
-export type State={orders:Order[],cash:Entry[],stock:number[],moves:Movement[],next:number,trip:number,closed:string[]}
+export type State={catalog?:Listing[],menuVersion?:number,orders:Order[],cash:Entry[],stock:number[],moves:Movement[],next:number,trip:number,closed:string[]}
 type Action={kind:string,key:string,[field:string]:unknown}
 export class Issue extends Error{}
 function check(x:unknown,msg='Confira os dados da simulação.'):asserts x { if(!x)throw new Issue(msg) }
@@ -18,7 +19,8 @@ function recipe(o:Order){return ingredients.map((_,i)=>sum(o.q.map((v,j)=>v*item
 function insert(s:State,b:Basket,c:number,key:string,t:number){
  const {person,q,method}=b
  check(int(person,places.length-1)&&int(method,pay.length-1)&&Array.isArray(q)&&q.length===items.length&&q.every(n=>int(n,10))&&sum(q)>0&&sum(q)<=10,'Escolha de 1 a 10 itens e um perfil fictício.')
- const o:Order={id:s.next++,person,q,method,channel:c,key,total:subtotal(q)+places[person].fee,created:t,changed:t,status:0}
+ const catalog=s.catalog ?? items
+ const o:Order={catalog:s.catalog,id:s.next++,person,q,method,channel:c,key,total:sum(q.map((n,i)=>n*catalog[i].price))+places[person].fee,created:t,changed:t,status:0}
  s.orders.unshift(o)
  return o
 }
@@ -73,6 +75,7 @@ export function mutate(s:State,a:Action,t=Date.now()):{dup:boolean,id?:number}{
    // A retry can reuse an event ID or reference the same order in a new event.
    const existing=s.orders.find(o=>o.key===key||(c===1&&o.eventId===eventId))
    if(existing) return {dup:true,id:existing.id}
+   check((a.menuVersion??0)===(s.menuVersion??0),"O cardápio mudou. Atualize e confira o total antes de enviar.")
    const o=insert(s,a as unknown as Basket,c,key,t)
    o.delivery=a.delivery==='ifood'?'ifood':'store'
    if(typeof eventId==='string')o.eventId=eventId

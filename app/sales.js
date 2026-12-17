@@ -1,4 +1,5 @@
 export function salesComponents(h,useState,items,ingredients,money,day){
+  const originalItems=items.map(x=>({...x}))
   const names="Janeiro Fevereiro Março Abril Maio Junho Julho Agosto Setembro Outubro Novembro Dezembro".split(" ")
   function SalesIcon(){
     return h("svg",{className:"lucide",width:21,height:21,viewBox:"0 0 24 24",fill:"none",stroke:"currentColor",strokeWidth:2,strokeLinecap:"round", "aria-hidden":true},h("path",{d:"M3 3v18h18 M8 16v-4 M13 16V5 M18 16V9"}))
@@ -25,7 +26,7 @@ export function salesComponents(h,useState,items,ingredients,money,day){
       count++
       total+=o.total
       o.q.forEach((q,i)=>{
-        const item=items[i]
+        const item={...items[i],...(o.catalog??originalItems)[i]}
         if(!q||!item)return
         add(0,item.name,q)
         add(3,item.size,q)
@@ -53,7 +54,7 @@ export function salesComponents(h,useState,items,ingredients,money,day){
           !rows.length&&h("p",null,"Sem vendas no período."),
           ...rows.map(([name,n])=>h("div",{key:name,className:"hkRow"},name,h("b",null,n+" un."),h("i",{style:{width:100*n/rows[0][1]+"%"}}))),
           i===1&&h("p",null,"Contagem por copo que inclui o ingrediente na receita fixa."),
-          i===2&&h("p",null,"O Açaí da casa é o especial deste cardápio."))})),
+          i===2&&h("p",null,"O terceiro produto do cardápio é o especial."))})),
       h("p",null,"Somente entregas concluídas, pela data do lançamento no caixa. Valores simulados, com frete."))
   }
   return {Sales,SalesIcon}

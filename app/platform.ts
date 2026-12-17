@@ -1,6 +1,7 @@
 import type { ReactNode } from "react"
 
 export const platform = {
+  menuEditor: null as ReactNode,
   account: null as ReactNode,
   assets: "/",
   menu: "/pedir",

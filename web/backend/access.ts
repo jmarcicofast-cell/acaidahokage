@@ -1,5 +1,5 @@
 import { mutate, Issue, type State } from "../../lib/logic.ts"
-import { drivers } from "../../lib/menu.ts"
+import { drivers, items } from "../../lib/menu.ts"
 
 export type Member = { role: string, driver?: number, email: string }
 export type Store = {
@@ -19,6 +19,7 @@ export function view(store: Store, uid: string, owner: string) {
     return role === "entregador" && order.status === 3 && order.driver === member.driver
   })
   const limited = {
+    catalog:state.catalog, menuVersion:state.menuVersion,
     orders: orders.map(order => ({...order,key:order.channel === 0 ? String(order.id) : order.key})),
     ...(role === "caixa" && { cash: state.cash, closed: state.closed }),
     ...(role === "estoque" && { stock: state.stock, moves: state.moves })
@@ -30,10 +31,28 @@ export function act(store: Store, uid: string, owner: string, action: Parameters
   const {role} = view(store, uid, owner)
   const {kind} = action
   const full = role === "proprietário" || role === "gerente"
+  if(kind==="editMenu"){
+    if(!full)throw new Issue("Acesso restrito para este perfil.")
+    const s=store.state
+    if(action.version!==(s.menuVersion??0))throw new Issue("Outra pessoa alterou o cardápio. Feche e abra novamente.")
+    const index=action.index
+    if(typeof index!=="number"||!Number.isInteger(index)||index<0||index>=items.length)throw new Issue("Produto inválido.")
+    function field(value:unknown,max:number){
+      if(typeof value!=="string"||!value.trim()||value.trim().length>max)throw new Issue("Confira os campos do produto.")
+      return value.trim()
+    }
+    const price=action.price
+    if(typeof price!=="number"||!Number.isInteger(price)||price<1||price>999999)throw new Issue("Preço inválido.")
+    const next=(s.catalog??items).map(({name,size,desc,price})=>({name,size,desc,price}))
+    next[index]={name:field(action.name,70),size:field(action.size,24),desc:field(action.desc,350),price}
+    s.catalog=next
+    s.menuVersion=(s.menuVersion??0)+1
+    return {dup:false}
+  }
   if (kind === "create" && (role === "cliente" || action.channel === 0 || action.channel === undefined)) {
     if (!/^[a-zA-Z0-9_-]{8,42}$/.test(action.key)) throw new Issue("Referência inválida.")
     const {person,q,method,key} = action
-    const receipt = mutate(store.state,{kind,person,q,method,channel:0,key:uid+"-"+key})
+    const receipt = mutate(store.state,{kind,person,q,method,menuVersion:action.menuVersion,channel:0,key:uid+"-"+key})
     if(receipt.id) store.customers[receipt.id] = uid
     return receipt
   }
