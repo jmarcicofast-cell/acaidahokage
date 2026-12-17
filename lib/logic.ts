@@ -3,7 +3,7 @@ export type Listing=Pick<typeof items[number],"name"|"size"|"desc"|"price">
 export type Order=Basket & {catalog?:Listing[],id:number,created:number,changed:number,status:number,channel:number,key:string,total:number,delivery?:"store"|"ifood",eventId?:string,logistics?:string[],driver?:number,trip?:number,position?:number}
 export type Entry={key:string,time:number,label:string,method:number,value:number}
 export type Movement={key:string,time:number,label:string,delta:number[]}
-export type State={catalog?:Listing[],menuVersion?:number,orders:Order[],cash:Entry[],stock:number[],moves:Movement[],next:number,trip:number,closed:string[]}
+export type State={buying?:Buying,catalog?:Listing[],menuVersion?:number,orders:Order[],cash:Entry[],stock:number[],moves:Movement[],next:number,trip:number,closed:string[]}
 type Action={kind:string,key:string,[field:string]:unknown}
 export class Issue extends Error{}
 function check(x:unknown,msg='Confira os dados da simulação.'):asserts x { if(!x)throw new Issue(msg) }
@@ -62,8 +62,75 @@ export function seed(now=Date.now()):State{
  }
  return s
 }
+type Offer={id:string,index:number,supplier:string,brand:string,pack:number,price:number,extra:number}
+type BuyCard={index:number,qty:number,offer?:Offer}
+type Receipt=Offer & {time:number,count:number,total:number,key:string}
+type Buying={version:number,offers:Offer[],cards:BuyCard[],receipts:Receipt[]}
+function buy(s:State,a:Action,t:number){
+ const b=s.buying??={version:0,offers:[],cards:[],receipts:[]}
+ if(b.receipts.some(r=>r.key===a.key))return {dup:true}
+ check(a.version===b.version,'As compras mudaram. Confira os dados antes de salvar novamente.')
+ const i=a.index
+ check(int(i,ingredients.length-1))
+ const card=b.cards.find(c=>c.index===i)
+ function text(v:unknown){
+   check(typeof v==='string'&&v.trim().length>0&&v.trim().length<=80,'Informe fornecedor e marca.')
+   return v.trim().replace(/\s+/g,' ')
+ }
+ function quantity(n:unknown){check(int(n,999999,1),'Confira a quantidade.');return n}
+ function readOffer(index:number):Offer{
+   const supplier=text(a.supplier),brand=text(a.brand),pack=quantity(a.pack)
+   check(int(a.price,99999999,1)&&int(a.extra,99999999),'Confira preço e custos extras.')
+   const existing=b.offers.find(o=>o.index===index&&o.supplier.toLowerCase()===supplier.toLowerCase()&&o.brand.toLowerCase()===brand.toLowerCase()&&o.pack===pack)
+   const offer={supplier,brand,pack,price:a.price,extra:a.extra,index,id:existing?.id??a.key}
+   if(existing)Object.assign(existing,offer)
+   else {check(!b.offers.some(o=>o.id===a.key));b.offers.push(offer)}
+   return offer
+ }
+ switch(a.op){
+   case 'quote':readOffer(i);break
+   case 'remove':b.offers=b.offers.filter(o=>o.index!==i||o.id!==a.id);break
+   case 'plan':{
+     check(!card?.offer,'Compra já encomendada.')
+     const qty=quantity(a.qty)
+     if(card)card.qty=qty
+     else b.cards.push({index:i,qty})
+     break
+   }
+   case 'order':{
+     const offer=b.offers.find(o=>o.index===i&&o.id===a.id)
+     check(offer&&!card?.offer,'Confira a cotação e o pedido.')
+     const qty=quantity(a.qty)
+     check(Math.ceil(qty/offer.pack)*offer.pack<=999999,'Quantidade acima do limite.')
+     if(card)Object.assign(card,{qty,offer:{...offer}})
+     else b.cards.push({index:i,qty,offer:{...offer}})
+     break
+   }
+   case 'undo':{
+     check(card)
+     if(card.offer)delete card.offer
+     else b.cards=b.cards.filter(c=>c.index!==i)
+     break
+   }
+   case 'receive':{
+     const offer=readOffer(i),count=quantity(a.count),units=count*offer.pack
+     check(units<=999999,'Quantidade acima do limite.')
+     const total=offer.price*count+offer.extra
+     const delta=ingredients.map((_,index)=>index===i?units:0)
+     inventory(s,{key:'buy-'+a.key,time:t,label:'Reposição · '+ingredients[i][0]+' · '+offer.supplier,delta})
+     b.receipts.unshift({...offer,time:t,count,total,key:a.key})
+     b.cards=b.cards.filter(c=>c.index!==i)
+     break
+   }
+   default:throw new Issue('Ação de compra inválida.')
+ }
+ b.version++
+ return {dup:false}
+}
+
 export function mutate(s:State,a:Action,t=Date.now()):{dup:boolean,id?:number}{
  check(a && typeof a==='object' && typeof a.key==='string' && /^[a-zA-Z0-9_-]{8,80}$/.test(a.key))
+ if(a.kind==='buy')return buy(s,a,t)
  const k='manual-'+a.key
  if(a.kind==='create'){
    const c=a.channel
