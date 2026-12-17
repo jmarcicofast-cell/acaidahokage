@@ -30,8 +30,8 @@ export function salesComponents(h,useState,items,ingredients,money,day){
         if(!q||!item)return
         add(0,item.name,q)
         add(3,item.size,q)
-        if(item.art==="casa"||item.special)add(2,item.name,q)
-        item.use.forEach((amount,j)=>{
+        if(item.special??item.art==="casa")add(2,item.name,q);
+        (item.use??[]).forEach((amount,j)=>{
           if(amount>0&&j>0&&ingredients[j]?.[1]==="g")add(1,ingredients[j][0],q)
         })
       })
@@ -59,3 +59,4 @@ export function salesComponents(h,useState,items,ingredients,money,day){
   }
   return {Sales,SalesIcon}
 }
+
