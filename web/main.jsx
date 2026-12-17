@@ -146,7 +146,7 @@ function Store({user}){
       throw Error(reason?.error || "Falha ao acessar a loja. Verifique a conexão.")
     }
     if(!current.current || result.revision>=current.current.revision){
-      items.splice(0,items.length,...(result.state.catalog??baseMenu).map((p,i)=>({...baseMenu[i],...p})))
+      items.splice(0,items.length,...(result.state.catalog??baseMenu).map((p,i)=>({...baseMenu[i],...p,suggestion:result.state.marketing?.suggestions?.find(z=>z.i===i)})))
       current.current=result
       update(result)
     }

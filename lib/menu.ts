@@ -1,4 +1,4 @@
-export const items: {name:string,size:string,price:number,desc:string,use:number[],art:string,category?:string,weightGrams?:number,serves?:number}[] = [
+export const items: {suggestion?:{score:number,reason:string},name:string,size:string,price:number,desc:string,use:number[],art:string,category?:string,weightGrams?:number,serves?:number}[] = [
  {name:"Açaí clássico",size:"300 ml",price:1690,desc:"Açaí, banana e granola crocante.",use:[250,65,25,0,0,1],art:"classico"},
  {name:"Açaí com morango",size:"500 ml",price:2490,desc:"Açaí, morango fresco e leite em pó.",use:[410,0,0,75,20,1],art:"morango"},
  {name:"Açaí da casa",size:"700 ml",price:3190,desc:"Açaí, banana, morango, granola e leite em pó.",use:[530,70,35,60,25,1],art:"casa"}

@@ -41,9 +41,9 @@ export function BasketForm({submit,busy,shop=false}:{submit:(b:Basket)=>void,bus
   return <div className="shopgrid">
    <section id="sabores">
     <div className="apart"><h2>Escolha seu açaí</h2><small>{count===10?"Limite atingido":count+" de 10 itens"}</small></div>
-    {items.map((a,i)=>({a,i})).sort((x,y)=>(x.a.category??"").localeCompare(y.a.category??"","pt-BR")).map(({a,i})=><article key={i} className={"flavor "+a.art+(b.q[i]?" picked":"")}>
+    {items.map((a,i)=>({a,i})).sort((x,y)=>(y.a.suggestion?.score??0)-(x.a.suggestion?.score??0)||(x.a.category??"").localeCompare(y.a.category??"","pt-BR")).map(({a,i})=><article key={i} className={"flavor "+a.art+(b.q[i]?" picked":"")}>
      <div className="drawing"><img src={platform.assets+a.art+'.svg'} alt=""/></div>
-     <div className="details">
+     <div className="details">{a.suggestion&&<small style={{color:"#652885",fontWeight:700}}>Para você · {a.suggestion.reason}</small>}
       <div className="row"><h3>{a.name}</h3><small>{a.size}</small></div>
       <p>{a.desc}</p>
       {a.category&&<p className="caption">{a.category} · {a.weightGrams} g · Serve {a.serves} pessoa(s)</p>}

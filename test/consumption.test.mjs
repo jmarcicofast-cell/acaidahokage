@@ -21,7 +21,7 @@ test('Atualiza com novas entregas e evita classificar histórico parcial ou amb�
  assert.match(profile([]).label,/Aguardando/)
 })
 test('Exibe o perfil junto ao grupo do cadastro',()=>{
- const {Clients}=campaignTools((...args)=>args,v=>[v,()=>{}])
+ const {Clients}=campaignTools((...args)=>args,v=>[v==='Campanhas'?'Perfis':v,()=>{}])
  const tree=Clients({state:{marketing:{clients:[{code,count:1,group:'Novos'}],history:[]},orders:[order([2])]}})
  assert.match(JSON.stringify(tree),/Dupla . casal · inicial/)
 })
@@ -33,4 +33,18 @@ test('Conta cada sabor uma vez por entrega e preserva receitas antigas',()=>{
  assert.deepEqual(r.favorites.map(x=>x.hits),[2,1,1])
  assert.equal(r.favorites[0].name,'Nutella')
  assert.equal(profile([order([0,1])]).favorites.some(x=>x.name==='Morango'),true)
+})
+
+import {whatsappAudience} from '../app/campaigns.js'
+test('Filtra preferência, consentimento e telefone duplicado',()=>{
+ const rows=[{whatsapp:'5521999999999'},{whatsapp:'5521999999999'},{enabled:true},{whatsapp:'5521988888888'}]
+ const map=new Map(rows.slice(0,3).map(r=>[r,{favorites:[{name:'Morango'}]}]))
+ assert.deepEqual(whatsappAudience(rows,map,'morango'),[rows[0]])
+ assert.equal(whatsappAudience(rows,map,'').length,2)
+})
+test('Abre a área de WhatsApp sem expor conversas sem mensagem',()=>{
+ const {Clients}=campaignTools((...args)=>args,v=>[v==='Campanhas'?'WhatsApp':v,()=>{}])
+ const tree=JSON.stringify(Clients({state:{marketing:{clients:[],history:[]},orders:[]}}))
+ assert.match(tree,/Todos os sabores/)
+ assert.doesNotMatch(tree,/wa.me\//)
 })
