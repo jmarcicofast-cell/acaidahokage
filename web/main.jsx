@@ -1,6 +1,7 @@
 import {useState,useEffect,useRef} from "react"
 import {createRoot} from "react-dom/client"
 import {createClient} from "@supabase/supabase-js"
+import {DriverTrip} from "../app/sections"
 import Home from "../app/page"
 import {Shop} from "../app/shared"
 import {platform} from "../app/platform"
@@ -111,8 +112,11 @@ function Account({user,team,run,access,error,onClose,signOut}){
 }
 
 function Orders({orders,driver,run}){
+  if(driver)orders=[...orders].sort((a,b)=>(a.trip??0)-(b.trip??0)||(a.position??0)-(b.position??0))
+
   return <section className="historyList">
     <h2>{driver?"Minhas entregas":"Meus pedidos"}</h2>
+    {driver && <DriverTrip orders={orders}/>}
     {!orders.length && <p>{driver?"Nenhuma entrega atribuída.":"Você ainda não fez pedidos."}</p>}
     {orders.map(o=><article className="sheet" key={o.id}>
       <div className="apart"><b>#{o.id} · {stages[o.status]}</b><span>{money(o.total)}</span></div>

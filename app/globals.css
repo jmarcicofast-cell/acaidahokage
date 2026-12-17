@@ -318,3 +318,14 @@ body:has(.shop){background:#faf9fc}
 .shop header .test{padding:5px;gap:3px}
 }
 @media(max-width:365px){.shop header .test svg{display:none}.shop header{font-size:.88rem}.drawing{width:22%}}
+
+.hkTrip{min-width:0}.hkSummary,.hkReturn,.hkKey{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}
+.hkSummary,.hkReturn{padding:14px;border-radius:14px;background:#f4effc;color:#432267;font-size:.9rem;margin:14px 0}
+.hkSummary strong{display:block;font-size:1.24rem;margin-top:4px}
+.hkRoad{height:clamp(320px,46vh,490px);border-radius:16px;isolation:isolate;margin:16px 0 10px}
+.hkPin{background:#7025b4;color:white;border:2px solid white;border-radius:18px;font:bold 15px/28px system-ui;text-align:center;box-shadow:0 2px 7px #25103755}
+.hkPin.base{background:#301542}.hkKey{justify-content:start;gap:18px;font-size:.9rem}
+.hkKey b:before{content:"";display:inline-block;width:22px;margin:0 6px 4px 0;border-top:4px solid #7025b4}
+.hkKey b+b:before{border-top:4px dashed #087866}
+.hkTrip small{color:#5a327e;font-size:.88rem}.hkReturn{background:#e5f7f0;color:#085c50;font-size:1rem}
+.hkTrip a.soft{display:inline-flex;margin:6px 0;padding:10px 12px}

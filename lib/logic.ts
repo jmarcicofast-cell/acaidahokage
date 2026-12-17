@@ -133,7 +133,7 @@ export function route(orders:Order[]){
  let best=Infinity,seq:number[]=[]
  function visit(last:number,left:number[],path:number[],km:number){
   if(km>=best)return
-  if(!left.length){best=km;seq=path;return}
+  if(!left.length){const total=km+dist[last][0];if(total<best){best=total;seq=path}return}
   for(const n of left)visit(n,left.filter(x=>x!==n),[...path,n],km+dist[last][n])
  }
  if(orders.length>8)throw new Issue('Selecione até 8 entregas.')
