@@ -101,3 +101,20 @@ globalThis.window={addEventListener(){},removeEventListener(){}}
 collect(view,"button")[0].props.onClick()
 assert.match(draw().props.className,/hkFull/)
 console.log("Atualização, clique e maximização OK")
+
+const now=Date.now()
+const timed=(age,id=1)=>({id,person:0,created:now-age*60000,status:2,changed:now})
+for(const [age,level] of [[0,0],[34,0],[35,1],[39,1],[40,2],[45,2],[46,3],[90,3]]){
+ assert.equal(ui.priority(timed(age),now,45).level,level)
+}
+assert.equal(ui.priority(timed(47),now,45).details,"2 min de atraso")
+assert.equal(ui.priority(timed(47),now,60).level,0)
+assert.equal(ui.priority({...timed(47),status:3},now,45).level,3)
+assert.equal(ui.priority({},now,45).level,4)
+activeOrders=[timed(1,9),timed(50,45),timed(37,8),timed(42,2)]
+const sortedView=draw()
+const lines=collect(sortedView,"label").filter(row=>row.props?.className?.includes("hkOrder"))
+assert.deepEqual(lines.map(row=>row.props.key),[45,2,8,9])
+assert.equal(new Set(lines.map(row=>collect(row,"b")[0].props.style.color)).size,4)
+assert.equal([...events.keys()][0].startsWith("Rua 0 · #45"),true)
+console.log("Prazos, prioridades, mudança de etapa e ordenação OK")

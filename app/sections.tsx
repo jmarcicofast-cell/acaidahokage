@@ -6,7 +6,7 @@ import {storeQueue,type State} from "@/lib/logic"
 import {Options,token} from "./shared"
 
 import {roundTripTools} from "./roundTrip"
-export const {Circuit,DriverTrip,LiveMap,canGroup}=roundTripTools(React,places,loadLeaflet)
+export const {WaitBadge,Circuit,DriverTrip,LiveMap,canGroup}=roundTripTools(React,places,loadLeaflet)
 export type Ops={state:State,busy:boolean,now:number,send:(action:Record<string,unknown>,message:string)=>Promise<boolean>}
 function stamp(t:number){return day(t).slice(5).split('-').reverse().join('/')+' · '+time(t)}
 export function Trips({state,send,busy}:Ops){

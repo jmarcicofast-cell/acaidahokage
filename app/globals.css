@@ -347,3 +347,16 @@ body:has(.shop){background:#faf9fc}
 .hkFull .hkLiveMap,.hkFull .hkRoad{height:100%;margin:0;min-height:0}.hkFull .hkPanel{display:flex;flex-direction:column;min-height:0;overflow:auto}.hkFull .hkRows{flex:1;max-height:none;min-height:100px}
 .hkFull .hkBar{margin:4px 0}.hkFull .hkLegend{margin:8px 0 12px}
 @media(max-width:730px){.hkFull{padding:10px}.hkFull .hkWorkspace{grid-template-columns:1fr;grid-template-rows:minmax(190px,55%) minmax(150px,1fr);gap:4px;min-height:370px}.hkFull .hkPanel p,.hkFull small{display:none}.hkFull .hkLegend{font-size:.81rem;gap:4px 9px}.hkFull .hkRows{min-height:60px}}
+
+.hkLimit{display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap;color:#53465e;font-size:.86rem}
+.hkLimit label{display:flex;align-items:center;gap:8px;font-weight:600;margin:0}
+.hkLimit select{width:auto;padding:6px 10px;font-size:.9rem}
+.hkLive .hkLegend{gap:6px 12px;margin:8px 0 12px}
+.hkLive .hkLegend span{display:flex;align-items:center;gap:3px}
+.hkLive .hkLegend i{margin-right:2px}
+.hkWait{border-left:4px solid var(--priority);display:grid;gap:3px;margin:10px 0;padding:7px 10px;border-radius:6px;background:#f8f7fa;font-size:.875rem;line-height:1.35;color:#41364b}
+.hkWait b{color:var(--priority)}
+.hkOrder .hkAge{font-size:.875rem;font-weight:650;line-height:1.35}
+.hkLive .hkChips span{font-size:13px;padding:0 6px;line-height:22px}
+.hkLegend span[title]{cursor:help}
+@media(max-width:520px){.hkLimit{gap:4px}.hkLive .hkLegend{display:grid;grid-template-columns:1fr 1fr;font-size:.83rem}.hkFull .hkLimit{font-size:.8rem}}

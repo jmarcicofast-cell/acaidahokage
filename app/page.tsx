@@ -4,7 +4,7 @@ import {useEffect,useState,useRef,type ReactNode} from "react"
 import {Bike,Bot,Boxes,Check,ChefHat,CircleCheck,ClipboardList,Clock3,History,Inbox,LayoutGrid,Link2,MapPin,PackageCheck,Plus,RefreshCw,Route,Search,ShoppingBag,Store,Wallet,WalletCards,X} from "lucide-react"
 import {items,places,pay,sum,time,day,channels,drivers,ingredients,stages,money,type Basket} from "@/lib/menu"
 import {replayPlacement,type Order,type State} from "@/lib/logic"
-import {Cash,Stock,Trips,type Ops} from "./sections"
+import {WaitBadge,Cash,Stock,Trips,type Ops} from "./sections"
 import {BasketForm,Notice,request,token} from "./shared"
 
 import {createElement} from "react"
@@ -34,7 +34,7 @@ function Card({o,view,next,busy}:{o:Order,view:()=>void,next:()=>void,busy:boole
  <h3>{p.name}</h3>
  <div className="where"><MapPin/>{p.district}</div>
  <div className="lines">{o.q.map((n,i)=>n>0&&<div key={i}><b>{n}×</b> {items[i].name} <small>{items[i].size}</small></div>)}</div>
- <div className="apart foot"><span className="row"><Clock3/>{time(o.created)}</span><strong>{money(o.total)}</strong></div>
+ <WaitBadge order={o}/><div className="apart foot"><span className="row"><Clock3/>{time(o.created)}</span><strong>{money(o.total)}</strong></div>
  {(o.channel===1||o.status===3)&&<div className="where carrier"><Bike/> {o.delivery==='ifood'?'Entrega pelo iFood':o.status===3?drivers[o.driver!]:'Entrega pela loja'}</div>}
  </button>
  <button className="move" disabled={busy} onClick={next}>{actionTitle(o)}</button></article>
@@ -42,7 +42,7 @@ function Card({o,view,next,busy}:{o:Order,view:()=>void,next:()=>void,busy:boole
 function Board({state:s,open,send,busy}:{state:State,open:(o:Order)=>void,send:Ops['send'],busy:boolean}){
  const [query,search]=useState(''),[channel,select]=useState(-1),[history,show]=useState(false)
  const filtered=s.orders.filter(o=>(channel<0||o.channel===channel)&&strip('#'+o.id+' '+places[o.person].name+' '+places[o.person].district).includes(strip(query.trim())))
- const active=filtered.filter(o=>o.status<4), past=filtered.filter(o=>o.status>=4).sort((a,b)=>b.changed-a.changed)
+ const active=filtered.filter(o=>o.status<4).sort((a,b)=>a.created-b.created||a.id-b.id), past=filtered.filter(o=>o.status>=4).sort((a,b)=>b.changed-a.changed)
  const today=day(Date.now())
  const sold=s.orders.filter(o=>o.status===4&&day(o.changed)===today)
  const stats=[

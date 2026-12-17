@@ -63,7 +63,31 @@ export function roundTripTools(React,places,loadLeaflet){
    }),h("a",{className:"soft",href:"https://www.google.com/maps/dir/?api=1&travelmode=two-wheeler&destination="+shop,target:"_blank",rel:"noreferrer"},"Voltar à loja simulada"))
  }
  const stages=["Novo","Em preparo","Pronto","Em entrega"]
- const colors=["#2353ae","#a34a07","#087650","#605772"]
+ const colors=["#08734e","#936500","#c14703","#b31332","#615a70"]
+ const labels=["No prazo","Atenção","Urgente","Atrasado","Sem horário"]
+ const limits=[15,20,25,30,35,40,45,50,55,60,75,90,120]
+ const limitKey="hokage.deliveryMinutes"
+ function readLimit(){
+   try{const n=Number(localStorage.getItem(limitKey));if(limits.includes(n))return n}catch{}
+   return 45
+ }
+ function priority(o,now,limit){
+   if(!Number.isFinite(o.created))return {level:4,age:"",details:"Sem horário"}
+   const elapsed=Math.max(0,now-o.created)
+   const left=limit*60000-elapsed
+   const level=left<0?3:left<=300000?2:left<=600000?1:0
+   const age=Math.floor(elapsed/60000)+" min"
+   const details=left<0?Math.ceil(-left/60000)+" min de atraso":left===0?"Prazo agora":"Restam "+Math.ceil(left/60000)+" min"
+   return {level,age,details}
+ }
+ function oldest(a,b){return (a.created??Infinity)-(b.created??Infinity)||a.id-b.id}
+ function WaitBadge({order}){
+   const limit=readLimit()
+   const info=priority(order,Date.now(),limit)
+   return h("span",{className:"hkWait",style:{"--priority":colors[info.level]},title:"Prazo de referência de "+limit+" min desde o pedido"},
+     h("b",null,labels[info.level]+(info.age?" · "+info.age:"")),info.age&&h("span",null,info.details))
+ }
+
  const visibleOrders=orders=>orders.filter(o=>o.status>=0&&o.status<=3)
  const canGroup=o=>o.delivery!=="ifood"&&o.status>=0&&o.status<=2
  const stage=o=>stages[o.status]+(o.delivery==="ifood"?" · iFood":"")
@@ -84,7 +108,12 @@ export function roundTripTools(React,places,loadLeaflet){
    const box=useRef(null),ref=useRef(null)
    const [ready,enable]=useState(false),[error,fail]=useState(false),[retry,reload]=useState(0)
    const [focus,pick]=useState(null)
-   const active=visibleOrders(orders)
+   const [limit,changeLimit]=useState(readLimit())
+   const now=Date.now()
+   const active=visibleOrders(orders).sort(oldest)
+   const info=new Map(active.map(o=>[o.id,priority(o,now,limit)]))
+   const timing=active.map(o=>{const x=info.get(o.id);return x.level+":"+x.age+":"+x.details}).join("|")
+   const tone=o=>colors[info.get(o.id).level]
    const key=active.map(o=>[o.id,o.person,o.status,o.delivery].join(":")).join(";")
    const selected=current.join(",")
    const toggle=o=>{
@@ -117,10 +146,10 @@ export function roundTripTools(React,places,loadLeaflet){
      for(const group of groups(active)){
        const person=group[0].person,pt=coords(person)
        bounds.push(pt)
-       const title=places[person].street+" · "+group.map(o=>"#"+o.id+" "+stage(o)).join(", ")
-       const chips=group.slice(0,3).map(o=>'<span data-order="'+Number(o.id)+'" class="'+(current.includes(o.id)?'picked':'')+'" style="background:'+colors[o.status]+'">'+(current.includes(o.id)?'✓ ':'')+'#'+Number(o.id)+'</span>').join("")
+       const title=places[person].street+" · "+group.map(o=>"#"+o.id+" "+stage(o)+(info.get(o.id).age?" · "+info.get(o.id).age+" · "+info.get(o.id).details:"")).join(", ")
+       const chips=group.slice(0,3).map(o=>'<span data-order="'+Number(o.id)+'" class="'+(current.includes(o.id)?'picked':'')+'" style="background:'+tone(o)+'">'+(current.includes(o.id)?'✓ ':'')+'#'+Number(o.id)+(info.get(o.id).age?' · '+info.get(o.id).age.replace(" min","min"):'')+'</span>').join("")
        const html='<div class="hkChips">'+chips+(group.length>3?'<span>+'+(group.length-3)+'</span>':'')+'</div>'
-       const icon=L.divIcon({className:"delivery-pin",html,iconSize:[76,Math.min(group.length,4)*27]})
+       const icon=L.divIcon({className:"delivery-pin",html,iconSize:[122,Math.min(group.length,4)*27]})
        const marker=L.marker(pt,{icon,title,riseOnHover:true,zIndexOffset:group.some(o=>current.includes(o.id))?500:0}).addTo(layer)
        marker.on("click",event=>{
          pick(person)
@@ -129,14 +158,19 @@ export function roundTripTools(React,places,loadLeaflet){
          else map.setView(pt,Math.max(16,map.getZoom()))
        })
      }
-     ctx.fit=()=>map.fitBounds(bounds,{padding:[54,62],maxZoom:15,animate:false})
+     ctx.fit=()=>map.fitBounds(bounds,{padding:[70,62],maxZoom:15,animate:false})
      if(ctx.key!==key){ctx.fit();ctx.key=key}
-   },[ready,key,selected])
-   const rows=active.slice().sort((a,b)=>Number(b.person===focus)-Number(a.person===focus))
+   },[ready,key,selected,timing])
+   const rows=active
    const pending=active.filter(o=>current.includes(o.id)&&o.status!==2).length
    return h("div",{className:"hkLive"+(large?" hkFull":"")},
      h("div",{className:"hkBar"},h("b",{"aria-live":"polite"},"Pedidos no mapa ("+active.length+")"),button),
-     h("div",{className:"hkLegend"},...stages.map((label,i)=>h("span",{key:i},h("i",{style:{background:colors[i]}}),label+" "+active.filter(o=>o.status===i).length))),
+     h("div",{className:"hkLimit"},h("label",null,"Prazo",h("select",{value:limit,onChange:e=>{const value=Number(e.target.value);changeLimit(value);try{localStorage.setItem(limitKey,String(value))}catch{}}},...limits.map(n=>h("option",{key:n,value:n},n+" min")))),h("span",null,"Neste navegador · mais antigos primeiro")),
+     h("div",{className:"hkLegend"},...[3,2,1,0,4].map(i=>{
+       const count=active.filter(o=>info.get(o.id).level===i).length
+       if(i===4&&!count)return null
+       return h("span",{key:i},h("i",{style:{background:colors[i]}}),["No prazo","Faltam 6–10 min","Faltam até 5 min","Atrasados","Sem horário"][i]+" ("+count+")")
+     })),
      h("div",{className:"hkWorkspace"},
        h("div",{className:"hkCanvas"},h("div",{ref:box,className:"hkLiveMap","aria-label":"Mapa dos pedidos ativos"}),
          !error&&h("button",{className:"soft hkFit",onClick:()=>ref.current?.fit?.()},"Ver todos"),
@@ -148,7 +182,7 @@ export function roundTripTools(React,places,loadLeaflet){
            !active.length&&h("p",null,"Os novos pedidos aparecerão aqui automaticamente."),
            ...rows.map(o=>h("label",{key:o.id,className:"hkOrder"+(current.includes(o.id)?" chosen":"")+(focus===o.person?" focused":"")},
              h("input",{type:"checkbox",checked:current.includes(o.id),disabled:!canGroup(o)||current.length>=8&&!current.includes(o.id),onChange:()=>toggle(o)}),
-             h("span",null,h("b",{style:{color:colors[o.status]}},"#"+o.id+" · "+stage(o)),h("span",null,places[o.person].street+" · "+places[o.person].district))))),
+             h("span",null,h("b",{style:{color:tone(o)}},"#"+o.id+" · "+stage(o)),h("span",{className:"hkAge",style:{color:tone(o)}},info.get(o.id).age?info.get(o.id).age+" de espera · "+info.get(o.id).details:"Sem horário"),h("span",null,places[o.person].street+" · "+places[o.person].district))))),
          large&&h("button",{className:"primary wide",onClick:close},"Ver circuito e entregador"))),
      h("small",null,"Simulação · pontos fictícios. Entregas do iFood e pedidos em trânsito são apenas para consulta."))
  }
@@ -257,5 +291,5 @@ export function roundTripTools(React,places,loadLeaflet){
      h("div",{className:"hkReturn"},h("b",null,"Retorno à loja"),route&&h("span",null,km(legs.at(-1).distance)+" · "+minutes(legs.at(-1).duration))),
      h("button",{className:"primary wide",disabled:busy,onClick:()=>start(stops.flat().map(o=>o.id))},orders.some(o=>o.status!==2)?"Aguardando pedidos prontos":"Iniciar rota com "+driver))
  }
- return {Circuit,DriverTrip,LiveMap,canGroup,visibleOrders,solve,planTrip,links}
+ return {WaitBadge,priority,oldest,Circuit,DriverTrip,LiveMap,canGroup,visibleOrders,solve,planTrip,links}
 }
