@@ -1,3 +1,32 @@
+export function consumptionProfiles(clients,orders){
+ const profiles=new Map()
+ for(const client of clients){
+  const id=client.code
+  profiles.set(id,profiles.has(id)?null:{counts:[0,0,0],account:null,n:0})
+ }
+ for(const o of orders){
+  if(o.status!==4||o.channel!==0||!Array.isArray(o.q))continue
+  // The store prefixes direct order keys with the authenticated account UUID.
+  const match=/^hokage-demo:0:([a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12})-/i.exec(o.key)
+  if(!match)continue
+  const code=match[1].slice(0,8), row=profiles.get(code)
+  if(!row)continue
+  if(row.account && row.account!==match[1]){profiles.set(code,null);continue}
+  row.account=match[1]
+  const units=o.q.reduce((a,b)=>a+b,0)
+  if(!Number.isInteger(units)||units<1)continue
+  row.counts[Math.min(units,3)-1]++
+  row.n++
+ }
+ return clients.map(({code,count})=>{
+  const row=profiles.get(code)
+  if(!count)return {label:'Aguardando primeira entrega'}
+  if(!row||row.n!==count)return {label:'Histórico incompleto'}
+  const {counts,n}=row, max=Math.max(...counts)
+  const label=max*2<=n?'Variado':['Individual','Dupla / casal','Grupo · família ou trabalho'][counts.indexOf(max)]
+  return {label,counts,n}
+ })
+}
 export function campaignTools(h,useState){
  const css=h('style',null,`
  .hkmsg{display:grid;gap:16px;color:#321f46;font-size:15px;text-align:left;min-width:0}
@@ -25,6 +54,13 @@ export function campaignTools(h,useState){
   const [group,choose]=useState('Todos'),[msg,write]=useState(''),[review,set]=useState(null)
   const data=state.marketing
   if(!data?.clients)return h('p',null,'Carregando clientes…')
+  const profiles=consumptionProfiles(data.clients,state.orders||[])
+  const byClient=new Map(data.clients.map((r,i)=>[r,profiles[i]]))
+  function profile({label,counts,n}){
+   return h('div',{style:{marginTop:7}},
+    h('strong',{style:{color:'#602990',fontSize:14}},label+(counts&&n<3?' · inicial':'')),
+    counts&&h('div',null,h('small',null,'1 item: '+counts[0]+'  ·  2 itens: '+counts[1]+'  ·  3 ou mais: '+counts[2])))
+  }
   const filter=g=>data.clients.filter(r=>g==='Todos'||r.group===g)
   const rows=filter(group),total=rows.filter(r=>r.enabled).length
   const samples={'Boas-vindas':'Boas-vindas ao Açaí da Hokage! Monte seu açaí com os seus complementos favoritos.','Promoção':'Tem oferta nova na Hokage! Confira as condições no cardápio de hoje.','Reativação':'Que saudade! Que tal repetir seu açaí favorito hoje?'}
@@ -43,8 +79,8 @@ export function campaignTools(h,useState){
      !total&&h('p',null,'Nenhum cliente deste público autorizou promoções no app.'),
      review&&review.total!==total&&h('p',null,'O público mudou. Volte e revise.'),
      h('div',{className:'actions'},review?button('Editar',()=>set(null),busy):null,review?button('Confirmar envio para '+total,confirm,busy||total!==review.total,true):button('Revisar envio',()=>set({total,key:crypto.randomUUID()}),!total||!msg.trim()||busy,true))),
-    h('article',null,h('h2',null,group+' · '+rows.length),h('small',null,'Contas com pedido ou preferência registrada'),
-     h('div',{className:'entries'},!rows.length&&h('p',null,'Nenhum cliente neste grupo.'),...rows.map(r=>h('div',{className:'entry',key:r.code},h('b',null,'#'+r.code+' · '+r.group),h('br'),h('small',null,r.count+' compra(s)'+(r.last?' · Última em '+date(r.last):'')+' · '+(r.enabled?'Autorizado':'Sem permissão'))))))),
+    h('article',null,h('h2',null,group+' · '+rows.length),h('small',null,'Perfil estimado pelo tamanho de mais da metade dos pedidos entregues. Sem maioria, o perfil é variado. Até duas entregas, a estimativa é inicial.'),
+     h('div',{className:'entries'},!rows.length&&h('p',null,'Nenhum cliente neste grupo.'),...rows.map(r=>h('div',{className:'entry',key:r.code},h('b',null,'#'+r.code+' · '+r.group),h('br'),h('small',null,r.count+' compra(s)'+(r.last?' · Última em '+date(r.last):'')+' · '+(r.enabled?'Autorizado':'Sem permissão')),profile(byClient.get(r))))))),
    h('article',null,h('h2',null,'Últimas campanhas'),!data.history.length&&'Nenhuma campanha enviada.',...data.history.map(c=>h('div',{className:'entry',key:c.key},h('small',null,date(c.at)+' · '+c.group+' · '+c.total+' destinatário(s)'),h('p',null,c.text)))))
  }
  function Mail({data,run}){

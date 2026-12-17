@@ -1,0 +1,27 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {consumptionProfiles,campaignTools} from '../app/campaigns.js'
+const code='12345678'
+const order=(q,status=4,id=code)=>({q,status,channel:0,key:'hokage-demo:0:'+id+'-1234-1234-1234-123456789abc-orderkey'})
+const profile=(orders,count=orders.length)=>consumptionProfiles([{code,count}],orders)[0]
+test('Soma unidades apenas de entregas da conta',()=>{
+ const p=profile([order([1,1]),order([2]),order([4]),order([1],5),order([1],3),order([1],4,'abcdefgh')],3)
+ assert.deepEqual(p.counts,[0,2,1])
+ assert.equal(p.label,'Dupla / casal')
+})
+test('Atualiza com novas entregas e evita classificar histórico parcial ou ambíguo',()=>{
+ const orders=[order([1])]
+ assert.equal(profile(orders).label,'Individual')
+ orders.push(order([3]))
+ assert.equal(profile(orders).label,'Variado')
+ orders.push(order([2,2]))
+ assert.match(profile(orders).label,/Grupo/)
+ assert.equal(profile(orders,4).counts,undefined)
+ assert.equal(consumptionProfiles([{code,count:3},{code,count:3}],orders)[0].counts,undefined)
+ assert.match(profile([]).label,/Aguardando/)
+})
+test('Exibe o perfil junto ao grupo do cadastro',()=>{
+ const {Clients}=campaignTools((...args)=>args,v=>[v,()=>{}])
+ const tree=Clients({state:{marketing:{clients:[{code,count:1,group:'Novos'}],history:[]},orders:[order([2])]}})
+ assert.match(JSON.stringify(tree),/Dupla . casal · inicial/)
+})
