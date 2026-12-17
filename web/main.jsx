@@ -1,7 +1,9 @@
 import {createElement as h,useState,useEffect,useRef} from "react"
 import {createRoot} from "react-dom/client"
 import {createClient} from "@supabase/supabase-js"
-import {DriverTrip} from "../app/sections"
+import {DriverTrip,loadLeaflet} from "../app/sections"
+import * as React from "react"
+import {trackingTools} from "./Tracking"
 import Home from "../app/page"
 import {Shop} from "../app/shared"
 import {platform} from "../app/platform"
@@ -9,6 +11,8 @@ import {items,places,stages,money,drivers,time} from "../lib/menu"
 
 import {Access, readLanding} from "./Access"
 
+const {Provider:TrackingProvider,Card:TrackingCard}=trackingTools(React,loadLeaflet)
+platform.tracking=(order,compact)=><TrackingCard order={order} compact={compact}/>
 const landing=readLanding()
 const supabase = createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY)
 const tabs = {gerente:[0,1,2,3,4,5,6],proprietário:[0,1,2,3,4,5,6],atendimento:[0,1],caixa:[2],estoque:[3]}
@@ -121,7 +125,7 @@ function Orders({orders,driver,run}){
     {orders.map(o=><article className="sheet" key={o.id}>
       <div className="apart"><b>#{o.id} · {stages[o.status]}</b><span>{money(o.total)}</span></div>
       <p>{time(o.created)} · {places[o.person].street} · {places[o.person].district}</p>
-      {driver && <button className="primary gap" onClick={()=>run({kind:"advance",id:o.id,from:3,key:crypto.randomUUID()})}>Concluir entrega</button>}
+      {driver && <TrackingCard order={o} finish={()=>run({kind:"advance",id:o.id,from:3,key:crypto.randomUUID()})}/>}
     </article>)}
   </section>
 }
@@ -176,7 +180,8 @@ function Store({user}){
   }
   const accountButton=<AccountButton user={user} role={role} onOpen={()=>open(true)}/>
   platform.account=management ? accountButton : null
-  return <div className={management?"management":""}>
+  return <TrackingProvider client={supabase} role={role} orders={data?.state.orders??[]}>
+   <div className={management?"management":""}>
     {data && !management && <div className="profileBar">
       {driver && <img className="profileLogo" src="./public/logo-hokage.webp" alt="Açaí da Hokage"/>}
       {tabs[role] && <a href="./" className="link">Voltar ao painel</a>}
@@ -191,7 +196,8 @@ function Store({user}){
       : <>{!driver && <Shop/>}<Orders driver={driver} orders={data.state.orders} run={run}/></>}
     {profile && data && <Account user={user} access={role} team={data.team} run={run} error={error}
       onClose={()=>open(false)} signOut={signOut}/>}
-  </div>
+   </div>
+  </TrackingProvider>
 }
 
 createRoot(document.getElementById("root")).render(

@@ -4,6 +4,7 @@ import {Bike,Check,Plus,Route,Wallet,Boxes,TriangleAlert} from "lucide-react"
 import {drivers,places,ingredients,day,time,sum,money,pay,categories,reasons} from "@/lib/menu"
 import {storeQueue,driverBusy,type State,type Order} from "@/lib/logic"
 import {Options,token} from "./shared"
+import {platform} from "./platform"
 
 import {roundTripTools} from "./roundTrip"
 export const {WaitBadge,Circuit,DriverTrip,LiveMap,canGroup}=roundTripTools(React,places,loadLeaflet)
@@ -24,7 +25,7 @@ export function Trips({state,send,busy}:Ops){
  </section>
  <section className="sheet pad"><h2 className="row"><Bike/>Em entrega ({out.length})</h2>
  {!out.length&&<p>Nenhum pedido a caminho.</p>}
- {out.map(o=><div className="delivery" key={o.id}><div className="grow"><b>#{o.id} · {places[o.person].name}</b><p>{places[o.person].street} · {places[o.person].district}</p><p>{drivers[o.driver!]} {o.trip&&'· Rota '+o.trip+' · Parada '+o.position} · {pay[o.method]} · {money(o.total)}</p></div>
+ {out.map(o=><div className="delivery" key={o.id}><div className="grow"><b>#{o.id} · {places[o.person].name}</b><p>{places[o.person].street} · {places[o.person].district}</p><p>{drivers[o.driver!]} {o.trip&&'· Rota '+o.trip+' · Parada '+o.position} · {pay[o.method]} · {money(o.total)}</p>{platform.tracking?.(o,true)}</div>
  <div><button disabled={busy} className="soft" onClick={()=>send({kind:'advance',id:o.id,from:3},'Entrega concluída e venda registrada')}>Concluir</button><TransferDelivery key={o.id+':'+o.driver+':'+o.trip} order={o} state={state} busy={busy} send={send}/></div></div>)}</section></div>
  <section className="sheet pad"><h2>Circuito de entregas</h2>
  <Circuit key={selected.map(o=>o.id+"-"+o.person).join(",")} orders={selected} driver={drivers[driver]} busy={busy||active||selected.some(o=>o.status!==2)} start={async(ids:number[])=>{if(await send({kind:'dispatch',ids,driver},'Rota iniciada por '+drivers[driver]))set([])}}/></section></div>
@@ -85,7 +86,7 @@ function Inventory({state:s,busy,send,onReceive,lastInfo}:Ops & {onReceive:(i:nu
 
 
 let leafletReady: Promise<any> | undefined
-function loadLeaflet(){
+export function loadLeaflet(){
  if(!leafletReady){
   leafletReady=Promise.all(["css","js"].map(ext=>new Promise<void>((resolve,reject)=>{
    const css=ext==="css"

@@ -6,6 +6,18 @@ No primeiro acesso, escolha **Criar conta**, confirme o e-mail e entre com a sen
 
 A loja do GitHub Pages usa o Supabase para autenticação e para os dados compartilhados da simulação. O código da interface fica em `web/main.jsx` e o da função `hokage-store` em `web/backend`. A versão privada do ChatGPT Sites descrita abaixo tem dados independentes.
 
+## GPS no painel da loja
+
+Na versão do GitHub Pages, o proprietário vincula a conta em **Minha conta → Gerenciar equipe → Entregador**. Ao despachar um pedido da loja, o card sinaliza a espera pela retirada. A entrega pelo iFood segue separada.
+
+Em **Minhas entregas**, o entregador toca em **Confirmar retirada e iniciar GPS** para cada pedido retirado e permite a localização. Mesmo na simulação, essa posição é real. Mantenha a aba visível e o celular desbloqueado. Navegar em outro app ou bloquear a tela pode suspender o envio. É possível pausar e retomar o GPS. Outra aba ou outro aparelho só inicia o envio mediante ativação.
+
+O proprietário, o gerente e o atendimento acompanham no quadro, nos detalhes e na aba Entregas. O GPS é independente dos endereços simulados do circuito. O mapa usa o Leaflet e as imagens do OpenStreetMap. O link para o Google Maps envia a posição ao abrir. Após 30 segundos sem nova medição, o card indica a última posição conhecida.
+
+Para uma instalação nova, aplique `web/backend/tracking.sql` depois de `web/backend/schema.sql`. A tabela de rastreio recebe apenas a última leitura de cada entrega ativa. O gatilho da loja encerra o acesso e remove essa posição ao concluir, cancelar ou trocar o entregador. A transferência exige nova retirada. O PostgreSQL valida os acessos e o Supabase Realtime envia as mudanças ao painel. Se a conexão em tempo real falhar, a tela consulta o banco periodicamente.
+
+Execute `web/backend/tracking.test.sql` apenas em um banco de teste, com rollback. Em dois navegadores, confira o card antes da retirada, permissão negada, deslocamento, perda de sinal, retomada, transferência e encerramento. Ao testar vários pedidos na mesma rota, concluir um deve manter o GPS dos demais que já foram retirados.
+
 ## Prévia privada do ChatGPT Sites
 
 Prévia privada de uma operação exclusivamente por delivery. Apenas simulação. O projeto anterior continua independente. Não há importação, integração com iFood, cobrança, despacho real ou comunicação externa com clientes.

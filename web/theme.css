@@ -193,3 +193,36 @@
   .accessContent {padding:22px 17px 15px}
   .access .accessLink,.accessFoot {font-size:.86rem}
 }
+
+/* Delivery tracking */
+.gpsCard{margin:12px 0 4px;padding:13px 14px;border:1px solid #e7def4;border-radius:13px;background:#faf8fe;min-width:0;line-height:1.4}
+.gpsTitle,.gpsFooter{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:4px 9px}
+.gpsTitle strong{display:inline-flex;align-items:center;gap:8px;color:#59348b;font-size:.9rem;font-weight:680}
+.gpsTitle i{background:currentColor;box-shadow:0 0 0 4px #7034b410;width:8px;height:8px;border-radius:50%;margin-left:3px;flex:none}
+.gpsTitle time,.gpsFooter{color:#5d566b;font-variant-numeric:tabular-nums;font-size:.81rem}
+.gpsCard p,.delivery .gpsCard p{font-size:.85rem;line-height:1.46;margin:7px 0 0;color:#574b68}
+.gpsCard p.red{color:#a61e43}
+.gpsCard .primary{margin-top:12px}
+.gpsCard .link{padding:8px 10px 8px 0}
+.gpsFooter{margin-top:7px}
+.gpsFooter a{color:var(--accent);font-weight:650;padding:4px 0}
+.gpsFooter a:hover{text-decoration:underline}
+.gpsCompact{padding:10px;margin:10px 0 0}
+.gpsCompact .gpsTitle strong{font-size:.81rem}
+.gpsCompact .gpsTitle time,.gpsCompact .gpsFooter{font-size:.765rem}
+.gpsLive{background:#f8fcfa;border-color:#cfe9df}
+.gpsLive .gpsTitle strong{color:#086946}
+.gpsLive .gpsTitle i{box-shadow:0 0 0 4px #0d966c1c}
+.gpsStale{background:#fffaf0;border-color:#f1dfbd}
+.gpsStale .gpsTitle strong{color:#865109}
+.gpsStale .gpsTitle i{box-shadow:0 0 0 4px #ae780d19}
+.gpsMapWrap{border-radius:10px;overflow:hidden;margin-top:10px;isolation:isolate}
+.gpsMap{height:clamp(155px,23vh,225px);width:100%;background:#eae7ef}
+.gpsCompact .gpsMap{height:118px}
+.gpsMap .gpsPin{border-radius:50%;background:#7024b6;border:4px solid #fff;box-shadow:0 1px 6px #2d0a5966,0 0 0 8px #7529c629}
+.gpsStale .gpsPin{background:#956515;box-shadow:0 1px 6px #2d0a5966}
+.gpsMap .leaflet-control-attribution{font-size:10px}
+.gpsMap .leaflet-control-zoom a{color:#471b78}
+.delivery:has(.gpsCard) .grow{flex-basis:220px}
+.historyList:has(.gpsCard){max-width:680px}
+.historyList .gpsCard{margin:14px 0 0}
