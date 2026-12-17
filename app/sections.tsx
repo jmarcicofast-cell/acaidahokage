@@ -60,7 +60,7 @@ function Inventory({state:s,busy,send,onReceive,lastInfo}:Ops & {onReceive:(i:nu
  const unit=ingredients[index][1]
  return <div className="cols"><section className="sheet pad"><h2 className="row"><Boxes/>Ingredientes e embalagens</h2>
  <p>A quantidade é descontada quando começa o preparo.</p>
- {ingredients.map(([label,u,min],i)=><button key={i} className="ledger ingredient" aria-pressed={index===i} onClick={()=>{pick(i);edit('')}}><div><b>{label}</b><p>Mínimo · {min.toLocaleString('pt-BR')} {u}</p><small>{lastInfo(i)}</small></div><div><b>{s.stock[i].toLocaleString('pt-BR')} {u}</b>{s.stock[i]<=min?<p className="red row"><TriangleAlert/>Repor</p>:<p className="green">Em dia</p>}</div></button>)}</section>
+ {ingredients.map(([label,u,min],i)=><button key={i} className="ledger ingredient" aria-pressed={index===i} onClick={()=>{pick(i);edit('')}}><div><b>{label}</b><p>Mínimo · {min.toLocaleString('pt-BR')} {u}</p><small>{lastInfo(i)}</small></div><div><b>{(s.stock[i]??0).toLocaleString('pt-BR')} {u}</b>{s.stock[i]<=min?<p className="red row"><TriangleAlert/>Repor</p>:<p className="green">Em dia</p>}</div></button>)}</section>
  <div className="stack"><form className="sheet pad" onSubmit={async e=>{e.preventDefault();if(reason===0){onReceive(index);return}if(await send({kind:'stock',index,reason,value:Number(value),key},'Estoque atualizado')){edit('');id(token())}}}>
  <h2>Movimentar estoque</h2>
  <Options label="Item" value={index} list={ingredients.map(v=>v[0])} set={n=>{pick(n);edit('')}}/>

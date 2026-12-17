@@ -193,3 +193,39 @@
   .accessContent {padding:22px 17px 15px}
   .access .accessLink,.accessFoot {font-size:.86rem}
 }
+
+.mcBar,.mcTop,.mcRow,.mcTabs,.mcCheck{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.mcBar{margin-bottom:14px;color:#166a53;font-size:14px}
+.mcTop{justify-content:space-between}
+.mcDialog{box-sizing:border-box;margin:auto;padding:0;border:0;border-radius:20px;width:min(620px,95vw);max-width:95vw;max-height:92dvh;overflow:auto;overscroll-behavior:contain;color:#26183b;background:white;box-shadow:0 24px 80px #19033238}
+.mcDialog::backdrop{background:#18062d88}
+.mcDialog fieldset,.mcDialog>.mcStack{padding:0 20px;margin:0;border:0;min-width:0;display:block}
+.mcDialog .mcTop,.mcDialog .mcFoot{position:sticky;background:white;z-index:3;padding:14px 0}
+.mcDialog .mcTop{top:0;border-bottom:1px solid #eee7f7;margin-bottom:12px}
+.mcDialog .mcFoot{bottom:0;border-top:1px solid #eee7f7;margin-top:10px}
+.mcDialog .mcFoot p{color:#a70b3b;padding:6px}
+.mcStack,.mcGroup,.mcExtra,.mcLine{display:grid;gap:12px;min-width:0;overflow-wrap:anywhere}
+.mcGroup{padding:14px;background:#f8f5fb;border:1px solid #e8ddf3;border-radius:14px;margin:10px 0}
+.mcGroup>b{color:#57218c}
+.mcExtra,.mcLine{padding:8px 0;border-bottom:1px solid #e4dce9}
+.mcStack label:not(.mcCheck){display:grid;gap:5px;font-size:14px;font-weight:600;min-width:0}
+.mcStack :is(input:not([type=checkbox],[type=radio]),textarea,select){width:100%;min-width:0;max-width:100%;padding:10px;border:1px solid #d8cfe4;border-radius:9px;background:white;color:#241337;font-size:16px;box-sizing:border-box}
+.mcStack .mcCheck{cursor:pointer;font-weight:500;flex-wrap:nowrap;min-height:38px}
+.mcCheck input{width:19px;height:19px;accent-color:#6927a0;flex-shrink:0}
+.mcCheck strong{margin-left:auto;white-space:nowrap}
+.mcRow{align-items:flex-end}
+.mcRow label{flex:1 1 110px}
+.mcRow label:first-child{flex:2 1 160px}
+.mcRow button,.mcBar button,.mcDialog button,.mcCard button{min-height:40px;padding:9px 14px;justify-content:center}
+.mcFoot .mcRow{align-items:center}.mcFoot .primary{flex:auto}
+.mcDialog small,.mcMenu small{color:#655875;line-height:1.45}
+.mcTabs{margin:0 0 18px}
+.mcTabs button,.mcJump{border-radius:22px;padding:10px 16px;font-weight:650;color:#552285;background:#f2eafa}
+.mcTabs button[aria-pressed=true],.mcJump{background:#57218c;color:white}
+.mcCard{display:flex;gap:14px;align-items:center;padding:16px;margin:12px 0 18px;border-radius:18px;border:1px solid #e6dfee;background:white;overflow-wrap:anywhere}
+.mcCard>div{flex:1;min-width:0}.mcCard img{width:20%;max-width:115px}
+.mcCard p{margin:6px 0;color:#655875}.mcCard .mcTop{margin-top:10px}
+.mcCard strong{color:#58208b}.mcCompact .mcCard img{display:none}.mcCompact .checkout{position:static;margin-top:14px;padding:16px}
+.mcMenu .checkout{max-height:none;position:static;align-self:start}
+.mcJump{display:none}
+@media(max-width:800px){.mcJump{display:block;position:fixed;bottom:12px;left:5vw;width:90vw;z-index:4}.mcMenu{padding-bottom:72px}.mcDialog fieldset,.mcDialog>.mcStack{padding:0 12px}.mcCard{padding:12px}.mcGroup{padding:10px}.mcRow label:first-child{flex-basis:100%}.mcDialog .mcTop h2{font-size:18px}.mcDialog .mcTop{padding:10px 0}}

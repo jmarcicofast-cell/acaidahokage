@@ -22,7 +22,7 @@ Deno.serve(async req => {
     const {data:{user}} = await db.auth.getUser(token)
     if(!user?.email_confirmed_at || !user.email) return reply({error:"Confirme seu e-mail para entrar."},401)
     const raw = await req.text()
-    if(raw.length > 2600) throw new Issue("Pedido muito grande.")
+    if(raw.length > 64000) throw new Issue("Pedido muito grande.")
     const {action} = JSON.parse(raw)
     const uid = user.id
     for(let attempt=0;attempt<6;attempt++) {

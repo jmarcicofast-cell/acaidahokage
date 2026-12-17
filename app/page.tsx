@@ -34,7 +34,7 @@ function Card({o,view,next,busy}:{o:Order,view:()=>void,next:()=>void,busy:boole
  <div className="apart"><b className="num">#{o.id}</b><Source channel={o.channel}/></div>
  <h3>{p.name}</h3>
  <div className="where"><MapPin/>{p.district}</div>
- <div className="lines">{o.q.map((n,i)=>n>0&&<div key={i}><b>{n}×</b> {(o.catalog??originalItems)[i].name} <small>{(o.catalog??originalItems)[i].size}</small></div>)}</div>
+ <div className="lines">{o.q.map((n,i)=>n>0&&<div key={i}><b>{n}×</b> {(o.catalog??originalItems)[i].name} <small>{(o.catalog??originalItems)[i].size} {o.catalog?.[i]?.choices?.map(x=>x.name+" ("+x.size+")").join(", ")}</small></div>)}</div>
  <WaitBadge order={o}/><div className="apart foot"><span className="row"><Clock3/>{time(o.created)}</span><strong>{money(o.total)}</strong></div>
  {(o.channel===1||o.status===3)&&<div className="where carrier"><Bike/> {o.delivery==='ifood'?'Entrega pelo iFood':o.status===3?drivers[o.driver!]:'Entrega pela loja'}</div>}
  </button>
@@ -76,7 +76,7 @@ function Details({o,state,send,busy,close,go}:{o:Order,state:State,send:Ops['sen
  <div className="apart gap"><Source channel={o.channel}/><span>{time(o.created)} · {stages[o.status]}</span></div>
  <div className="note"><b>{p.name}</b><p>{p.street} · {p.district}</p>{o.channel===1&&<p>{outside?'Entrega pelo iFood · Fora das rotas da loja':'Entrega pela loja'}</p>}{o.driver!==undefined&&<p>Entregador · {drivers[o.driver]}</p>}</div>
  <div className="summary">
- {o.q.map((n,i)=>n>0&&<div key={i}><span>{n}× {(o.catalog??originalItems)[i].name} · {(o.catalog??originalItems)[i].size}</span><span>{money((o.catalog??originalItems)[i].price*n)}</span></div>)}
+ {o.q.map((n,i)=>n>0&&<div key={i}><span>{n}× {(o.catalog??originalItems)[i].name} · {(o.catalog??originalItems)[i].size} {o.catalog?.[i]?.choices?.map(x=>x.name+" ("+x.size+")").join(", ")}</span><span>{money((o.catalog??originalItems)[i].price*n)}</span></div>)}
  <div>Entrega<span>{money(p.fee)}</span></div><div><b>Total · {pay[o.method]}</b><b>{money(o.total)}</b></div></div>
  {o.status===2&&outside&&!cancel&&<p className="note">Aguardando a coleta pelo iFood. Simule o aviso de retirada para acompanhar a entrega no painel.</p>}
  {o.status===2&&!outside&&!cancel&&<><label>Entregador<select value={driver} onChange={e=>assign(+e.target.value)}>{drivers.map((d,i)=><option key={i} value={i}>{d}</option>)}</select></label>

@@ -1,3 +1,4 @@
+import {platform} from "./platform"
 export function purchaseTools(React,items,money,Inventory){
  const {createElement:h,useState}=React
  const when=t=>new Date(t).toLocaleString("pt-BR",{timeZone:"America/Sao_Paulo",dateStyle:"short",timeStyle:"short"})
@@ -7,7 +8,7 @@ export function purchaseTools(React,items,money,Inventory){
  function model(state){
    const b=state.buying||{version:0,offers:[],cards:[],receipts:[]}
    const rows=items.map(([name,unit,min],i)=>{
-     const stock=state.stock[i],card=b.cards.find(c=>c.index===i)
+     const stock=state.stock[i]??0,card=b.cards.find(c=>c.index===i)
      const need=card?.qty??(stock<=min?2*min-stock:min)
      const offers=b.offers.filter(o=>o.index===i).map(o=>amount(o,need)).sort((a,b)=>a.total-b.total||a.price/a.pack-b.price/b.pack)
      const last=b.receipts.find(r=>r.index===i)
@@ -133,7 +134,7 @@ export function purchaseTools(React,items,money,Inventory){
        f.version!==b.version&&hint("Compras atualizadas em outra sessão. Cancele e abra novamente."),
        h("div",{className:"hkBuyActions"},h("button",{className:"primary",type:"submit",disabled:busy||f.version!==b.version},planning?"Salvar e comparar":receiving?"Confirmar recebimento":"Salvar cotação"),button("Cancelar",()=>open(null)))))
    }
-   return h("div",{className:"hkBuy"},!form&&h("div",{className:"hkBuyTabs"},...["Estoque","Lista de compras ("+list.length+")","Kanban","Por item","Por fornecedor","Reposições"].map((name,i)=>h("button",{key:i,"aria-pressed":tab===i,onClick:()=>go(i)},name))),
+   return h("div",{className:"hkBuy"},!form&&platform.inventoryEditor,!form&&h("div",{className:"hkBuyTabs"},...["Estoque","Lista de compras ("+list.length+")","Kanban","Por item","Por fornecedor","Reposições"].map((name,i)=>h("button",{key:i,"aria-pressed":tab===i,onClick:()=>go(i)},name))),
      form?editor():tab===0?h(Inventory,{...props,onReceive:i=>{choose(i);edit(i,"receive",rows[i].card?.offer?amount(rows[i].card.offer,rows[i].need):{})},lastInfo:i=>summary(rows[i])}):[null,purchaseList,board,itemView,vendors,history][tab]())
  }
  return {Purchases,model,compare,amount}

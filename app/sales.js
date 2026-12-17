@@ -30,8 +30,9 @@ export function salesComponents(h,useState,items,ingredients,money,day){
         if(!q||!item)return
         add(0,item.name,q)
         add(3,item.size,q)
-        if(item.art==="casa"||item.special)add(2,item.name,q)
-        item.use.forEach((amount,j)=>{
+        if((item.product??i)===2||item.special)add(2,item.name,q)
+        if(item.choices)item.choices.forEach(c=>add(1,c.name+" · "+c.size,q))
+        else item.use.forEach((amount,j)=>{
           if(amount>0&&j>0&&ingredients[j]?.[1]==="g")add(1,ingredients[j][0],q)
         })
       })
@@ -53,7 +54,7 @@ export function salesComponents(h,useState,items,ingredients,money,day){
         return h("section",{className:"sheet",key:title},h("h2",null,title),
           !rows.length&&h("p",null,"Sem vendas no período."),
           ...rows.map(([name,n])=>h("div",{key:name,className:"hkRow"},name,h("b",null,n+" un."),h("i",{style:{width:100*n/rows[0][1]+"%"}}))),
-          i===1&&h("p",null,"Contagem por copo que inclui o ingrediente na receita fixa."),
+          i===1&&h("p",null,"Opcionais escolhidos e ingredientes dos pedidos antigos."),
           i===2&&h("p",null,"O terceiro produto do cardápio é o especial."))})),
       h("p",null,"Somente entregas concluídas, pela data do lançamento no caixa. Valores simulados, com frete."))
   }

@@ -22,7 +22,11 @@ export async function request(path:string,body?:object){
 export function Options({label,value,list,set}:{label:string,value:number,list:readonly string[],set:(v:number)=>void}){
  return <label>{label}<select value={value} onChange={e=>set(Number(e.target.value))}>{list.map((l,i)=><option key={i} value={i}>{l}</option>)}</select></label>
 }
-export function BasketForm({submit,busy,shop=false}:{submit:(b:Basket)=>void,busy:boolean,shop?:boolean}){
+export function BasketForm(props:{submit:(b:Basket)=>void,busy:boolean,shop?:boolean}){
+ const Form=platform.basket??LegacyBasket
+ return <Form {...props}/>
+}
+function LegacyBasket({submit,busy,shop=false}:{submit:(b:Basket)=>void,busy:boolean,shop?:boolean}){
  const [b,set]=useState(empty)
  const count=sum(b.q)
  function adjust(index:number,n:number){set({...b,q:b.q.map((qty,i)=>index===i?qty+n:qty)})}
