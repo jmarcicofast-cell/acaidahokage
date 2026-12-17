@@ -1,9 +1,10 @@
 import {items,places,pay,sum,ingredients,drivers,day,channels,categories,reasons,type Basket} from "./menu.ts"
-export type Listing=Pick<typeof items[number],"name"|"size"|"desc"|"price">
+import type {MenuComplement} from "./menuCatalog.ts"
+export type Listing=Pick<typeof items[number],"name"|"size"|"desc"|"price"> & {category?:string,weightGrams?:number,serves?:number,packagingIndex?:number,baseGrams?:number,complements?:{id:string,grams:number}[],use?:number[],art?:string,special?:boolean}
 export type Order=Basket & {catalog?:Listing[],id:number,created:number,changed:number,status:number,channel:number,key:string,total:number,delivery?:"store"|"ifood",eventId?:string,logistics?:string[],driver?:number,trip?:number,position?:number}
 export type Entry={key:string,time:number,label:string,method:number,value:number}
 export type Movement={key:string,time:number,label:string,delta:number[]}
-export type State={buying?:Buying,catalog?:Listing[],menuVersion?:number,orders:Order[],cash:Entry[],stock:number[],moves:Movement[],next:number,trip:number,closed:string[]}
+export type State={menuCategories?:string[],menuComplements?:MenuComplement[],buying?:Buying,catalog?:Listing[],menuVersion?:number,orders:Order[],cash:Entry[],stock:number[],moves:Movement[],next:number,trip:number,closed:string[]}
 type Action={kind:string,key:string,[field:string]:unknown}
 export class Issue extends Error{}
 function check(x:unknown,msg='Confira os dados da simulação.'):asserts x { if(!x)throw new Issue(msg) }
@@ -15,12 +16,12 @@ function inventory(s:State,m:Movement){
  s.stock=next
  s.moves.unshift(m)
 }
-function recipe(o:Order){return ingredients.map((_,i)=>sum(o.q.map((v,j)=>v*items[j].use[i])))}
+function recipe(o:Order){return ingredients.map((_,i)=>sum(o.q.map((v,j)=>v*((o.catalog?.[j]?.use??items[j]?.use)?.[i]??0))))}
 function insert(s:State,b:Basket,c:number,key:string,t:number){
  const {person,q,method}=b
- check(int(person,places.length-1)&&int(method,pay.length-1)&&Array.isArray(q)&&q.length===items.length&&q.every(n=>int(n,10))&&sum(q)>0&&sum(q)<=10,'Escolha de 1 a 10 itens e um perfil fictício.')
  const catalog=s.catalog ?? items
- const o:Order={catalog:s.catalog,id:s.next++,person,q,method,channel:c,key,total:sum(q.map((n,i)=>n*catalog[i].price))+places[person].fee,created:t,changed:t,status:0}
+ check(int(person,places.length-1)&&int(method,pay.length-1)&&Array.isArray(q)&&q.length===catalog.length&&q.every(n=>int(n,10))&&sum(q)>0&&sum(q)<=10,'Escolha de 1 a 10 itens e um perfil fictício.')
+ const o:Order={catalog:s.catalog?.map(p=>({...p,use:p.use?.slice(),complements:p.complements?.map(c=>({...c}))})),id:s.next++,person,q,method,channel:c,key,total:sum(q.map((n,i)=>n*catalog[i].price))+places[person].fee,created:t,changed:t,status:0}
  s.orders.unshift(o)
  return o
 }
@@ -210,3 +211,4 @@ export function route(orders:Order[]){
  visit(0,orders.map((_,i)=>i+1),[],0)
  return {km:best,stops:seq.map(n=>orders[n-1])}
 }
+

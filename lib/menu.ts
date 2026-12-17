@@ -1,4 +1,4 @@
-export const items = [
+export const items: {name:string,size:string,price:number,desc:string,use:number[],art:string,category?:string,weightGrams?:number,serves?:number}[] = [
  {name:"Açaí clássico",size:"300 ml",price:1690,desc:"Açaí, banana e granola crocante.",use:[250,65,25,0,0,1],art:"classico"},
  {name:"Açaí com morango",size:"500 ml",price:2490,desc:"Açaí, morango fresco e leite em pó.",use:[410,0,0,75,20,1],art:"morango"},
  {name:"Açaí da casa",size:"700 ml",price:3190,desc:"Açaí, banana, morango, granola e leite em pó.",use:[530,70,35,60,25,1],art:"casa"}
@@ -20,7 +20,7 @@ export const money=(v:number)=>new Intl.NumberFormat("pt-BR",{style:"currency",c
 export const sum=(n:number[])=>n.reduce((a,b)=>a+b,0)
 export const subtotal=(q:number[])=>sum(q.map((x,i)=>x*items[i].price))
 export type Basket={person:number,q:number[],method:number}
-export const empty=():Basket=>({person:0,q:[0,0,0],method:0})
+export const empty=():Basket=>({person:0,q:items.map(()=>0),method:0})
 export function time(t:number){return new Date(t).toLocaleTimeString("pt-BR",{timeZone:"America/Sao_Paulo",hour:"2-digit",minute:"2-digit"})}
 export const day=(t:number)=>new Date(t-10800000).toISOString().slice(0,10)
 export const channels=["Link próprio","iFood","Agente IA"]
@@ -31,3 +31,4 @@ export const ingredients=[
 ] as const
 export const reasons=["Reposição","Perda","Ajuste de entrada","Ajuste de saída"]
 export const categories=["Fundo de caixa","Suprimento","Retirada","Compra de insumos","Taxa de entrega","Outra despesa"]
+

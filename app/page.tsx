@@ -8,11 +8,12 @@ import {WaitBadge,Cash,Stock,Trips,type Ops} from "./sections"
 import {BasketForm,Notice,request,token} from "./shared"
 
 import {createElement} from "react"
+import {MenuEditor} from "./menuEditor"
 import {salesComponents} from "./sales"
 const originalItems=items.map(x=>({...x}))
 const {Sales,SalesIcon}=salesComponents(createElement,useState,items,ingredients,money,day)
-const tabs=['Pedidos','Entregas','Caixa','Estoque','Vendas']
-const navIcons=[ClipboardList,Bike,Wallet,Boxes,SalesIcon]
+const tabs=['Pedidos','Entregas','Caixa','Estoque','Vendas','Cardápio']
+const navIcons=[ClipboardList,Bike,Wallet,Boxes,SalesIcon,ClipboardList]
 const actions=['Iniciar preparo','Marcar pronto','Despachar','Concluir entrega']
 function actionTitle(o:Order){return o.delivery==='ifood'&&o.status===2?'Simular coleta':o.delivery==='ifood'&&o.status===3?'Simular entrega':actions[o.status]}
 const stageIcon=[Inbox,ChefHat,PackageCheck,Bike]
@@ -143,12 +144,13 @@ export default function Home(){
  <div className="row actions"><button className="icon" aria-label="Atualizar painel" disabled={loading||busy} onClick={()=>refresh()}><RefreshCw className={loading?'spin':''}/></button>
  {tab===0&&<button className="primary" onClick={()=>open('add')} disabled={!data}><Plus/>Simular pedido</button>}
  <a className="mobileLink icon" href={platform.menu} target="_blank" rel="noopener" aria-label="Abrir cardápio"><Link2/></a></div></header>
- {platform.menuEditor}
+ 
  {popup===null&&alert}
- {!ops?<section className="sheet center fallback">{loading?'Abrindo painel…':<button onClick={()=>refresh()} className="primary">Tentar novamente</button>}</section>:tab===0?<Board {...ops} open={o=>open(o.id)}/>:tab===1?<Trips {...ops}/>:tab===2?<Cash {...ops}/>:tab===4?<Sales state={ops.state}/>:<Stock {...ops}/>}
+ {!ops?<section className="sheet center fallback">{loading?'Abrindo painel…':<button onClick={()=>refresh()} className="primary">Tentar novamente</button>}</section>:tab===0?<Board {...ops} open={o=>open(o.id)}/>:tab===1?<Trips {...ops}/>:tab===2?<Cash {...ops}/>:tab===4?<Sales state={ops.state}/>:tab===5?<MenuEditor {...ops}/>:<Stock {...ops}/>}
  <footer>Dados fictícios · Nenhum pedido real · Horário de Brasília</footer>
  </main>
  {popup==='add'?<Simulate close={close} busy={busy} send={send}/>:current?<Details o={current} state={data!} close={close} go={()=>change(1)} busy={busy} send={send}/>:null}
  {popup!==null&&error&&<Modal title="Confira os dados" close={()=>fail('')}>{alert}</Modal>}
  {msg&&<div className="toast" role="status"><Check/>{msg}</div>}</div>
 }
+
