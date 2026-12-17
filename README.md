@@ -42,3 +42,32 @@ Abra os detalhes de um pedido novo do iFood e use **Reenviar evento do iFood**. 
 ## Conexão do Supabase
 
 As variáveis de servidor SUPABASE_URL e SUPABASE_PUBLISHABLE_KEY ficam na hospedagem. O teste autenticado em /api/supabase lê apenas as configurações públicas do projeto e retorna o estado da conexão. Nenhum dado de pedido é enviado. Os registros da prévia continuam no D1.
+
+
+## Fornecedores
+
+No painel, abra **Fornecedores** (proprietário e gerente na versão GitHub Pages).
+Cadastre nome, endereço e telefone brasileiro com DDD. O botão WhatsApp abre
+a conversa em outra aba, sem enviar mensagens automaticamente.
+
+- As reposições de estoque com fornecedor cadastrado aparecem no histórico, com
+  a quantidade de embalagens, tamanho, preço por embalagem, extras, total e data.
+  Cadastre fornecedores encontrados em reposições anteriores para vincular o histórico.
+- Para compras fora do fluxo de estoque, use **Registrar compra**. Informe item,
+  unidade, quantidade, valor unitário, data e valor já pago; o total é calculado
+  no servidor. Não registre novamente uma reposição já recebida pelo estoque.
+- Na confirmação de reposição, o campo Valor pago em branco significa quitação.
+  Informe zero ou um valor parcial para registrar uma dívida.
+- O saldo é dívida (positivo) ou crédito a favor (negativo). **Lançar saldo**
+  registra pagamentos, adiantamentos, créditos, dívida inicial e ajustes com data
+  e descrição. Reposições antigas sem informação de pagamento não alteram o saldo.
+- A conta corrente de cada fornecedor é independente do caixa. Compras manuais
+  não alteram estoque; o recebimento em Estoque continua atualizando as quantidades.
+
+Os novos dados ficam no estado sincronizado já existente; não há migração SQL.
+A versão GitHub Pages precisa da função Supabase `hokage-store` atualizada
+com o código de `web/backend/index.ts`, `web/backend/access.ts` e `lib/`
+antes de publicar o `index.html` compilado. A versão privada usa o mesmo
+modelo de estado e o endpoint já existente. Nenhum dado real foi criado.
+
+Teste local: `node --test test/suppliers.test.mjs test/purchases.mjs web/backend/access.test.mjs`.

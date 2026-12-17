@@ -381,3 +381,33 @@ body:has(.shop){background:#faf9fc}
 @media(max-width:1180px){.hkKanban{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:640px){.hkKanban,.hkBuyFields{grid-template-columns:1fr}.hkBuyTabs{display:grid;grid-template-columns:1fr 1fr}.hkBuyTabs button{font-size:.875rem;padding:10px 4px;white-space:normal}.hkBuy .ledger{flex-wrap:wrap}.hkBuyPanel{padding:15px}}
 .hkBuy .ledger small{display:block;max-width:33ch;white-space:normal;overflow-wrap:anywhere}.hkBuy .ingredient{text-align:left;gap:12px}.hkBuy .ingredient>div:last-child{flex-shrink:0}
+
+/* Cadastro e conta corrente dos fornecedores */
+.hkSuppliers{margin:24px 0;min-width:0}
+.hkSupplierStats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:20px}
+.hkSupplierStats .sheet{padding:16px;min-width:0}
+.hkSupplierStats strong,.hkSupplierDetail strong{font-size:1.35rem;display:block;overflow-wrap:anywhere}
+.hkSupplierLayout{display:grid;grid-template-columns:minmax(245px,290px) minmax(0,1fr);gap:18px;align-items:start}
+.hkSupplierLayout>.stack{min-width:0}
+.hkSupplierList .search{width:100%;max-width:none}
+.hkSupplierList .search input{width:100%;min-width:0}
+.hkSupplierList{padding:16px}
+.hkSupplierChoice{width:100%;justify-content:space-between;text-align:left;align-items:start;padding:14px 10px;margin:4px 0;gap:8px;border:1px solid transparent;overflow-wrap:anywhere}
+.hkSupplierChoice span{min-width:0}.hkSupplierChoice span:last-child{text-align:right;flex-shrink:0;max-width:45%}
+.hkSupplierChoice small,.hkSupplierTable small{display:block}
+.hkSupplierChoice[aria-pressed=true]{background:var(--light);border-color:#dac9ef}
+.hkSupplierMissing{margin-top:24px;display:grid;gap:8px}
+.hkSupplierDetail p{margin-top:9px;overflow-wrap:anywhere}
+.hkSupplierDetail h2{overflow-wrap:anywhere}
+.hkWhatsApp{display:inline-flex;align-items:center;gap:8px;padding:10px 15px;margin-top:15px;background:#e0f5e8;color:#176741;border-radius:10px;font-size:.91rem;font-weight:650}
+.hkWhatsApp:hover{background:#c9eed8}
+.hkSupplierFields{border:0;padding:0;margin:0;min-width:0}
+.hkSupplierFormGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.hkSupplierHeading{flex-wrap:wrap;margin-bottom:12px}
+.hkSupplierTable{overflow-x:auto;margin:16px 0}
+.hkSupplierTable table{width:100%;border-collapse:collapse;font-size:.87rem}
+.hkSupplierTable th,.hkSupplierTable td{padding:12px 9px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+.hkSupplierTable th{background:var(--light);white-space:nowrap}
+.hkSupplierTable td{min-width:85px;overflow-wrap:anywhere}
+@media(max-width:1050px){.hkSupplierStats{grid-template-columns:repeat(2,minmax(0,1fr))}.hkSupplierLayout{grid-template-columns:1fr}}
+@media(max-width:680px){.app aside nav{overflow-x:auto;justify-content:flex-start}.app aside nav button{flex:0 0 auto;min-width:70px}.hkSupplierFormGrid{grid-template-columns:1fr;gap:0}.hkSupplierLayout .pad{padding:15px}.hkSupplierStats .sheet{padding:12px}.hkSupplierStats strong{font-size:1.15rem}}

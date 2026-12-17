@@ -37,7 +37,7 @@ export function purchaseTools(React,items,money,Inventory){
    const panel=(title,...body)=>h("section",{className:"sheet pad hkBuyPanel"},h("h2",null,title),...body)
    const hint=t=>h("p",{className:"hkHint"},t)
    const jump=i=>{choose(i);go(3)}
-   const edit=(i,mode,offer={})=>open({i,mode,lock:mode==="receive"&&!!rows[i].card?.offer,version:b.version,key:crypto.randomUUID(),supplier:offer.supplier||"",brand:offer.brand||"",pack:offer.pack||"",count:offer.count||1,price:offer.price?(offer.price/100).toFixed(2):"",extra:((offer.extra||0)/100).toFixed(2),qty:rows[i].need})
+   const edit=(i,mode,offer={})=>open({i,mode,lock:mode==="receive"&&!!rows[i].card?.offer,version:b.version,key:crypto.randomUUID(),supplier:offer.supplier||"",brand:offer.brand||"",pack:offer.pack||"",count:offer.count||1,price:offer.price?(offer.price/100).toFixed(2):"",extra:((offer.extra||0)/100).toFixed(2),paid:"",qty:rows[i].need})
    const details=o=>o.supplier+" · "+o.brand+" · "+o.count+" × "+qty(o.pack,o.index)
    const costs=o=>money(o.price)+" por embalagem + "+money(o.extra)+" extras"
    const summary=r=>r.last?r.last.unknown?"Última reposição sem valor informado":"Última reposição · "+money(r.last.total)+" · "+details(r.last)+" · "+costs(r.last):"Sem reposição registrada"
@@ -114,12 +114,12 @@ export function purchaseTools(React,items,money,Inventory){
      const cents=v=>Math.round(Number(v)*100)
      const total=cents(f.price)*(receiving?Number(f.count):Math.ceil(r.need/(Number(f.pack)||1)))+cents(f.extra)
      const field=(label,k,type="text")=>h("label",null,label,h("input",{required:true,type:type==="text"?"text":"number",maxLength:80,
-       ...(type==="text"?{}:{step:type==="money"?"0.01":1,min:k==="extra"?0:type==="money"?"0.01":1,max:type==="money"?999999.99:999999}),
+       ...(type==="text"?{}:{step:type==="money"?"0.01":1,min:k==="extra"||k==="paid"?0:type==="money"?"0.01":1,max:type==="money"?999999.99:999999}),
        value:f[k],onChange:e=>update(k,e.target.value)}))
      const submit=async e=>{
        e.preventDefault()
        if(receiving&&!confirm("Receber "+qty(f.pack*f.count,r.i)+" de "+r.name+" por "+money(total)+" e somar ao estoque?"))return
-       const ok=await act(f.mode,r.i,{version:f.version,key:f.key,qty:+f.qty,brand:f.brand,supplier:f.supplier,pack:+f.pack,count:+f.count,price:cents(f.price),extra:cents(f.extra)},planning?"Quantidade salva":receiving?"Reposição registrada":"Cotação salva")
+       const ok=await act(f.mode,r.i,{version:f.version,key:f.key,qty:+f.qty,brand:f.brand,supplier:f.supplier,pack:+f.pack,count:+f.count,price:cents(f.price),extra:cents(f.extra),...(receiving?{paid:f.paid===""?total:cents(f.paid)}:{})},planning?"Quantidade salva":receiving?"Reposição registrada":"Cotação salva")
        if(ok){open(null);go(planning?3:receiving?5:3);choose(f.i)}
      }
      return panel(planning?"Planejar compra":receiving?"Conferir reposição":"Cotação de fornecedor",
@@ -128,8 +128,9 @@ export function purchaseTools(React,items,money,Inventory){
          field("Fornecedor","supplier"),field("Marca","brand"),field("Tamanho da embalagem ("+r.unit+")","pack","number"),
          field("Preço por embalagem (R$)","price","money"),receiving&&field("Embalagens recebidas","count","number"),field("Custos extras do item (R$)","extra","money")),
        !planning&&hint("Rateie o frete entre os itens para não contar o mesmo custo duas vezes. Uma oferta com mesmo fornecedor, marca e tamanho atualiza o preço anterior."),
-       !planning&&f.pack>0&&h("div",{className:"hkBuyBanner"},h("b",null,(receiving?"Total pago":"Total estimado")+" · "+money(total)),receiving?"Entrada de "+qty(f.pack*f.count,r.i):"Para "+qty(r.need,r.i)),
-       receiving&&hint((r.card?"Ao confirmar, este cartão passará para Recebido. ":"")+"A entrada atualiza o estoque. O lançamento no caixa é separado."),
+       !planning&&f.pack>0&&h("div",{className:"hkBuyBanner"},h("b",null,(receiving?"Total da compra":"Total estimado")+" · "+money(total)),receiving?"Entrada de "+qty(f.pack*f.count,r.i):"Para "+qty(r.need,r.i)),
+       receiving&&h("label",null,"Valor pago (R$) · deixe em branco se quitado",h("input",{type:"number",step:"0.01",min:0,max:Math.max(0,total/100),placeholder:"Total da compra",value:f.paid,onChange:e=>update("paid",e.target.value)})),
+       receiving&&hint((r.card?"Ao confirmar, este cartão passará para Recebido. ":"")+"A entrada atualiza o estoque. O valor não pago entra na dívida do fornecedor quando cadastrado. O lançamento no caixa é separado."),
        f.version!==b.version&&hint("Compras atualizadas em outra sessão. Cancele e abra novamente."),
        h("div",{className:"hkBuyActions"},h("button",{className:"primary",type:"submit",disabled:busy||f.version!==b.version},planning?"Salvar e comparar":receiving?"Confirmar recebimento":"Salvar cotação"),button("Cancelar",()=>open(null)))))
    }
