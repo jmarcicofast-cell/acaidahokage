@@ -1,0 +1,7 @@
+.hkCustomizeDialog{width:min(600px,calc(100% - 24px));max-height:90vh;border:0;border-radius:18px;padding:0;background:#fff;color:#28212e;box-shadow:0 16px 65px #15091d55;overflow:auto}
+.hkCustomizeDialog::backdrop{background:#1f142b99}
+.hkCustomizeDialog header,.hkCustomizeDialog footer{position:sticky;background:#fff;padding:16px 20px;z-index:1;display:flex;align-items:center;gap:12px;justify-content:space-between}
+.hkCustomizeDialog header{top:0;border-bottom:1px solid #eee}.hkCustomizeDialog header h2{font-size:19px;margin:0}.hkCustomizeDialog footer{bottom:0;border-top:1px solid #eee;flex-wrap:wrap}
+.hkCustomizeDialog footer strong,.hkCustomizeDialog footer small{display:block}.hkCustomizeDialog footer strong{font-size:22px;color:#62238a}.hkCustomizeDialog footer>small{width:100%}
+.hkCustomizeBody{padding:16px 20px;display:grid;gap:16px}.hkCustomizePhoto{width:100%;max-height:190px;object-fit:contain;border-radius:12px}.hkCustomizeBody>.hkCup{display:grid;gap:8px}.hkCustomizeBody>.hkCup>button{display:flex;align-items:center;justify-content:space-between;text-align:left;gap:10px}
+.hkCustomizeBody>.hkCup>button[aria-pressed=true]{border:2px solid #743aa1;background:#f4eafc}.hkConfiguredLine{padding:10px 0;border-bottom:1px solid #eee}.hkConfiguredLine .row{gap:12px;margin-top:5px}.hkConfiguredLine small{display:block;color:#69606f}
