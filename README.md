@@ -99,3 +99,28 @@ Somente pedidos prontos, de entrega própria e sem vínculo podem ser despachado
 O servidor revalida as atribuições depois de cada conflito de revisão: se dois operadores disputarem o mesmo pedido ou entregador, só uma operação é confirmada. O entregador anterior perde autorização para concluir o pedido transferido; a conclusão continua gerando apenas uma venda.
 
 Execute `node --test test/*.mjs web/backend/*.test.mjs` com Node 24. Para a loja pública, é necessário atualizar a Edge Function `hokage-store` com os arquivos atuais de `web/backend` e `lib` juntamente com o GitHub Pages; não há migração SQL. A prévia privada deve ser publicada separadamente.
+
+## Preços e personalização (GitHub Pages)
+
+Em Cardápio → Editar produto → Venda, escolha **Preço fixo** (preço maior que zero)
+ou **A partir de** (preço base pode ser zero). Os adicionais selecionados são
+somados ao preço base. O valor anunciado no modo variável é o menor preço
+positivo que permite as escolhas obrigatórias, usando opções ativas e
+configuradas. Sem combinação válida, o produto fica indisponível até a configuração.
+
+O cardápio e a simulação de venda apresentam **um card por produto**, mesmo
+quando possui vários tamanhos. Abra Escolher opções, selecione o tamanho e os
+grupos, confira o total daquela unidade e adicione ao pedido. Cada unidade pode
+ter personalizações diferentes e ser editada ou removida antes do envio.
+O servidor recalcula todas as escolhas, rejeita unidades de preço zero (mesmo
+com entrega ou outros itens pagos) e mantém os preços históricos de pedidos.
+
+A versão pública atual possui alterações posteriores à árvore original de
+fontes em `web/main.jsx`. Para não perder essas funcionalidades, esta alteração
+mantém o `index.html` publicado e a função Supabase atualizada em
+`web/backend/live/` (entrada `index.ts`); o componente de personalização
+mantido separadamente é `web/orderCustomizer.js`, com CSS correspondente.
+Não recompile a partir das fontes antigas antes de sincronizá-las com a
+versão pública. A prévia Sites continua independente.
+
+Testes: `node --test test/pricing-live.test.mjs test/order-customizer.test.mjs`.
