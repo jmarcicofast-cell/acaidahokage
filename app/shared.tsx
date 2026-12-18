@@ -4,7 +4,7 @@ import {useState,useEffect,useRef} from "react"
 import {Bike,MapPin,ArrowRight,CreditCard,Banknote,QrCode,Check,FlaskConical,Minus,Plus,ReceiptText,ShoppingBag} from "lucide-react"
 import {empty,items,pay,sum,subtotal,money,places,type Basket} from "@/lib/menu"
 export const token=()=>crypto.randomUUID()
-export function Notice(){return <span className="test"><FlaskConical/>Modo teste</span>}
+export function Notice(){if(platform.deliveryConfig)return <span className="test">Pedidos reais</span>;return <span className="test"><FlaskConical/>Modo teste</span>}
 export async function request(path:string,body?:object){
  if(platform.call)return platform.call(body)
  const controller=new AbortController()
@@ -117,4 +117,5 @@ export function Shop(){
  {error&&<div role="alert" className="error">{error}</div>}
  {receipt?<div className="success sheet"><Check/><h2>Pedido de teste #{receipt} registrado</h2><p>Não haverá entrega ou cobrança.</p><button className="primary" onClick={()=>set(null)}>Nova simulação</button></div>:<BasketForm shop busy={busy} submit={submit}/>}</div>
 }
+
 

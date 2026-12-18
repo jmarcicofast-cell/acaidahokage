@@ -1,3 +1,5 @@
+import {customerPlace,mapsAddress} from "../lib/realDelivery"
+import {RealShop} from "./RealShop"
 import {campaignTools} from "../app/campaigns"
 import {createElement as h,useState,useEffect,useRef} from "react"
 import {createRoot} from "react-dom/client"
@@ -122,12 +124,13 @@ function Orders({orders,driver,run}){
 
   return <section className="historyList">
     <h2>{driver?"Minhas entregas":"Meus pedidos"}</h2>
-    {driver && <DriverTrip orders={orders}/>}
+    {driver && <DriverTrip orders={orders.filter(o=>!o.realDelivery)}/>}
     {!orders.length && <p>{driver?"Nenhuma entrega atribuída.":"Você ainda não fez pedidos."}</p>}
     {orders.map(o=><article className="sheet" key={o.id}>
       <div className="apart"><b>#{o.id} · {stages[o.status]}</b><span>{money(o.total)}</span></div>
-      <p>{time(o.created)} · {places[o.person].street} · {places[o.person].district}</p>
-      {driver && <TrackingCard order={o} finish={()=>run({kind:"advance",id:o.id,from:3,key:crypto.randomUUID()})}/>}
+      <p>{time(o.created)} · {customerPlace(o).street} · {customerPlace(o).district}</p>
+      {driver && o.realDelivery && <a href={"https://www.google.com/maps/dir/?api=1&destination="+encodeURIComponent(mapsAddress(o.realDelivery))} target="_blank" rel="noreferrer">Navegar até o cliente</a>}
+      {driver && <TrackingCard order={o} finish={()=>run({kind:"advance",id:o.id,from:3,key:crypto.randomUUID(),receivedPayment:o.realDelivery?window.confirm("Confirma que o pagamento foi recebido?"):undefined})}/>}
     </article>)}
   </section>
 }
@@ -139,7 +142,7 @@ function Store({user}){
   const [profile,open]=useState(false)
   const current=useRef(null)
   async function call(action){
-    if(action?.kind==="create")action={...action,menuVersion:current.current?.state.menuVersion??0}
+    if(action?.kind==="create"||action?.kind==="realCheckout")action={...action,menuVersion:current.current?.state.menuVersion??0}
     const {data:result,error}=await supabase.functions.invoke("hokage-store",{body:{action}})
     if(error){
       const reason=await error.context?.json?.().catch(()=>null)
@@ -167,6 +170,7 @@ function Store({user}){
     window.addEventListener("focus",sync)
     return ()=>{clearInterval(timer);window.removeEventListener("focus",sync)}
   },[management])
+  platform.deliveryConfig=data?.deliveryConfig??null
   platform.call=call
   platform.role=role
   platform.name=user.email.split("@")[0]
@@ -195,7 +199,7 @@ function Store({user}){
     </div>}
     {!data ? !error && <p className="center">Consultando loja…</p>
       : management ? <Home key={role}/>
-      : <>{role==="cliente" && <Mail data={data.state.marketing} run={run}/>}{!driver && <Shop/>}<Orders driver={driver} orders={data.state.orders} run={run}/></>}
+      : <>{role==="cliente" && <Mail data={data.state.marketing} run={run}/>}{!driver && (data.deliveryConfig?<RealShop data={data} call={call}/>:data.productionMode?<p className="sheet pad">Pedidos encerrados temporariamente. Consulte seu histórico abaixo.</p>:<Shop/>)}<Orders driver={driver} orders={data.state.orders} run={run}/></>}
     {profile && data && <Account user={user} access={role} team={data.team} run={run} error={error}
       onClose={()=>open(false)} signOut={signOut}/>}
    </div>
@@ -205,4 +209,5 @@ function Store({user}){
 createRoot(document.getElementById("root")).render(
   <Access auth={supabase.auth} landing={landing} Store={Store}/>
 )
+
 

@@ -1,3 +1,4 @@
+import {parseDeliveryConfig} from "../../lib/realDelivery.ts"
 import {marketing,publish} from "./campaigns.ts"
 import {createClient} from "npm:@supabase/supabase-js@2.120.1"
 import {seed,Issue} from "../../lib/logic.ts"
@@ -6,6 +7,7 @@ import {view,act,assign,type Store} from "./access.ts"
 const db = createClient(Deno.env.get("SUPABASE_URL")!,Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,{
   auth:{persistSession:false,autoRefreshToken:false}
 })
+const config=parseDeliveryConfig(Deno.env.get("HOKAGE_REAL_DELIVERY"))
 const headers = {
   "Access-Control-Allow-Origin":"https://jmarcicofast-cell.github.io",
   "Access-Control-Allow-Headers":"authorization, apikey, content-type, x-client-info",
@@ -44,7 +46,7 @@ Deno.serve(async req => {
       } else if(action?.kind==='campaign'||action?.kind==='subscribe'){
         receipt=publish(store,uid,owner,action)
       } else if(action) {
-        receipt = act(store,uid,owner,action)
+        receipt = act(store,uid,owner,action,config)
       }
       let revision = row.revision
       if(action || claim || !row.data) {
@@ -54,7 +56,7 @@ Deno.serve(async req => {
         if(result.error) throw result.error
         if(!result.data.length) continue
       }
-      const result=view(store,uid,owner)
+      const result=view(store,uid,owner,config)
       return reply({...result,state:{...result.state,marketing:marketing(store,uid,owner,result.role)},revision,...receipt})
     }
     throw new Issue("A loja recebeu várias alterações. Atualize e tente de novo.")
@@ -63,4 +65,5 @@ Deno.serve(async req => {
     return reply({error:"Falha ao consultar a loja. Tente novamente."},503)
   }
 })
+
 

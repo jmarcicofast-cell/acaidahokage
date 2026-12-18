@@ -1,4 +1,5 @@
 "use client"
+import {customerPlace,mapsAddress,type RealOrder} from "../lib/realDelivery"
 import React,{useEffect,useState} from "react"
 import {Bike,Check,Plus,Route,Wallet,Boxes,TriangleAlert} from "lucide-react"
 import {drivers,places,ingredients,day,time,sum,money,pay,categories,reasons} from "@/lib/menu"
@@ -11,7 +12,9 @@ export const {WaitBadge,Circuit,DriverTrip,LiveMap,canGroup}=roundTripTools(Reac
 export type Ops={state:State,busy:boolean,now:number,send:(action:Record<string,unknown>,message:string)=>Promise<boolean>}
 function stamp(t:number){return day(t).slice(5).split('-').reverse().join('/')+' · '+time(t)}
 export function Trips({state,send,busy}:Ops){
- const ready=state.orders.filter(canGroup)
+ const realReady=state.orders.filter(o=>canGroup(o)&&Boolean((o as RealOrder).realDelivery))
+ const demoOrders=state.orders.filter(o=>!(o as RealOrder).realDelivery)
+ const ready=demoOrders.filter(canGroup)
  const out=storeQueue(state,3).sort((a,b)=>(a.trip??0)-(b.trip??0)||(a.position??0)-(b.position??0))
  const [driver,assign]=useState(1),[chosen,set]=useState<number[]>([])
  const selected=ready.filter(o=>chosen.includes(o.id)).slice(0,8)
@@ -19,17 +22,18 @@ export function Trips({state,send,busy}:Ops){
  const active=driverBusy(state,driver)
  useEffect(()=>{set(ids=>ids.filter(id=>state.orders.some(o=>o.id===id&&canGroup(o))))},[state.orders])
  return <div className="cols"><div className="stack"><section className="sheet pad"><h2 className="row"><Route/>Montar rota</h2>
- <LiveMap orders={state.orders} current={current} set={set}/>
+ {realReady.map(o=><div className="delivery" key={o.id}><div><b>#{o.id} · {customerPlace(o).name}</b><p>{customerPlace(o).street} · {customerPlace(o).district}</p></div><button className="soft" disabled={busy||active} onClick={()=>send({kind:"dispatch",ids:[o.id],driver},"Entrega iniciada")}>Despachar</button></div>)} 
+ {!platform.deliveryConfig&&<LiveMap orders={demoOrders} current={current} set={set}/>}
  <label>Entregador<select value={driver} onChange={e=>assign(+e.target.value)}>{drivers.map((d,i)=><option key={i} value={i} disabled={driverBusy(state,i)}>{d}{driverBusy(state,i)?' · em entrega':''}</option>)}</select></label>
  {active&&<p className="caption">Este entregador já está em outra rota.</p>}
  </section>
  <section className="sheet pad"><h2 className="row"><Bike/>Em entrega ({out.length})</h2>
  {!out.length&&<p>Nenhum pedido a caminho.</p>}
- {out.map(o=><div className="delivery" key={o.id}><div className="grow"><b>#{o.id} · {places[o.person].name}</b><p>{places[o.person].street} · {places[o.person].district}</p><p>{drivers[o.driver!]} {o.trip&&'· Rota '+o.trip+' · Parada '+o.position} · {pay[o.method]} · {money(o.total)}</p></div>
- <div className="deliveryActions"><button disabled={busy} className="soft" onClick={()=>send({kind:'advance',id:o.id,from:3},'Entrega concluída e venda registrada')}>Concluir</button><TransferDelivery key={o.id+':'+o.driver+':'+o.trip} order={o} state={state} busy={busy} send={send}/></div>
- {platform.tracking?.(o,"row")}</div>)}</section></div>
+ {out.map(o=><div className="delivery" key={o.id}><div className="grow"><b>#{o.id} · {customerPlace(o).name}</b><p>{customerPlace(o).street} · {customerPlace(o).district}</p><p>{drivers[o.driver!]} {o.trip&&'· Rota '+o.trip+' · Parada '+o.position} · {pay[o.method]} · {money(o.total)}</p></div>
+ <div className="deliveryActions"><button disabled={busy} className="soft" onClick={()=>send({kind:'advance',id:o.id,from:3,receivedPayment:(o as RealOrder).realDelivery?window.confirm('Confirma que o pagamento foi recebido?'):undefined},'Entrega concluída e venda registrada')}>Concluir</button><TransferDelivery key={o.id+':'+o.driver+':'+o.trip} order={o} state={state} busy={busy} send={send}/></div>
+ {(o as RealOrder).realDelivery&&<a target="_blank" rel="noreferrer" href={"https://www.google.com/maps/dir/?api=1&destination="+encodeURIComponent(mapsAddress((o as RealOrder).realDelivery!))}>Abrir endereço no mapa</a>}{platform.tracking?.(o,"row")}</div>)}</section></div>
  <section className="sheet pad"><h2>Circuito de entregas</h2>
- <Circuit key={selected.map(o=>o.id+"-"+o.person).join(",")} orders={selected} driver={drivers[driver]} busy={busy||active||selected.some(o=>o.status!==2)} start={async(ids:number[])=>{if(await send({kind:'dispatch',ids,driver},'Rota iniciada por '+drivers[driver]))set([])}}/></section></div>
+ {platform.deliveryConfig?<p>Para entregas reais, despache o pedido pelo endereço. A otimização automática de rotas depende de geocodificação homologada.</p>:<Circuit key={selected.map(o=>o.id+"-"+o.person).join(",")} orders={selected} driver={drivers[driver]} busy={busy||active||selected.some(o=>o.status!==2)} start={async(ids:number[])=>{if(await send({kind:'dispatch',ids,driver},'Rota iniciada por '+drivers[driver]))set([])}}/>}</section></div>
 }
 export function TransferDelivery({order:o,state,busy,send}:{order:Order,state:State,busy:boolean,send:Ops["send"]}){
  const [open,show]=useState(false),[target,choose]=useState(-1)
@@ -82,5 +86,6 @@ export function loadLeaflet(){
  }
  return leafletReady
 }
+
 
 
