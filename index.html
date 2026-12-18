@@ -1008,6 +1008,19 @@ body:has(.shop){background:#faf9fc}
 .hkMenuCardFoot>span{flex:1 0 100%}
 @media(max-width:520px){.hkMenuForm .hcMainPhoto{padding:12px;gap:12px}.hcMainPhoto img,.hcPlaceholder{width:76px}.hcMainPhoto .hcPickBtn{font-size:13px;padding:9px}.hcEdit .hcTools .hcAdd{flex:1 0 auto}}
 </style>
+<style>
+.hcEdit .hcRules{background:#f7f6f9;color:#342941;border-radius:14px;padding:16px;display:grid;gap:10px;font-size:14px}
+.hcEdit .hcRadio{display:flex;gap:18px;flex-wrap:wrap;margin-bottom:6px}
+.hcEdit .hcRadio label{display:flex;align-items:center;gap:7px;cursor:pointer}
+.hcEdit .hcRadio input[type=radio]{appearance:auto;min-height:0;width:18px;height:18px;padding:0;margin:0;accent-color:#692fb8;cursor:pointer}
+.hcRange{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:end;gap:10px}
+.hcRange>span{line-height:44px;color:#756a80}
+.hcEdit .hcRange input{background:white;padding:10px 12px}
+.hcEdit .hcRange input:disabled{background:#eeecf1;color:#686070}
+.hcEdit .hcPreview:disabled{opacity:.45;cursor:default}
+.hcEdit .hcRules small{font-size:13px}
+.hcBody{padding-top:12px}
+</style>
 </head>
 <body><div id="root">Abrindo a loja…</div>
 <script type="module">(()=>{var XS=Object.create;var Tp=Object.defineProperty;var $S=Object.getOwnPropertyDescriptor;var WS=Object.getOwnPropertyNames;var ZS=Object.getPrototypeOf,YS=Object.prototype.hasOwnProperty;var Ta=(e,t)=>()=>{try{return t||e((t={exports:{}}).exports,t),t.exports}catch(a){throw t=0,a}};var JS=(e,t,a,r)=>{if(t&&typeof t=="object"||typeof t=="function")for(let s of WS(t))!YS.call(e,s)&&s!==a&&Tp(e,s,{get:()=>t[s],enumerable:!(r=$S(t,s))||r.enumerable});return e};var ke=(e,t,a)=>(a=e!=null?XS(ZS(e)):{},JS(t||!e||!e.__esModule?Tp(a,"default",{value:e,enumerable:!0}):a,e));var jp=Ta(ne=>{"use strict";/**
@@ -1606,10 +1619,10 @@ function HKImport({state,send,busy}){
  h('footer',null,h('strong',{role:'status'},message||ready.length+' de '+rows.length+' prontos'),rows.length>0&&btn('Salvar '+ready.length+' no cardápio',save,!ready.length||ready.length!==rows.filter(r=>r.active).length,true))))
 }
 function hkGroupDraft(groups){
- return (groups??['Tamanho','Camadas','Complementos','Topo'].map((name,i)=>({name,type:i?'Ingredientes':'Especificações',options:[]}))).map(g=>({...g,id:Sa(),options:g.options.map(x=>({...x,id:Sa(),price:(x.price/100).toFixed(2).replace('.',',')}))}))
+ return (groups??['Tamanho','Camadas','Complementos','Topo'].map((name,i)=>({name,type:i?'Ingredientes':'Especificações',options:[]}))).map(g=>({...g,required:g.required===true,min:g.required?(g.min??1):0,max:g.max??(g.type==='Especificações'?1:Math.max(1,g.options.length)),id:Sa(),options:g.options.map(x=>({...x,id:Sa(),price:(x.price/100).toFixed(2).replace('.',',')}))}))
 }
 function hkGroupPayload(groups){
- return groups.map(({name,type,options})=>({name,type,options:options.map(({name,price,paused,code,image})=>({name,price:Math.round(Number(String(price).replace(',','.'))*100),paused,code,image}))}))
+ return groups.map(({name,type,options,required,min,max})=>({name,type,required,min:required?Number(min):0,max:Number(max),options:options.map(({name,price,paused,code,image})=>({name,price:Math.round(Number(String(price).replace(',','.'))*100),paused,code,image}))}))
 }
 function hkEqualName(x,y){const clean=t=>t.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');return clean(x)===clean(y)}
 function hkCopyName(name,items,max){
@@ -1625,7 +1638,7 @@ function HkProductFields({o,w,a,product,recipe,price,data}){
  const btn=(label,click,cls='',title='',disabled=false)=>h('button',{type:'button',className:cls,onClick:click,disabled,title:title||undefined,'aria-label':title||undefined},label)
  const input=(value,fn,label,props={})=>h('input',{value,onChange:e=>fn(e.target.value),'aria-label':label,placeholder:label,maxLength:70,required:true,...props})
  function addGroup(){
-  const id=Sa();save([...groups,{id,name:'',type:'Ingredientes',options:[]}]);setEditing(id);setOpen(id);show(false)
+  const id=Sa();save([...groups,{id,name:'',type:'Ingredientes',required:false,min:0,max:1,options:[]}]);setEditing(id);setOpen(id);show(false)
   requestAnimationFrame(()=>document.getElementById(id)?.focus())
  }
  const option=(name='')=>({id:Sa(),name,code:'',price:'0,00',paused:false,image:''})
@@ -1717,18 +1730,44 @@ function HkProductFields({o,w,a,product,recipe,price,data}){
     h('label',null,'Código PDV',input(x.code,code=>change(g,x,{code}),'Código PDV',{maxLength:40,required:false}))),
    h('div',{className:'hcOrder'},x.paused&&h('b',null,'Pausada'),choosePhoto(g,x),btn('Duplicar item',()=>cloneItem(g,x,i),'','',g.options.length>=60),i>0&&btn('↑ Subir',()=>move(g.options,i,i-1,reorder)),i<g.options.length-1&&btn('↓ Descer',()=>move(g.options,i,i+1,reorder))))
  }
+ function ruleText(g){
+  return (g.required?'Obrigatória':'Opcional')+' · '+(g.required&&Number(g.min)===Number(g.max)?'Escolha '+g.max:(g.required?'De '+g.min+' até ':'Até ')+g.max)
+ }
+ function ruleBox(g){
+  const active=g.options.filter(x=>!x.paused).length
+  function radio(required){
+   return h('label',null,h('input',{type:'radio',name:'choice-'+g.id,checked:g.required===required,onChange:()=>patch(g,{required,min:required?1:0})}),required?'Obrigatória':'Opcional')
+  }
+  return h('div',{className:'hcRules'},
+   h('span',null,'A escolha é'),h('div',{className:'hcRadio'},radio(false),radio(true)),
+   h('div',{className:'hcRange'},
+    h('label',null,'Mínimo',input(g.min,min=>patch(g,{min}),'Mínimo de escolhas',{type:'number',min:g.required?1:0,max:Math.min(active,60),step:1,disabled:!g.required,inputMode:'numeric'})),
+    h('span',null,'até'),
+    h('label',null,'Máximo',input(g.max,max=>patch(g,{max}),'Máximo de escolhas',{type:'number',min:Math.max(1,Number(g.min)||1),max:60,step:1,inputMode:'numeric'}))),
+   g.required&&Number(g.min)>active?h('small',{className:'red'},'Adicione ou reative opções para atingir o mínimo.'):Number(g.max)<Number(g.min)?h('small',{className:'red'},'O máximo deve ser igual ou maior que o mínimo.'):h('small',null,ruleText(g)))
+ }
+ function count(g){return g.options.filter(x=>!x.paused&&picked.includes(x.id)).length}
+ function pickOption(g,x){
+  if(picked.includes(x.id)){
+   if(g.required&&Number(g.max)===1)return
+   pick(picked.filter(v=>v!==x.id));return
+  }
+  if(Number(g.max)===1){pick([...picked.filter(v=>!g.options.some(y=>y.id===v)),x.id]);return}
+  if(count(g)<Number(g.max))pick([...picked,x.id])
+ }
+ function blocked(g,x){return Number(g.max)>1&&!picked.includes(x.id)&&count(g)>=Number(g.max)}
  function group(g,i){
   const active=open===g.id,edit=editing===g.id||!g.name.trim(),toggle=()=>{setOpen(active?'':g.id);setMenu('')}
   return h('section',{key:g.id,className:'hcGroup','data-group':g.id,...drop('groups',groups,i,save)},
    h('div',{className:'hcHead'},grip('groups',i),
     h('div',{className:'hcName'},
      edit?input(g.name,name=>patch(g,{name}),'Nome do grupo',{id:g.id,maxLength:60,pattern:'.*\\S.*'}):btn(g.name||'Nome do grupo',toggle,'hcTitle'),
-     edit?h('select',{'aria-label':'Tipo do grupo',value:g.type,onChange:e=>patch(g,{type:e.target.value})},...['Especificações','Ingredientes'].map(t=>h('option',{key:t},t))):h('small',null,g.type,' · ',g.options.length)),
+     edit?h('select',{'aria-label':'Tipo do grupo',value:g.type,onChange:e=>patch(g,{type:e.target.value})},...['Especificações','Ingredientes'].map(t=>h('option',{key:t},t))):h('small',null,g.type,' · ',g.options.length,' · ',ruleText(g))),
     btn(edit?'✓':'✎',()=>{if(edit&&!g.name.trim())return document.getElementById(g.id).focus();setEditing(edit?'':g.id);if(!edit)setOpen(g.id)},'',edit?'Concluir edição':'Editar grupo'),
     btn('⋮',()=>setMenu(menu===g.id?'':g.id),'hcMore','Ações do grupo'),
     btn(active?'⌃':'⌄',toggle,'',(active?'Recolher ':'Expandir ')+g.name)),
    menu===g.id&&h('div',{className:'hcOrder'},btn('Duplicar grupo',()=>cloneGroup(g,i),'','',groups.length>=20),i>0&&btn('↑ Subir',()=>move(groups,i,i-1,save)),i<groups.length-1&&btn('↓ Descer',()=>move(groups,i,i+1,save)),btn('Excluir grupo',()=>{if(!g.options.length||confirm('Excluir o grupo e suas opções?'))save(groups.filter(y=>y!==g))},'hcDelete')),
-   h('div',{hidden:!active,className:'hcBody'},...g.options.map((x,j)=>row(g,x,j)),
+   h('div',{hidden:!active,className:'hcBody'},ruleBox(g),...g.options.map((x,j)=>row(g,x,j)),
     !g.options.length&&g.name.toLowerCase()==='tamanho'&&btn('+ Usar 300, 400, 500 e 700 ml',()=>patch(g,{options:[300,400,500,700].map(q=>option(q+' ml'))}),'hcPreset'),
     btn('+ Adicionar opção',()=>{const x=option();patch(g,{options:[...g.options,x]});requestAnimationFrame(()=>document.getElementById(x.id)?.focus())},'hcAdd','',g.options.length>=60)))
  }
@@ -1740,14 +1779,14 @@ function HkProductFields({o,w,a,product,recipe,price,data}){
   w('step',step);show(false);if(id)setOpen(id)
   requestAnimationFrame(()=>{target.focus();target.scrollIntoView({block:'center'});if(!target.validity.valid)alert(target.validationMessage)})
  }
- const visible=groups.filter(g=>g.options.some(x=>!x.paused))
+ const visible=groups.filter(g=>g.required||g.options.some(x=>!x.paused))
  const sumOptions=visible.flatMap(g=>g.options).filter(x=>!x.paused&&picked.includes(x.id)).reduce((t,x)=>t+(Math.round(Number(x.price.replace(',','.'))*100)||0),0)
  return h('fieldset',{className:'hkMenuFields hcEdit',disabled:a||loading,onInvalid:invalid},
   h('div',{className:'hcTabs'},...['Produto','Personalização','Venda'].map((name,i)=>h('button',{type:'button',key:i,'aria-pressed':tab===i,onClick:()=>w('step',i)},name))),
   pane(0,photoBox,product),
-  pane(1,h('div',{className:'hcTools'},btn('+ Adicionar personalização',addGroup,'hcAdd','',groups.length>=20),btn('Copiar grupos',()=>{setFrom(copyFrom===null?'':null);select([]);show(false)},'hcAdd'),btn(preview?'Editar':'Prévia',()=>show(!preview),'hcAdd')),
+  pane(1,h('div',{className:'hcTools'},btn('+ Adicionar personalização',addGroup,'hcAdd','',groups.length>=20),btn('Copiar grupos',()=>{setFrom(copyFrom===null?'':null);select([]);show(false)},'hcAdd'),btn(preview?'Editar':'Prévia',()=>{if(!preview)pick([]);show(!preview)},'hcAdd')),
    copyFrom!==null&&copyBox(),h('small',null,'Personalizações em prévia. O pedido online ainda usa o preço base.'),h('div',{hidden:preview},...groups.map(group)),
-   preview&&h('div',{className:'hkMenuPanel'},o.photo&&h('img',{src:o.photo,className:'hcPreviewMain',alt:''}),h('h3',null,o.name||'Seu produto'),h('p',null,'Total simulado · '+ae((Math.round(Number(String(o.price).replace(',','.'))*100)||0)+sumOptions)),!visible.length&&h('p',null,'Adicione opções para visualizar.'),...visible.map(g=>h('section',{key:g.id},h('h4',null,g.name),...g.options.filter(x=>!x.paused).map(x=>h('button',{type:'button',className:'hcPreview',key:x.id,'aria-pressed':picked.includes(x.id),onClick:()=>pick(picked.includes(x.id)?picked.filter(v=>v!==x.id):[...picked.filter(v=>g.type!=='Especificações'||!g.options.some(y=>y.id===v)),x.id])},picked.includes(x.id)?'✓':'○',x.image&&h('img',{src:x.image,alt:''}),x.name,h('b',null,Number(x.price.replace(',','.'))?' + '+ae(Math.round(Number(x.price.replace(',','.'))*100)):'Incluído'))))))),
+   preview&&h('div',{className:'hkMenuPanel'},o.photo&&h('img',{src:o.photo,className:'hcPreviewMain',alt:''}),h('h3',null,o.name||'Seu produto'),h('p',null,'Total simulado · '+ae((Math.round(Number(String(o.price).replace(',','.'))*100)||0)+sumOptions)),!visible.length&&h('p',null,'Adicione opções para visualizar.'),...visible.map(g=>h('section',{key:g.id},h('h4',null,g.name),h('small',{'aria-live':'polite',className:count(g)<Number(g.min)?'red':''},ruleText(g)+' · '+count(g)+' de '+g.max+(count(g)<Number(g.min)?' · Faltam '+(Number(g.min)-count(g)):'') ),...g.options.filter(x=>!x.paused).map(x=>h('button',{type:'button',className:'hcPreview',key:x.id,'aria-pressed':picked.includes(x.id),disabled:blocked(g,x),onClick:()=>pickOption(g,x)},picked.includes(x.id)?'✓':'○',x.image&&h('img',{src:x.image,alt:''}),x.name,h('b',null,Number(x.price.replace(',','.'))?' + '+ae(Math.round(Number(x.price.replace(',','.'))*100)):'Incluído'))))))),
   pane(2,h('section',{className:'hkMenuPanel hkMenuFormSection'},h('h3',null,'Preço de venda'),price,h('small',null,'Os valores das opções são adicionais ao preço base.')),recipe),
   tab<2&&btn('Próximo · '+(tab===0?'Personalização':'Venda'),()=>w('step',tab+1),'hcNext'))
 }
