@@ -1051,7 +1051,17 @@ body:has(.shop){background:#faf9fc}
 .hkIngUse .soft{font-size:13px}
 @media(max-width:520px){.hkIngCard summary,.hkIngUse{gap:6px;padding:12px 9px}.hkIngCard em{max-width:86px;text-align:center}}
 </style>
-</head>
+<style>
+.hkRequired{margin:16px 0;background:white;border:1px solid #e5daef;border-radius:14px;padding:14px}
+.hkRequired h4{font-size:15px;margin:0 0 6px}
+.hkRequiredRow{border-top:1px solid #e9e2ef;margin-top:14px;padding-top:12px;display:grid;gap:10px}
+.hkRequiredTop{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:10px}
+.hkRequired label{display:grid;gap:5px;margin:0;font-size:13px;font-weight:600;min-width:0}
+.hkRequired input,.hkRequired select{border:1px solid #dacbe5;border-radius:9px;min-height:42px;width:100%;min-width:0;padding:9px;background:#fff;color:#332043;font-size:15px}
+.hkRequired .hkMenuEdit{min-height:42px;color:#a62f54;background:#fff3f6}
+.hkRequiredAmounts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,94px),1fr));gap:9px}
+.hkRequiredAdd{border:1px solid #d8c1f2;background:#f6efff;color:#6420a3;border-radius:10px;min-height:44px;margin-top:14px;padding:10px;width:100%;font-weight:650;cursor:pointer}
+</style></head>
 <body><div id="root">Abrindo a loja…</div>
 <script type="module">(()=>{var XS=Object.create;var Tp=Object.defineProperty;var $S=Object.getOwnPropertyDescriptor;var WS=Object.getOwnPropertyNames;var ZS=Object.getPrototypeOf,YS=Object.prototype.hasOwnProperty;var Ta=(e,t)=>()=>{try{return t||e((t={exports:{}}).exports,t),t.exports}catch(a){throw t=0,a}};var JS=(e,t,a,r)=>{if(t&&typeof t=="object"||typeof t=="function")for(let s of WS(t))!YS.call(e,s)&&s!==a&&Tp(e,s,{get:()=>t[s],enumerable:!(r=$S(t,s))||r.enumerable});return e};var ke=(e,t,a)=>(a=e!=null?XS(ZS(e)):{},JS(t||!e||!e.__esModule?Tp(a,"default",{value:e,enumerable:!0}):a,e));var jp=Ta(ne=>{"use strict";/**
  * @license React
@@ -1934,10 +1944,48 @@ function HkSizeSheet({state,index,send,busy}){
  const [draft,change]=Be.useState(null),[notice,say]=Be.useState('')
  if(!options.length)return null
  const version=state.menuVersion??0
- const update=(i,patch)=>{say('');change({version:draft?.version??version,rows:(draft?.rows||options).map((r,j)=>j===i?{...r,...patch}:r)})}
+ const rows=draft?.rows||options
+ const fixed=new Set((p.complements||[]).map(c=>state.menuComplements?.find(x=>x.id===c.id)?.stockIndex))
+ const ids=[...new Set(options.flatMap(r=>(r.mandatory||[]).map(x=>x.stockIndex)))]
+ const items=draft?.items??ids.map(id=>({key:'saved'+id,slot:String(id),name:'',amounts:options.map(r=>r.mandatory?.find(x=>x.stockIndex===id)?.grams??'')}))
+ function editItems(next){
+  say('');change({version:draft?.version??version,rows,items:next})
+ }
+ function patchItem(item,patch){editItems(items.map(x=>x===item?{...x,...patch}:x))}
+ function mandatoryBlock(){
+  const add=()=>editItems([...items,{key:Sa(),slot:'',name:'',amounts:rows.map(()=> '')}])
+  return h('section',{className:'hkRequired'},
+   h('h4',null,'Ingredientes obrigatórios'),
+   h('small',null,'Entram automaticamente em cada copo. Informe os gramas por tamanho e deixe em branco onde não usar.'),
+   ...items.map((x,i)=>{
+    const label=x.slot==='new'?x.name:Ve[Number(x.slot)]?.[0]
+    return h('div',{key:x.key,className:'hkRequiredRow'},
+     h('div',{className:'hkRequiredTop'},
+      h('label',null,'Ingrediente '+(i+1),h('select',{required:true,disabled:busy,value:x.slot,onChange:e=>patchItem(x,{slot:e.target.value})},
+       h('option',{value:''},'Selecione o insumo'),h('option',{value:'new'},'+ Novo ingrediente'),
+       ...Ve.flatMap(([name,unit],j)=>j>0&&unit==='g'?[h('option',{key:j,value:String(j),disabled:items.some(y=>y!==x&&y.slot===String(j))},name)]:[]))),
+      h('button',{type:'button',className:'hkMenuEdit',disabled:busy,onClick:()=>editItems(items.filter(y=>y!==x))},'Remover')),
+     x.slot==='new'&&h('label',null,'Nome do ingrediente',h('input',{required:true,value:x.name,maxLength:70,placeholder:'Ex.: Nutella ou creme de Ninho',disabled:busy,onChange:e=>patchItem(x,{name:e.target.value})})),
+     x.slot==='new'&&h('small',null,'Se já existir no estoque, o vínculo será feito pelo nome. Um insumo novo começa com saldo zero.'),
+     fixed.has(Number(x.slot))&&h('small',null,'A quantidade informada substitui a da receita fixa. Em branco, vale a quantidade fixa.'),
+     h('div',{className:'hkRequiredAmounts'},...rows.map((r,j)=>h('label',{key:r.name},r.name+' (g)',h('input',{type:'number',min:1,max:100000,step:1,inputMode:'numeric',placeholder:'—',value:x.amounts[j],disabled:busy,'aria-label':(label||'Ingrediente '+(i+1))+' em '+r.name+' (g)',onChange:e=>patchItem(x,{amounts:x.amounts.map((v,k)=>k===j?e.target.value:v)})})))))
+   }),
+   h('button',{type:'button',className:'hkRequiredAdd',disabled:busy||items.length>=40,onClick:add},'+ Adicionar ingrediente obrigatório'))
+ }
+ const update=(i,patch)=>{say('');change({version:draft?.version??version,items,rows:(draft?.rows||options).map((r,j)=>j===i?{...r,...patch}:r)})}
  async function save(ev){
   ev.preventDefault()
-  const rules=draft.rows.map(r=>({name:r.name,grams:Number(r.grams||0),pack:Number(r.pack)}))
+  if(!draft||busy||draft.version!==version)return
+  const names=new Set()
+  for(const x of items){
+   const name=(x.slot==='new'?x.name:Ve[Number(x.slot)]?.[0])||''
+   const key=hkIngredientKey(name)
+   if(!key||!x.slot)return say('Informe o ingrediente obrigatório.')
+   if(names.has(key))return say('O ingrediente '+name+' já está na tabela.')
+   names.add(key)
+   if(!x.amounts.some(v=>Number(v)>0))return say('Informe os gramas de '+name+' em pelo menos um tamanho ou remova a linha.')
+  }
+  const rules=draft.rows.map((r,j)=>({name:r.name,grams:Number(r.grams||0),pack:Number(r.pack),mandatory:items.filter(x=>Number(x.amounts[j])>0).map(x=>({stockIndex:x.slot==='new'?null:Number(x.slot),name:x.slot==='new'?x.name.trim():undefined,grams:Number(x.amounts[j])}))}))
   say('')
   if(await send({kind:'sizeStock',index,version:draft.version,rules},'Gramagens atualizadas')){
    change(null);say('Ficha salva. Os tamanhos sem gramagem continuam bloqueados.')
@@ -1945,11 +1993,13 @@ function HkSizeSheet({state,index,send,busy}){
  }
  return h('form',{className:'hkSizes',onSubmit:save},
  h('h3',null,'Estoque por tamanho'),h('small',null,'Informe o consumo de '+(state.stockMeta?.[0]?.name||'polpa de açaí')+' em gramas por copo. Em branco, o tamanho fica bloqueado. Cada copo usa uma embalagem e os complementos fixos da ficha.'),
- ...(draft?.rows||options).map((r,i)=>h('div',{key:r.name,className:'hkSizeRow'},
+ mandatoryBlock(),
+ ...rows.map((r,i)=>h('div',{key:r.name,className:'hkSizeRow'},
  h('div',{className:'hpLine'},h('b',null,r.name+(r.paused?' · Pausado':'')),h('strong',null,ae(r.price))),
  h('small',null,ae(p.price)+' + '+ae(r.price-p.price)+' de adicional'),
  h('div',{className:'hkSizeFields'},h('label',null,'Açaí batido (g)',h('input',{type:'number',min:1,max:100000,step:1,inputMode:'numeric',value:r.grams||'',placeholder:'Informar',disabled:busy,'aria-label':'Gramas para '+r.name,onChange:e=>update(i,{grams:e.target.value})})),
  h('label',null,'Embalagem',h('select',{value:r.pack,disabled:busy,'aria-label':'Embalagem para '+r.name,onChange:e=>update(i,{pack:Number(e.target.value)})},...Ve.flatMap(([name,u],j)=>u==='un'&&j!==p.stockIndex?[h('option',{key:j,value:j},name)]:[])))),
+ ...items.filter(x=>Number(x.amounts[i])>0).map(x=>h('small',{key:x.key},(x.slot==='new'?x.name:x.slot?Ve[Number(x.slot)]?.[0]:'Ingrediente')+' · '+x.amounts[i]+' g')),
  h('small',null,!Number(r.grams)?'Pendente · informe a gramagem':draft?'Salve para atualizar o rendimento.':'Até '+r.available+' copo(s) com o estoque atual'))),
  h('small',null,'O rendimento de cada tamanho considera o mesmo estoque compartilhado.'),
  draft&&draft.version!==version&&h('p',null,'O cardápio mudou. Descarte a edição e confira os novos tamanhos.'),
