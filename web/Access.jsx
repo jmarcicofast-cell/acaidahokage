@@ -36,7 +36,7 @@ function Frame({children}) {
       </div>
       <div className="accessContent" role="main">{children}</div>
     </div>
-    <p className="accessTest">{icon("test")} Ambiente de teste · Pedidos simulados</p>
+    <p className="accessTest">{icon("test")} {new URLSearchParams(location.search).has("cardapio") ? "Delivery · Acesse sua conta de cliente" : "Acesso à loja"}</p>
   </div>
 }
 
@@ -81,7 +81,7 @@ function messageFor(error) {
 }
 
 const expired = "Este link expirou ou já foi usado. Peça um novo link para trocar sua senha."
-const redirect = location.origin + location.pathname
+const redirect = "https://jmarcicofast-cell.github.io/acaidahokage/?cardapio"
 
 function AccessForm({auth, initial, notice="", user, finish, cancel}) {
   const [mode, setMode] = useState(initial)

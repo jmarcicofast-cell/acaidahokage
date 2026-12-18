@@ -1,11 +1,18 @@
 // One catalog card per product; each cart entry stores its own size and choices.
-function HkOrderForm({submit,busy,shop=false}){
+function HkOrderForm({submit,busy,shop=false,config=null}){
  const h=Be.createElement,[cart,setCart]=Be.useState([]),[person,setPerson]=Be.useState(0),[method,setMethod]=Be.useState(0),[edit,setEdit]=Be.useState(null)
+ const [address,setAddress]=Be.useState({name:"",phone:"",cep:"",street:"",number:"",complement:"",district:"",city:"Rio de Janeiro",notes:""}),[geoError,setGeoError]=Be.useState("")
  const dialog=Be.useRef(null),checkout=Be.useRef(null)
  const [visible,show]=Be.useState(false)
  Be.useEffect(()=>{if(!checkout.current)return;const obs=new IntersectionObserver(([e])=>show(e.isIntersecting),{threshold:.16});obs.observe(checkout.current);return()=>obs.disconnect()},[])
  Be.useEffect(()=>{if(edit!==null&&!dialog.current?.open)dialog.current?.showModal();if(edit===null&&dialog.current?.open)dialog.current.close()},[edit])
- const count=cart.length,fee=count?ft[person].fee:0,subtotal=cart.reduce((s,line)=>s+line.total,0)
+ const real=!!config
+ const zone=real&&config.zones?.find(z=>z.district===address.district&&z.city===address.city)
+ const km=real&&config.origin&&Number.isFinite(address.latitude)?hkDistance(config.origin,address):null
+ const tier=km!==null?(config.tiers||[]).find(t=>km<=t.km):null
+ const validArea=real&&(config.origin?!!tier:!!zone)
+ const complete=real&&config.enabled&&validArea&&config.methods.includes(method)&&["name","phone","cep","street","number","district","city"].every(k=>address[k].trim())&&address.cep.replace(/\D/g,"").length===8
+ const count=cart.length,fee=count?(real?(tier?.fee??zone?.fee??0):ft[person].fee):0,subtotal=cart.reduce((s,line)=>s+line.total,0)
  function options(p){return (p.sizeOptions||[]).filter(v=>!v.paused)}
  function start(index,existing){
   const p=kt[index],variants=options(p)
@@ -42,10 +49,10 @@ function HkOrderForm({submit,busy,shop=false}){
   setCart(old=>old.some(x=>x.id===line.id)?old.map(x=>x.id===line.id?line:x):[...old,line]);setEdit(null)
  }
  function send(){
-  if(!cart.length||busy||!cart.every(x=>calculate(x).valid))return
+  if(!cart.length||busy||real&&!complete||!cart.every(x=>calculate(x).valid))return
   const q=kt.map(()=>0),sizes=kt.map(()=>[]),choices=kt.map(()=>[])
   for(const line of cart){q[line.index]++;if(line.variant!=null)sizes[line.index].push(line.variant);choices[line.index].push(line.choices)}
-  submit({person,method,q,sizes,choices,menuVersion:kt[0]?.menuVersion??0})
+  submit({person,method,q,sizes,choices,menuVersion:kt[0]?.menuVersion??0,...(real?{address,configVersion:config.version}:{})})
  }
  function card(p,i){
   const info=priceInfo(p),n=cart.filter(x=>x.index===i).length
@@ -80,11 +87,21 @@ function HkOrderForm({submit,busy,shop=false}){
    !calc.valid&&h('small',null,'Complete as escolhas obrigatórias e selecione um valor positivo.')))
  const checkoutPanel=h('section',{ref:checkout,className:'sheet checkout',tabIndex:-1},
   h('h2',null,'Seu pedido'),h('div',{className:'linesCart','aria-live':'polite'},count?cart.map(line=>{const p=kt[line.index],size=(p.sizeOptions||[]).find(v=>v.index===line.variant);return h('article',{key:line.id,className:'hkConfiguredLine'},h('div',{className:'apart'},h('b',null,p.name+(size?' · '+size.name:'')),h('strong',null,ae(line.total))),h('small',null,(p.groups||[]).map((g,j)=>(line.choices[j]||[]).map(k=>g.options[k]?.name).filter(Boolean).join(', ')).filter(Boolean).join(' · ')),h('div',{className:'row'},h('button',{type:'button',className:'link',disabled:busy,onClick:()=>start(line.index,line)},'Editar'),h('button',{type:'button',className:'link',disabled:busy,onClick:()=>setCart(old=>old.filter(x=>x.id!==line.id))},'Remover')))}):h('p',null,'Adicione um açaí para começar.')),
-  h(cs,{label:'Cliente de teste',list:ft.map(p=>p.name+' · '+p.district),value:person,set:setPerson}),
+  real?h('div',{className:'hkDeliveryFields'},
+   h('h3',null,'Dados de entrega'),
+   ...[['name','Nome completo'],['phone','Telefone com DDD'],['cep','CEP'],['street','Rua'],['number','Número'],['complement','Complemento (opcional)']].map(([k,label])=>h('label',{key:k},label,h('input',{value:address[k],required:!['complement'].includes(k),inputMode:k==='phone'||k==='cep'?'numeric':undefined,onChange:e=>setAddress({...address,[k]:e.target.value,...(['cep','street','number'].includes(k)?{latitude:undefined,longitude:undefined}:{})})}))),
+   config.origin?h('div',null,...[['district','Bairro'],['city','Cidade']].map(([k,label])=>h('label',{key:k},label,h('input',{value:address[k],onChange:e=>setAddress({...address,[k]:e.target.value,latitude:undefined,longitude:undefined})}))),
+     h('button',{type:'button',className:'soft',onClick:()=>{setGeoError('Localizando…');navigator.geolocation?.getCurrentPosition(p=>{setAddress(old=>({...old,latitude:p.coords.latitude,longitude:p.coords.longitude}));setGeoError('Localização confirmada. Confira o endereço acima.')},()=>setGeoError('Não foi possível confirmar o GPS. Autorize a localização no navegador.'),{enableHighAccuracy:true,timeout:15000})}},'Confirmar localização neste endereço'),
+     geoError&&h('p',{role:'status'},geoError),km!==null&&h('p',null,tier?km.toFixed(1)+' km · previsão '+tier.minutes+' min':'Fora do raio de 5 km')):
+     h('label',null,'Bairro e cidade',h('select',{value:address.district+'|'+address.city,onChange:e=>{const [district,city]=e.target.value.split('|');setAddress({...address,district,city})}},h('option',{value:'|Rio de Janeiro'},'Selecione'),...(config.zones||[]).map(z=>h('option',{key:z.district+'|'+z.city,value:z.district+'|'+z.city},z.district+' · '+z.city+' · '+ae(z.fee))))),
+   h('label',null,'Referência / observações',h('textarea',{value:address.notes,maxLength:200,onChange:e=>setAddress({...address,notes:e.target.value})})),
+   h('label',null,'Forma de pagamento',h('select',{value:config.methods.includes(method)?method:'',onChange:e=>setMethod(Number(e.target.value))},h('option',{value:'',disabled:true},'Selecione'),...config.methods.map(i=>h('option',{key:i,value:i},['Pix','Cartão na entrega','Dinheiro na entrega'][i])))),
+   method===0&&config.pixInstructions&&h('p',null,config.pixInstructions),
+   !config.enabled&&h('p',{role:'status'},'Pedidos online temporariamente fechados.')):h(Be.Fragment,null,h(cs,{label:'Cliente de teste',list:ft.map(p=>p.name+' · '+p.district),value:person,set:setPerson}),
   h('p',{className:'caption'},ft[person].street+' · '+ft[person].district),
-  h(cs,{label:'Forma de pagamento simulada',list:Gt,value:method,set:setMethod}),
+  h(cs,{label:'Forma de pagamento simulada',list:Gt,value:method,set:setMethod})),
   h('div',{className:'summary'},h('div',null,'Subtotal',h('span',null,ae(subtotal))),h('div',null,'Entrega',h('span',null,ae(fee))),h('div',null,h('b',null,'Total'),h('b',null,ae(subtotal+fee)))),
-  h('button',{type:'button',className:'primary wide',disabled:busy||!count||!cart.every(x=>calculate(x).valid),onClick:send},busy?'Registrando…':'Simular pedido'))
+  h('button',{type:'button',className:'primary wide',disabled:busy||!count||real&&!complete||!cart.every(x=>calculate(x).valid),onClick:send},busy?'Registrando…':real?'Confirmar pedido':'Simular pedido'))
  const sorted=kt.map((p,i)=>({p,i})).sort((x,y)=>(y.p.suggestion?.score??0)-(x.p.suggestion?.score??0)||(x.p.category??'').localeCompare(y.p.category??'','pt-BR'))
  return h('div',{className:shop?'shopgrid':'ordering'},h('section',{id:'sabores'},h('div',{className:'apart'},h('h2',null,'Escolha seu açaí'),h('small',null,count+' de 10 itens')),...sorted.map(({p,i})=>card(p,i))),checkoutPanel,selection,shop&&!!count&&!visible&&h('button',{className:'cartJump',onClick:()=>checkout.current?.scrollIntoView({block:'start'})},'Ver pedido ('+count+')',h('b',null,ae(subtotal+fee))))
 }

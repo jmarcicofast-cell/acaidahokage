@@ -25,16 +25,18 @@ Deno.serve(async req => {
     if(!user?.email_confirmed_at || !user.email) return reply({error:"Confirme seu e-mail para entrar."},401)
     const raw = await req.text()
     if(raw.length > 280000) throw new Issue("Reduza a quantidade de fotos e opções deste produto.")
-    const {action} = JSON.parse(raw)
+    const {action,portal} = JSON.parse(raw)
+    const publicPortal=portal==="customer"
     if(raw.length>12000 && action?.kind!=="editMenu") throw new Issue("Pedido muito grande.")
     const uid = user.id
     for(let attempt=0;attempt<6;attempt++) {
       const {data:row,error} = await db.from("hokage_simulation").select("*").eq("id",1).single()
       if(error) throw error
-      const claim = !row.owner_id && row.owner_email === user.email.toLowerCase()
+      const claim = !publicPortal && !row.owner_id && row.owner_email === user.email.toLowerCase()
       const owner = claim ? uid : row.owner_id
       const store:Store = row.data ?? {state:seed(),team:{},customers:{}}
       let receipt = {}
+      if(publicPortal&&action&&!["customerCheckout","orderChat"].includes(action.kind))throw new Issue("Acesso restrito ao portal do cliente.")
       if(action?.kind === "assign") {
         if(uid !== owner || action.target === owner || !/^[0-9a-f-]{36}$/.test(action.target))
           throw new Issue("Confira o código da conta.")
@@ -48,7 +50,7 @@ Deno.serve(async req => {
       } else if(action?.kind==="shopping"){
         shopping(store,uid,owner,action)
       } else if(action) {
-        receipt = act(store,uid,owner,action)
+        receipt = act(store,uid,owner,action,publicPortal)
       }
       let revision = row.revision
       if(action || claim || !row.data) {
@@ -58,8 +60,16 @@ Deno.serve(async req => {
         if(result.error) throw result.error
         if(!result.data.length) continue
       }
-      const result=view(store,uid,owner)
-      return reply({...result,state:{...result.state,shopping:shopping(store,uid,owner),marketing:marketing(store,uid,owner,result.role)},revision,...receipt})
+      const result=view(store,uid,owner,publicPortal)
+      let tracking:Record<number,unknown>={}
+      if(result.role==="cliente"){
+        const ids=store.state.orders.filter(o=>o.status===3&&o.customerDelivery&&store.customers[o.id]===uid).map(o=>o.id)
+        if(ids.length){
+          const {data:positions,error:trackingError}=await db.from("hokage_tracking").select("order_id,latitude,longitude,captured_at,reported_at,picked_at").in("order_id",ids)
+          if(!trackingError)tracking=Object.fromEntries((positions??[]).map(p=>[p.order_id,p]))
+        }
+      }
+      return reply({...result,state:{...result.state,tracking,...(!publicPortal?{shopping:shopping(store,uid,owner),marketing:marketing(store,uid,owner,result.role)}:{})},revision,...receipt})
     }
     throw new Issue("A loja recebeu várias alterações. Atualize e tente de novo.")
   } catch(error) {

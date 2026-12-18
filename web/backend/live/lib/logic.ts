@@ -1,10 +1,11 @@
+import type {DeliveryDetails,Message} from "../customer.ts"
 import {validUnitPrice} from "./pricing.mjs"
 import {sizeOrder,sized} from "./sizes.ts"
 import {items,places,pay,sum,ingredients,drivers,day,channels,categories,reasons,type Basket} from "./menu.ts"
 import {mutateSupplier,type SupplierBook} from "./suppliers.ts"
 import type {MenuGroup,MenuComplement} from "./menuCatalog.ts"
 export type Listing=Pick<typeof items[number],"name"|"size"|"desc"|"price"> & {priceMode?:"fixed"|"from",stockIndex?:number,category?:string,weightGrams?:number,serves?:number,packagingIndex?:number,baseGrams?:number,complements?:{id:string,grams:number}[],use?:number[],art?:string,special?:boolean}
-export type Order=Basket & {cups?:Record<number,Serving[]>,optionUse?:number[],catalog?:Listing[],id:number,created:number,changed:number,status:number,channel:number,key:string,total:number,delivery?:"store"|"ifood",eventId?:string,logistics?:string[],driver?:number,trip?:number,position?:number}
+export type Order=Basket & {customerDelivery?:DeliveryDetails,messages?:Message[],cups?:Record<number,Serving[]>,optionUse?:number[],catalog?:Listing[],id:number,created:number,changed:number,status:number,channel:number,key:string,total:number,delivery?:"store"|"ifood",eventId?:string,logistics?:string[],driver?:number,trip?:number,position?:number}
 export type Entry={key:string,time:number,label:string,method:number,value:number}
 export type Movement={key:string,time:number,label:string,delta:number[]}
 export type State={menuPhotos?:Record<number,string>,menuGroups?:Record<number,MenuGroup[]>,stockMeta?:Record<number,{name:string,minimum:number,weight:number|null}>,extraStock?:StockRow[],suppliers?:SupplierBook,menuCategories?:string[],menuComplements?:MenuComplement[],buying?:Buying,catalog?:Listing[],menuVersion?:number,orders:Order[],cash:Entry[],stock:number[],moves:Movement[],next:number,trip:number,closed:string[]}
@@ -73,10 +74,12 @@ function configure(s:State,q:number[],raw:unknown){
 function recipe(s:State,o:Order){return s.stock.map((_,i)=>(o.optionUse?.[i]??0)+sum(o.q.map((v,j)=>v*((o.catalog?.[j]?.use??items[j]?.use)?.[i]??0))))}
 function insert(s:State,b:Basket,c:number,key:string,t:number){
  const {person,q,method}=b
+ const customerDelivery=(b as Basket & {customerDelivery?:DeliveryDetails}).customerDelivery
+ const fee=customerDelivery?.fee??places[person]?.fee
  const catalog=s.catalog ?? items
  check(int(person,places.length-1)&&int(method,pay.length-1)&&Array.isArray(q)&&q.length===catalog.length&&q.every(n=>int(n,10))&&sum(q)>0&&sum(q)<=10,'Escolha de 1 a 10 itens e um perfil fictício.')
  const {cups,extra,delta}=configure(s,q,(b as Basket & {choices?:unknown}).choices)
- const o:Order={cups,optionUse:delta,catalog:s.catalog?.map(p=>({...p,use:p.use?.slice(),complements:p.complements?.map(c=>({...c}))})),id:s.next,person,q,method,channel:c,key,total:extra+sum(q.map((n,i)=>n*catalog[i].price))+places[person].fee,created:t,changed:t,status:0}
+ const o:Order={customerDelivery,cups,optionUse:delta,catalog:(customerDelivery?catalog as Listing[]:s.catalog)?.map(p=>({...p,use:p.use?.slice(),complements:p.complements?.map(c=>({...c}))})),id:s.next,person,q,method,channel:c,key,total:extra+sum(q.map((n,i)=>n*catalog[i].price))+fee,created:t,changed:t,status:0}
  const sizes=sizeOrder(s,q,(b as Basket & {sizes?:unknown}).sizes,o.catalog)
  // Validate each unit, not just the basket or delivery fee.
  q.forEach((qty,i)=>{
@@ -85,7 +88,7 @@ function insert(s:State,b:Basket,c:number,key:string,t:number){
    check(validUnitPrice(base,cups[i]?.[cup]?.extra??0),"Selecione opções com preço maior que zero para "+catalog[i].name+".")
   }
  })
- if(sizes.hasSizes)o.total=sizes.total+extra+places[person].fee
+ if(sizes.hasSizes)o.total=sizes.total+extra+fee
  const consumption=sizes.hasSizes?sizes.delta.map((v,i)=>v+delta[i]):recipe(s,o)
  inventory(s,{key:'start'+o.id,time:t,label:'Pedido #'+o.id+(sizes.hasSizes?' · '+sizes.labels.join(' / '):''),delta:consumption.map(x=>-x)})
  s.next++
@@ -345,7 +348,7 @@ export function mutate(s:State,a:Action,t=Date.now()):{dup:boolean,id?:number}{
 }
 // Small batches use exact open-path search with a branch-and-bound cutoff.
 export function route(orders:Order[]){
- check(!orders.some(o=>o.delivery==='ifood'),'A rota é exclusiva para entregas da loja.')
+ check(!orders.some(o=>o.delivery==='ifood'||o.customerDelivery),'Para pedidos reais, use o endereço de entrega e navegação individual.')
  const points=[{x:0,y:0},...orders.map(o=>places[o.person])]
  const dist=points.map(p=>points.map(q=>Math.hypot(p.x-q.x,p.y-q.y)))
  let best=Infinity,seq:number[]=[]
