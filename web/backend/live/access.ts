@@ -1,3 +1,4 @@
+import {createCustomer,orderChat,saveSettings,defaultConfig,type StoreConfig} from "./customer.ts"
 import {sizeView,setSizes,sized} from "./lib/sizes.ts"
 import { mutate, Issue, type State } from "./lib/logic.ts"
 import { drivers } from "./lib/menu.ts"
@@ -9,11 +10,12 @@ export type Store = {
   state: State
   team: Record<string, Member>
   customers: Record<number, string>
+  customerConfig?:StoreConfig
 }
 export const roles = ["gerente", "atendimento", "caixa", "estoque", "entregador"]
-export function view(store: Store, uid: string, owner: string) {
+export function view(store: Store, uid: string, owner: string, customerPortal=false) {
   const member = store.team[uid]
-  const role = owner === uid ? "proprietário" : member?.role ?? "cliente"
+  const role = customerPortal ? "cliente" : owner === uid ? "proprietário" : member?.role ?? "cliente"
   const full = role === "proprietário" || role === "gerente"
   const state = store.state
   const orders = state.orders.filter(order => {
@@ -23,6 +25,7 @@ export function view(store: Store, uid: string, owner: string) {
   })
   const choiceGroups=Object.fromEntries(Object.entries(state.menuGroups??{}).map(([i,groups])=>[i,groups.filter(g=>g.options!==sized(state,Number(i))).map(g=>({...g,options:g.options.map(({name,price,paused,image,mode})=>({name,price,paused,image,mode}))}))]))
   const limited = {
+    customerConfig:store.customerConfig??defaultConfig,
     choiceGroups,
     menuPhotos:state.menuPhotos,sizeOptions:sizeView(state,role==='estoque'),
     catalog:menuProducts(state).map(({name,size,desc,price,priceMode,category,weightGrams,serves,art})=>({name,size,desc,price,priceMode,category,weightGrams,serves,art})), menuVersion:state.menuVersion,
@@ -30,13 +33,17 @@ export function view(store: Store, uid: string, owner: string) {
     ...(role === "caixa" && { cash: state.cash, closed: state.closed }),
     ...(role === "estoque" && { stockMeta:state.stockMeta, extraStock:state.extraStock,stock: state.stock, moves: state.moves, buying: state.buying })
   }
-  return { role, state: full ? {...state,choiceGroups,sizeOptions:sizeView(state,true),catalog:menuProducts(state),menuCategories:menuCategories(state),menuComplements:menuComplements(state)} : limited, team: uid === owner ? store.team : undefined }
+  return { role, state: full ? {...state,customerConfig:store.customerConfig??defaultConfig,choiceGroups,sizeOptions:sizeView(state,true),catalog:menuProducts(state),menuCategories:menuCategories(state),menuComplements:menuComplements(state)} : limited, team: !customerPortal&&uid === owner ? store.team : undefined }
 }
 
-export function act(store: Store, uid: string, owner: string, action: Parameters<typeof mutate>[1]) {
-  const {role} = view(store, uid, owner)
+export function act(store: Store, uid: string, owner: string, action: Parameters<typeof mutate>[1], customerPortal=false) {
+  const {role} = view(store, uid, owner,customerPortal)
   const {kind} = action
   const full = role === "proprietário" || role === "gerente"
+  if(kind==="customerCheckout")return createCustomer(store,uid,action)
+  if(kind==="orderChat")return orderChat(store,uid,full||role==="atendimento",action)
+  if(kind==="customerSettings"){if(!full)throw new Issue("Acesso restrito.");return saveSettings(store,action.config)}
+  if((customerPortal||role==="cliente")&&kind!=="customerCheckout")throw new Issue("Use o checkout do cardápio para realizar pedidos.")
   if(kind==="sizeStock"){if(!full)throw new Issue("Acesso restrito.");return setSizes(store.state,action)}
   if(kind==="supplier"){
     if(!full)throw new Issue("Acesso restrito para este perfil.")
@@ -60,7 +67,8 @@ export function act(store: Store, uid: string, owner: string, action: Parameters
     (role === "entregador" && kind === "advance" && action.from === 3 &&
       store.state.orders.some(o => o.id === action.id && o.status === 3 && o.driver === store.team[uid].driver))
   if(!allowed) throw new Issue("Acesso restrito para este perfil.")
-  return mutate(store.state,action)
+  const {customerDelivery,...safeAction}=action
+  return mutate(store.state,safeAction)
 }
 
 export function assign(store: Store, target: string, email: string, role: string, driver?: number) {

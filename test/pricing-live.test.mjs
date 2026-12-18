@@ -42,10 +42,12 @@ test('Customer checkout validates each unit, ignores forged prices, preserves or
  assert.throws(()=>mutate(s,order(s,{choices:[[[[1,1]]],[],[]]}),now),/seleção/)
  assert.throws(()=>mutate(s,order(s),now),/seleção/)
  const store={state:s,team:{},customers:{}}
- const {id}=act(store,'customer','owner',order(s,{q:[2,0,0],choices:[[[[1]],[[2]]],[],[]],total:1,price:1}))
+ store.customerConfig={enabled:true,version:1,whatsapp:'',zones:[{district:'Bairro teste',city:'Cidade teste',fee:500}],methods:[0],pixInstructions:'Pagar na entrega'}
+ const checkout=order(s,{kind:'customerCheckout',configVersion:1,address:{name:'Teste',phone:'21900000000',street:'Rua teste',number:'1',district:'Bairro teste',city:'Cidade teste',cep:'00000000'},q:[2,0,0],choices:[[[[1]],[[2]]],[],[]],total:1,price:1})
+ const {id}=act(store,'customer','owner',checkout,true)
  const o=s.orders.find(o=>o.id===id)
  assert.equal(o.total,1700);assert.deepEqual(o.cups[0].map(c=>c.extra),[500,700])
- assert.equal(act(store,'customer','owner',order(s)).dup,true)
+ assert.equal(act(store,'customer','owner',checkout,true).dup,true)
  const oldTotal=o.total
  editCatalog(s,{...menuProducts(s)[0],kind:'editMenu',index:0,version:s.menuVersion,price:1000})
  assert.equal(o.total,oldTotal)
