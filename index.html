@@ -1547,7 +1547,48 @@ function campaignTools(h,useState){
    ['Voltar ao cardápio','Já faz um tempinho desde o seu último pedido. Dê uma olhada no cardápio e veja o que combina com você hoje.'],
    ['Relembrar o favorito','Lembra daquele açaí que deixou saudade? Abra o app da Hokage e escolha o sabor que você quer repetir.']]]
  }
- function Clients({state,send,busy}){
+ function HokageAgent(){
+ const h=Be.createElement,[info,set]=Be.useState(null),[conversation,append]=Be.useState([]),[text,edit]=Be.useState(''),[busy,wait]=Be.useState(false),[error,warn]=Be.useState('')
+ async function call(body){
+  const r=await jc.functions.invoke('hokage-whatsapp',{body})
+  if(r.error)throw r.error
+  return r.data
+ }
+ Be.useEffect(()=>{
+  let alive=true
+  const poll=async()=>{try{const x=await call({action:'list'});if(alive){set(x);warn('')}}catch{if(alive)warn('Sem conexão com o atendimento. Atualize o painel.')}}
+  poll();const timer=setInterval(()=>{if(!document.hidden)poll()},20000)
+  return ()=>{alive=false;clearInterval(timer)}
+ },[])
+ async function test(q){
+  if(!q.trim()||busy)return
+  wait(true);warn('')
+  try{const {result}=await call({action:'preview',text:q});append(old=>[...old.slice(-3),{q,...result}]);edit('')}
+  catch{warn('Não foi possível simular. Tente novamente.')}finally{wait(false)}
+ }
+ async function resume(r){
+  wait(true)
+  try{set(await call({action:'resume',phone:r.phone,until:r.received}));warn('')}catch{warn('Falha ao retomar atendimento.')}finally{wait(false)}
+ }
+ const list=info?.list||[],latest=new Map()
+ for(const r of list)if(!latest.has(r.phone))latest.set(r.phone,r)
+ const button=(title,action)=>h('button',{type:'button',className:'soft',disabled:busy,onClick:action,key:title},title)
+ return h('div',{className:'hkAgent'},
+ h('style',null,'.hkAgent article{margin:12px 0;padding:18px;background:white;border-radius:18px;border:1px solid #e7dfeb}.hkAgent .line{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.hkAgent .bubble{white-space:pre-wrap;overflow-wrap:anywhere;padding:12px 15px;background:#f2edf9;border-radius:14px;margin:10px 0;max-width:90%}.hkAgent .mine{margin-left:auto;background:#502078;color:white;width:fit-content}.hkAgent textarea{width:100%;border-radius:12px;padding:12px;margin:12px 0;border:1px solid #d9cce4}.hkAgent summary{cursor:pointer;padding:12px 0;font-weight:bold}.hkAgent small{display:block;margin:6px 0;color:#655872}'),
+ h('article',null,h('h2',null,'Assistente do WhatsApp'),error&&h('p',{role:'alert'},error),
+ info&&h('p',null,(info.enabled?'Canal habilitado':'WhatsApp desativado')+' · '+(info.ai?'IA configurada':'Triagem por palavras-chave')+(info.demo?' · Cardápio de demonstração':'')),
+ h('h3',null,'Simular atendimento'),h('small',null,'Cada teste é independente. Use mensagens fictícias. Nada será enviado pelo WhatsApp.'),
+ h('div',{className:'line'},...['Oi!','Quero ver o cardápio','Tem morango?','Quero um atendente'].map(q=>button(q,()=>test(q)))),
+ ...conversation.map((r,i)=>h('div',{key:i},h('div',{className:'bubble mine'},r.q),h('div',{className:'bubble'},r.answer),h('small',null,r.pending?'Encaminhamento simulado para a equipe':r.ai?'Triagem por IA':'Resposta automática'))),
+ h('textarea',{rows:2,placeholder:'Escreva como se fosse um cliente…',value:text,maxLength:650,onChange:e=>edit(e.target.value)}),
+ h('div',{className:'line'},h('button',{className:'primary',disabled:busy||!text.trim(),onClick:()=>test(text)},busy?'Aguarde…':'Testar resposta'),button('Limpar',()=>{append([]);edit('')}))),
+ h('article',null,h('h3',null,'Conversas recentes'),h('small',null,'Últimas 80 mensagens recebidas. A automação fica pausada quando o cliente precisa da equipe.'),
+ !list.length&&h('p',null,info?'Nenhuma conversa recebida.':'Consultando…'),
+ ...Array.from(latest.values()).sort((a,b)=>Number(b.pending)-Number(a.pending)).map(r=>h('details',{key:r.phone},h('summary',null,(r.pending?'Aguardando equipe · ':'Automático · ')+'+'+r.phone),
+ ...list.filter(x=>x.phone===r.phone).reverse().map((x,i)=>h('div',{key:i},h('small',null,new Date(x.received).toLocaleString('pt-BR')),h('div',{className:'bubble'},x.question),x.answer&&h('div',{className:'bubble mine'},x.answer),x.answer&&x.status!=='sent'&&h('small',null,'Envio não confirmado'))),
+ h('div',{className:'line'},h('a',{className:'soft',href:'https://wa.me/'+r.phone,target:'_blank',rel:'noopener noreferrer'},'Abrir WhatsApp'),r.pending&&button('Retomar automação',()=>resume(r)))))))
+}
+function Clients({state,send,busy}){
   const [group,choose]=useState('Todos'),[drafts,save]=useState({}),[tab,open]=useState('Campanhas'),[review,set]=useState(null)
   const [taste,pick]=useState(''),[wa,type]=useState('')
   const data=state.marketing
@@ -1589,7 +1630,7 @@ function campaignTools(h,useState){
   }
   const flavors=[...new Set(profiles.flatMap(p=>(p.favorites||[]).map(f=>f.name.toLowerCase())))].sort()
   const waList=whatsappAudience(rows,byClient,taste)
-  const tabs=h('div',{className:'tabs'},...['Campanhas','WhatsApp','Perfis','Histórico'].map(k=>select(k,k,tab,()=>open(k),'',[k])))
+  const tabs=h('div',{className:'tabs'},...['Campanhas','WhatsApp','Atendimento IA','Perfis','Histórico'].map(k=>select(k,k,tab,()=>open(k),'',[k])))
   const groups=h('div',null,tab==='Campanhas'&&step(1,'Escolha o público'),
    h('div',{className:'groups'},...Object.keys(plans).map(g=>{
     const list=filter(g),n=tab==='WhatsApp'?whatsappAudience(list,byClient,'').length:list.filter(r=>r.enabled).length
@@ -1618,7 +1659,7 @@ function campaignTools(h,useState){
     review&&button('Voltar e editar',()=>set(null),busy),
     review?button('Confirmar envio para '+total,confirm,busy||changed||!total,true):button('Revisar envio · '+total,()=>set({recipients,key:crypto.randomUUID()}),!total||!msg.trim()||busy,true)),
    preview)
-  return h('div',{className:'hkmsg'},css,tabs,tab==='Histórico'?history:groups,tab==='WhatsApp'&&h('article',null,h('h2',null,'WhatsApp · '+group+' · '+waList.length+' contato(s)'),
+  return h('div',{className:'hkmsg'},css,tabs,tab==='Atendimento IA'?h(HokageAgent):tab==='Histórico'?history:groups,tab==='WhatsApp'&&h('article',null,h('h2',null,'WhatsApp · '+group+' · '+waList.length+' contato(s)'),
     h('label',null,'Preferência entre as três mais pedidas ',h('select',{value:taste,onChange:e=>pick(e.target.value)},
      h('option',{value:''},'Todos os sabores'),...flavors.map(f=>h('option',{key:f,value:f},f)))),
     h('p',null,'Somente clientes que autorizaram ofertas pelo WhatsApp. Abra cada conversa e confirme o envio no WhatsApp.'),
