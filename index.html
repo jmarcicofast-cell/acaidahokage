@@ -1612,6 +1612,7 @@ function campaignTools(h,useState){
    ['Relembrar o favorito','Lembra daquele açaí que deixou saudade? Abra o app da Hokage e escolha o sabor que você quer repetir.']]]
  }
  function HokageAgent(){
+ const [sample,example]=Be.useState(false),[copied,copy]=Be.useState('')
  const h=Be.createElement,[info,set]=Be.useState(null),[conversation,append]=Be.useState([]),[text,edit]=Be.useState(''),[busy,wait]=Be.useState(false),[error,warn]=Be.useState('')
  async function call(body){
   const r=await jc.functions.invoke('hokage-whatsapp',{body})
@@ -1627,7 +1628,7 @@ function campaignTools(h,useState){
  async function test(q){
   if(!q.trim()||busy)return
   wait(true);warn('')
-  try{const {result}=await call({action:'preview',text:q});append(old=>[...old.slice(-3),{q,...result}]);edit('')}
+  try{const {result}=await call({action:'preview',sample,cart:conversation.at(-1)?.cart,text:q});copy('');append(old=>[...old.slice(-5),{q,...result}]);edit('')}
   catch{warn('Não foi possível simular. Tente novamente.')}finally{wait(false)}
  }
  async function resume(r){
@@ -1640,12 +1641,16 @@ function campaignTools(h,useState){
  return h('div',{className:'hkAgent'},
  h('style',null,'.hkAgent article{margin:12px 0;padding:18px;background:white;border-radius:18px;border:1px solid #e7dfeb}.hkAgent .line{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.hkAgent .bubble{white-space:pre-wrap;overflow-wrap:anywhere;padding:12px 15px;background:#f2edf9;border-radius:14px;margin:10px 0;max-width:90%}.hkAgent .mine{margin-left:auto;background:#502078;color:white;width:fit-content}.hkAgent textarea{width:100%;border-radius:12px;padding:12px;margin:12px 0;border:1px solid #d9cce4}.hkAgent summary{cursor:pointer;padding:12px 0;font-weight:bold}.hkAgent small{display:block;margin:6px 0;color:#655872}'),
  h('article',null,h('h2',null,'Assistente do WhatsApp'),error&&h('p',{role:'alert'},error),
- info&&h('p',null,(info.enabled?'Canal habilitado':'WhatsApp desativado')+' · '+(info.ai?'IA configurada':'Triagem por palavras-chave')+(info.demo?' · Cardápio de demonstração':'')),
- h('h3',null,'Simular atendimento'),h('small',null,'Cada teste é independente. Use mensagens fictícias. Nada será enviado pelo WhatsApp.'),
- h('div',{className:'line'},...['Oi!','Quero ver o cardápio','Tem morango?','Quero um atendente'].map(q=>button(q,()=>test(q)))),
- ...conversation.map((r,i)=>h('div',{key:i},h('div',{className:'bubble mine'},r.q),h('div',{className:'bubble'},r.answer),h('small',null,r.pending?'Encaminhamento simulado para a equipe':r.ai?'Triagem por IA':'Resposta automática'))),
- h('textarea',{rows:2,placeholder:'Escreva como se fosse um cliente…',value:text,maxLength:650,onChange:e=>edit(e.target.value)}),
- h('div',{className:'line'},h('button',{className:'primary',disabled:busy||!text.trim(),onClick:()=>test(text)},busy?'Aguarde…':'Testar resposta'),button('Limpar',()=>{append([]);edit('')}))),
+ info&&h('p',null,(info.enabled?'Canal habilitado':'WhatsApp desativado')+' · '+(info.ai?'IA configurada':'Triagem por palavras-chave')+(info.empty?' · Cardápio vazio':' · '+info.products+' produtos')),
+ h('h3',null,sample?'Simulação com produtos fictícios':'Atendimento assistido'),
+ h('small',null,sample?'Exemplo isolado. Nenhuma venda ou produto será cadastrado.':'Cole só a dúvida, sem dados pessoais. Revise e copie a sugestão para o WhatsApp Business. Troque de conversa em Novo atendimento. Nenhum pedido é registrado nesta tela.'),
+ button(sample?'Usar meu cardápio':'Testar com produtos fictícios',()=>{example(!sample);append([]);edit('');copy('')}),
+ h('p',null,'Experimente MENU → 2x 1 → FINALIZAR → Pix → CONFIRMAR. O subtotal não inclui entrega.'),
+ h('div',{className:'line'},...['Oi!','Menu','2x 1','Carrinho','Finalizar','Pix','Cartão','Dinheiro','Confirmar','Limpar','Atendente'].map(q=>button(q,()=>test(q)))),
+ ...conversation.map((r,i)=>h('div',{key:i},h('div',{className:'bubble mine'},r.q),h('div',{className:'bubble'},r.pending&&!sample?(r.cart?.step==='review'?'Recebi sua seleção 💜\n'+r.cart.summary+'\nPagamento escolhido: '+r.cart.method+'. Vou conferir disponibilidade, endereço, frete e total antes de confirmar.':'Vou verificar com a equipe e responder por aqui 💜'):r.answer),h('small',null,r.pending?'Requer atendimento humano':r.ai?'Triagem por IA':'Resposta automática'))),
+ !sample&&conversation.length>0&&!!info?.products&&button('Copiar última resposta',async e=>{try{const bubbles=e.currentTarget.parentElement.querySelectorAll('.bubble:not(.mine)');await navigator.clipboard.writeText(bubbles[bubbles.length-1].innerText);copy('Resposta copiada')}catch{copy('Selecione o texto e use Ctrl+C.')}}),copied&&h('small',{role:'status'},copied),h('textarea',{rows:2,placeholder:'Mensagem do cliente…',value:text,maxLength:650,onChange:e=>edit(e.target.value)}),
+ h('div',{className:'line'},h('button',{className:'primary',disabled:busy||!text.trim(),onClick:()=>test(text)},busy?'Aguarde…':'Gerar resposta'),button('Novo atendimento',()=>{append([]);edit('');copy('')}))),
+ info?.reviews?.length>0&&h('article',null,h('h3',null,'Pré-pedidos do WhatsApp para revisar'),...info.reviews.map(r=>h('div',{key:r.phone+r.received,className:'bubble'},h('strong',null,'+'+r.phone+' · '+new Date(r.received).toLocaleString('pt-BR')),h('p',{style:{whiteSpace:'pre-wrap'}},r.cart.summary+'\nPagamento escolhido: '+r.cart.method),h('small',null,'Confirme estoque, endereço e frete antes de registrar a venda.'),h('a',{href:'https://wa.me/'+r.phone,target:'_blank',rel:'noopener noreferrer'},'Abrir conversa'),button('Concluir revisão',()=>resume(r))))),
  h('article',null,h('h3',null,'Conversas recentes'),h('small',null,'Últimas 80 mensagens recebidas. A automação fica pausada quando o cliente precisa da equipe.'),
  !list.length&&h('p',null,info?'Nenhuma conversa recebida.':'Consultando…'),
  ...Array.from(latest.values()).sort((a,b)=>Number(b.pending)-Number(a.pending)).map(r=>h('details',{key:r.phone},h('summary',null,(r.pending?'Aguardando equipe · ':'Automático · ')+'+'+r.phone),
