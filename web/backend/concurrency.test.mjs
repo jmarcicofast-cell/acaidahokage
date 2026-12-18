@@ -1,12 +1,13 @@
 import test from "node:test"
 import assert from "node:assert/strict"
 import {registerHooks} from "node:module"
+import {items} from "../../lib/menu.ts"
 import {seed} from "../../lib/logic.ts"
 
 // Run the actual Edge Function handler against a simulated PostgREST
 // compare-and-swap. Each read gets an independent snapshot, just as in production.
 let handler, row, conflicts=0
-globalThis.Deno={env:{get:()=>""},serve:fn=>{handler=fn}}
+globalThis.Deno={env:{get:name=>name==="HOKAGE_REAL_DELIVERY"?JSON.stringify({enabled:true,shopAddress:"Rua de teste, 100",zones:[{name:"Fixture",cepPrefixes:["12345"],fee:700}],methods:[2]}):""},serve:fn=>{handler=fn}}
 globalThis.testDb={
  auth:{getUser:async token=>({data:{user:{id:token,email:token+"@example.test",email_confirmed_at:"yes"}}})},
  from(table){
@@ -42,4 +43,22 @@ test("Edge Function: duas atribuições concorrentes não duplicam pedido ou mot
  assert.equal(row.data.state.orders.filter(o=>o.status===3&&o.driver===free).length,1)
  assert.equal(row.revision,2)
  assert.equal(conflicts,2)
+})
+
+
+
+test("HTTP: duas retentativas simultâneas de checkout real são uma única venda potencial",async()=>{
+ const state={orders:[],cash:[],moves:[],stock:[10000,10000,10000,10000,10000,100],next:1,trip:0,closed:[],catalog:structuredClone(items)}
+ row={owner_id:"owner",owner_email:"owner@example.test",revision:0,data:{state,team:{},customers:{}}}
+ const action={kind:"realCheckout",key:"concurrent-real-1234",address:{name:"Pessoa Teste",phone:"21999999999",cep:"12345678",street:"Rua Teste",number:"10",district:"Bairro Teste",city:"Cidade Teste",state:"RJ"},q:[1,0,0],method:2,menuVersion:0,expectedTotal:items[0].price+700}
+ const post=(user,action)=>handler(new Request("https://unit.test/",{method:"POST",headers:user?{Authorization:"Bearer "+user}:{},body:JSON.stringify({action})}))
+ assert.equal((await post(null,action)).status,401)
+ const replies=await Promise.all([post("alice",action),post("alice",action)])
+ assert.deepEqual(replies.map(r=>r.status),[200,200])
+ const data=await Promise.all(replies.map(r=>r.json()))
+ assert.equal(data[0].id,data[1].id)
+ assert.equal(row.data.state.orders.length,1)
+ assert.equal(row.data.state.moves.length,1)
+ assert.deepEqual((await (await post("bob")).json()).state.orders,[])
+ assert.equal((await post("bob",{kind:"cancel",key:"bad-cancel-123",id:1,from:0})).status,409)
 })

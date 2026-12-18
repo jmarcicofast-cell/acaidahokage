@@ -1,3 +1,4 @@
+import {createRealOrder,productionConfig,type DeliveryConfig} from "../../lib/realDelivery.ts"
 import { mutate, Issue, type State } from "../../lib/logic.ts"
 import { drivers } from "../../lib/menu.ts"
 
@@ -10,11 +11,12 @@ export type Store = {
   customers: Record<number, string>
 }
 export const roles = ["gerente", "atendimento", "caixa", "estoque", "entregador"]
-export function view(store: Store, uid: string, owner: string) {
+export function view(store: Store, uid: string, owner: string, config:DeliveryConfig|null=null) {
   const member = store.team[uid]
   const role = owner === uid ? "proprietário" : member?.role ?? "cliente"
   const full = role === "proprietário" || role === "gerente"
   const state = store.state
+  const deliveryConfig=productionConfig(state,config,owner)
   const orders = state.orders.filter(order => {
     if (full || role === "atendimento") return true
     if (role === "cliente") return store.customers[order.id] === uid
@@ -22,17 +24,24 @@ export function view(store: Store, uid: string, owner: string) {
   })
   const limited = {
     catalog:menuProducts(state).map(({name,size,desc,price,category,weightGrams,serves,art})=>({name,size,desc,price,category,weightGrams,serves,art})), menuVersion:state.menuVersion,
-    orders: orders.map(order => ({...order,catalog:order.catalog?.map(({name,size,desc,price})=>({name,size,desc,price})),key:order.channel === 0 ? String(order.id) : order.key})),
+    orders: orders.map(order => ({...order,checkoutFingerprint:undefined,catalog:order.catalog?.map(({name,size,desc,price})=>({name,size,desc,price})),key:order.channel === 0 ? String(order.id) : order.key})),
     ...(role === "caixa" && { cash: state.cash, closed: state.closed }),
     ...(role === "estoque" && { stock: state.stock, moves: state.moves, buying: state.buying })
   }
-  return { role, state: full ? {...state,catalog:menuProducts(state),menuCategories:menuCategories(state),menuComplements:menuComplements(state)} : limited, team: uid === owner ? store.team : undefined }
+  return { role, deliveryConfig, productionMode:Boolean(config||state.orders.some(o=>Boolean((o as any).realDelivery))), state: full ? {...state,catalog:menuProducts(state),menuCategories:menuCategories(state),menuComplements:menuComplements(state)} : limited, team: uid === owner ? store.team : undefined }
 }
 
-export function act(store: Store, uid: string, owner: string, action: Parameters<typeof mutate>[1]) {
+export function act(store: Store, uid: string, owner: string, action: Parameters<typeof mutate>[1], config:DeliveryConfig|null=null) {
   const {role} = view(store, uid, owner)
   const {kind} = action
   const full = role === "proprietário" || role === "gerente"
+  if(kind==="realCheckout"){
+    if(role!=="cliente"&&!full)throw new Issue("Use uma conta de cliente.")
+    const receipt=createRealOrder(store.state,uid,owner,config,action)
+    if(receipt.id)store.customers[receipt.id]=uid
+    return receipt
+  }
+  if(kind==="create"&&(productionConfig(store.state,config,owner)||store.state.orders.some(o=>Boolean((o as any).realDelivery))))throw new Issue("Pedidos fictícios não são permitidos no caixa de produção.")
   if(kind==="supplier"){
     if(!full)throw new Issue("Acesso restrito para este perfil.")
     return mutate(store.state,action)
@@ -48,6 +57,7 @@ export function act(store: Store, uid: string, owner: string, action: Parameters
     if(receipt.id) store.customers[receipt.id] = uid
     return receipt
   }
+  if(kind==="advance"&&action.from===3&&store.state.orders.some(o=>o.id===action.id&&Boolean((o as any).realDelivery))&&action.receivedPayment!==true)throw new Issue("Confirme o recebimento do pagamento antes de concluir.")
   const allowed = full ||
     (role === "atendimento" && ["advance","cancel","dispatch","transfer","create","ifoodUpdate"].includes(kind)) ||
     (role === "caixa" && ["cash","close","reopen"].includes(kind)) ||
@@ -70,5 +80,6 @@ export function assign(store: Store, target: string, email: string, role: string
   }
   store.team[target] = {email,role,driver:role === "entregador" ? driver : undefined}
 }
+
 
 
