@@ -26,6 +26,21 @@ Deno.serve(async req => {
     if(raw.length > 12000) throw new Issue("Pedido muito grande.")
     const {action} = JSON.parse(raw)
     const uid = user.id
+    let destination
+    if(action?.kind==='create' && action.checkout===true){
+      const session=createClient(Deno.env.get("SUPABASE_URL")!,Deno.env.get("SUPABASE_ANON_KEY")!,{
+        global:{headers:{Authorization:'Bearer '+token}},auth:{persistSession:false,autoRefreshToken:false}
+      })
+      const {data:p,error}=await session.rpc('hokage_profile')
+      if(error||!p)throw new Issue('Complete seu cadastro antes de confirmar.')
+      destination={name:p.nome,street:[p.rua,p.numero,p.complemento].filter(Boolean).join(', '),district:p.bairro+' · '+p.cidade+' / '+p.uf+' · CEP '+p.cep,phone:p.whatsapp}
+      if(JSON.stringify(destination)!==JSON.stringify(action.destination)){
+        const d=action.destination
+        if(!d||Object.entries(destination).some(([k,v])=>d[k]!==v))throw new Issue('O endereço mudou. Atualize e confira antes de confirmar.')
+      }
+      // Preserve the existing simulation fee. The numeric index is only for simulated routing.
+      action.person=0
+    }
     for(let attempt=0;attempt<6;attempt++) {
       const {data:row,error} = await db.from("hokage_simulation").select("*").eq("id",1).single()
       if(error) throw error
@@ -45,6 +60,11 @@ Deno.serve(async req => {
         receipt=publish(store,uid,owner,action)
       } else if(action) {
         receipt = act(store,uid,owner,action)
+        if(destination && 'id' in receipt && typeof receipt.id==='number' && store.customers[receipt.id]===uid){
+          const privateStore=store as Store & {destinations?:Record<string,unknown>}
+          const addresses=privateStore.destinations??={}
+          addresses[receipt.id]??=destination
+        }
       }
       let revision = row.revision
       if(action || claim || !row.data) {
@@ -55,6 +75,10 @@ Deno.serve(async req => {
         if(!result.data.length) continue
       }
       const result=view(store,uid,owner)
+      const addresses=(store as Store & {destinations?:Record<string,unknown>}).destinations
+      if(addresses && ['cliente','proprietário','gerente','atendimento','entregador'].includes(result.role)){
+        result.state={...result.state,orders:result.state.orders.map(o=>addresses[o.id]?{...o,destination:addresses[o.id]}:o)}
+      }
       return reply({...result,state:{...result.state,marketing:marketing(store,uid,owner,result.role)},revision,...receipt})
     }
     throw new Issue("A loja recebeu várias alterações. Atualize e tente de novo.")
