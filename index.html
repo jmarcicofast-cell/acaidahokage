@@ -1141,7 +1141,8 @@ body:has(.shop){background:#faf9fc}
 @media(max-width:380px){.hkTop .memberTitle{display:none}.shop #sabores>.apart{display:grid;gap:10px}.shop .hkSearch{width:100%}}
 </style></head>
 <body><div id="root">Abrindo a loja…</div>
-<script type="module">(()=>{var XS=Object.create;var Tp=Object.defineProperty;var $S=Object.getOwnPropertyDescriptor;var WS=Object.getOwnPropertyNames;var ZS=Object.getPrototypeOf,YS=Object.prototype.hasOwnProperty;var Ta=(e,t)=>()=>{try{return t||e((t={exports:{}}).exports,t),t.exports}catch(a){throw t=0,a}};var JS=(e,t,a,r)=>{if(t&&typeof t=="object"||typeof t=="function")for(let s of WS(t))!YS.call(e,s)&&s!==a&&Tp(e,s,{get:()=>t[s],enumerable:!(r=$S(t,s))||r.enumerable});return e};var ke=(e,t,a)=>(a=e!=null?XS(ZS(e)):{},JS(t||!e||!e.__esModule?Tp(a,"default",{value:e,enumerable:!0}):a,e));var jp=Ta(ne=>{"use strict";/**
+<script type="module">import {createAddressFields} from "./web/delivery-address.js";
+(()=>{var XS=Object.create;var Tp=Object.defineProperty;var $S=Object.getOwnPropertyDescriptor;var WS=Object.getOwnPropertyNames;var ZS=Object.getPrototypeOf,YS=Object.prototype.hasOwnProperty;var Ta=(e,t)=>()=>{try{return t||e((t={exports:{}}).exports,t),t.exports}catch(a){throw t=0,a}};var JS=(e,t,a,r)=>{if(t&&typeof t=="object"||typeof t=="function")for(let s of WS(t))!YS.call(e,s)&&s!==a&&Tp(e,s,{get:()=>t[s],enumerable:!(r=$S(t,s))||r.enumerable});return e};var ke=(e,t,a)=>(a=e!=null?XS(ZS(e)):{},JS(t||!e||!e.__esModule?Tp(a,"default",{value:e,enumerable:!0}):a,e));var jp=Ta(ne=>{"use strict";/**
  * @license React
  * react.production.js
  *
@@ -2656,6 +2657,7 @@ tab==='Perfis'&&profilesPanel,tab==='Campanhas'&&!review&&suggestions,tab==='Cam
 
 const {Clients:HKClients,Mail:HKMail}=campaignTools(Be.createElement,Be.useState);function hkRegistration(React){
 const {createElement:h,useState,useEffect}=React
+const AddressFields=createAddressFields(React)
 const style=h('style',null,`
 .hkr{background:white;border:1px solid #e7dfee;border-radius:18px;padding:clamp(16px,3vw,28px);margin:16px auto;max-width:850px;color:#29183c;overflow-wrap:anywhere;text-align:left}
 .hkr h2{font-size:21px;margin:0 0 10px}.hkr p{font-size:14px;margin:6px 0 14px;line-height:1.5}
@@ -2688,6 +2690,7 @@ function Profile({children}){
  v.cep=v.cep.replace(/\D/g,'');v.whatsapp=v.whatsapp.replace(/\D/g,'').replace(/^55(?=\d{10,11}$)/,'')
  if(!/^[1-9]\d{9,10}$/.test(v.whatsapp))return warn('Informe o WhatsApp com DDD.')
  if(v.cep.length!==8)return warn('O CEP deve ter 8 números.')
+ if(!/^(AC|AL|AP|AM|BA|CE|DF|ES|GO|MA|MT|MS|MG|PA|PB|PR|PE|PI|RJ|RN|RS|RO|RR|SC|SP|SE|TO)$/.test(v.uf))return warn('Selecione um estado válido.')
  if(v.nome.length<2||!v.rua||!v.numero||!v.bairro||!v.cidade)return warn('Confira os campos obrigatórios.')
  lock(true);warn('')
  try{const r=await jc.rpc('hokage_profile',{p:v});if(r.error||!r.data)throw Error()
@@ -2699,7 +2702,7 @@ function Profile({children}){
  return h(React.Fragment,null,style,h('section',{className:'hkr'},wait||(p&&!edit?h('div',{className:'hkAddress'},h('span',null,'Entregar em'),h('p',null,address(p)),h('button',{className:'link',onClick:()=>toggle(true)},'Editar dados')):h('form',{onSubmit:save},
  !p&&h('button',{type:'button',className:'link',onClick:()=>{request(false);setReview(false)}},'← Voltar ao cardápio'),h('h2',null,p?'Editar entrega':'Onde vamos entregar?'),h('p',null,hkDraft()?.cart.length?'Sua sacola está salva. Depois do endereço, escolha o pagamento e revise o pedido.':'Informe seus dados de contato e entrega.'),
  h('div',{className:'fields'},field('nome','Nome completo',120,{autoComplete:'name'},true),field('nascimento','Data de nascimento',10,{type:'date',autoComplete:'bday',min:'1900-01-01',max:new Date(Date.now()-10800000).toISOString().slice(0,10)}),field('whatsapp','WhatsApp com DDD',22,{type:'tel',autoComplete:'tel',placeholder:'(21) 99999-9999',inputMode:'tel'}),
- h('b',{className:'span'},'Endereço de entrega'),field('cep','CEP',9,{autoComplete:'postal-code',inputMode:'numeric',pattern:'[0-9]{5}-?[0-9]{3}'}),field('numero','Número',20,{placeholder:'Número ou S/N'}),field('rua','Rua ou avenida',160,{},true),field('complemento','Complemento (opcional)',120),field('bairro','Bairro',100),field('cidade','Cidade',100),field('uf','Estado',2)),
+ h('b',{className:'span'},'Endereço de entrega'),h(AddressFields,{profile:p,busy})),
  err&&h('p',{role:'alert'},err),h('button',{disabled:busy,className:'primary'},busy?'Salvando…':p?'Salvar alterações':'Continuar para pagamento'),p&&h('button',{disabled:busy,type:'button',className:'link',onClick:()=>{toggle(false);warn('')}},'Cancelar')))),p&&!edit&&children)
 }
 function Directory(props){
