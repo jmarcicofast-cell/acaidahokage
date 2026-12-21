@@ -16,8 +16,10 @@ const originalItems=items.map(x=>({...x}))
 const {Sales,SalesIcon}=salesComponents(createElement,useState,items,ingredients,money,day)
 import {campaignTools} from "./campaigns"
 const {Clients}=campaignTools(createElement,useState)
-const tabs=['Pedidos','Entregas','Caixa','Estoque','Vendas','Cardápio','Fornecedores','Clientes']
-const navIcons=[ClipboardList,Bike,Wallet,Boxes,SalesIcon,ClipboardList,Truck,Users]
+import {createPricingCenter} from "../web/pricing-center.js"
+const PricingCenter=createPricingCenter({createElement,useState,useRef},ingredients.map(([name,unit,min])=>[name,unit,min] as const))
+const tabs=['Pedidos','Entregas','Caixa','Estoque','Vendas','Cardápio','Fornecedores','Clientes','Precificação']
+const navIcons=[ClipboardList,Bike,Wallet,Boxes,SalesIcon,ClipboardList,Truck,Users,WalletCards]
 const actions=['Iniciar preparo','Marcar pronto','Despachar','Concluir entrega']
 function actionTitle(o:Order){return o.delivery==='ifood'&&o.status===2?'Simular coleta':o.delivery==='ifood'&&o.status===3?'Simular entrega':actions[o.status]}
 const stageIcon=[Inbox,ChefHat,PackageCheck,Bike]
@@ -154,7 +156,7 @@ export default function Home(){
  <a className="mobileLink icon" href={platform.menu} target="_blank" rel="noopener" aria-label="Abrir cardápio"><Link2/></a></div></header>
  
  {popup===null&&alert}
- {!ops?<section className="sheet center fallback">{loading?'Abrindo painel…':<button onClick={()=>refresh()} className="primary">Tentar novamente</button>}</section>:tab===0?<Board {...ops} open={o=>open(o.id)}/>:tab===1?<Trips {...ops}/>:tab===2?<Cash {...ops}/>:tab===4?<Sales state={ops.state}/>:tab===5?<MenuEditor {...ops}/>:tab===7?<Clients {...ops}/>:tab===6?<Suppliers {...ops}/>:<Stock {...ops}/>}
+ {!ops?<section className="sheet center fallback">{loading?'Abrindo painel…':<button onClick={()=>refresh()} className="primary">Tentar novamente</button>}</section>:tab===0?<Board {...ops} open={o=>open(o.id)}/>:tab===1?<Trips {...ops}/>:tab===2?<Cash {...ops}/>:tab===4?<Sales state={ops.state}/>:tab===5?<MenuEditor {...ops}/>:tab===7?<Clients {...ops}/>:tab===6?<Suppliers {...ops}/>:tab===8?<PricingCenter {...ops} onStock={()=>change(3)} entryMode={platform.call?'editItem':'receive'}/>:<Stock {...ops}/>}
  <footer>Dados fictícios · Nenhum pedido real · Horário de Brasília</footer>
  </main>
  {popup==='add'?<Simulate close={close} busy={busy} send={send}/>:current?<Details o={current} state={data!} close={close} go={()=>change(1)} busy={busy} send={send}/>:null}

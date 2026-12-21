@@ -124,3 +124,8 @@ Não recompile a partir das fontes antigas antes de sincronizá-las com a
 versão pública. A prévia Sites continua independente.
 
 Testes: `node --test test/pricing-live.test.mjs test/order-customizer.test.mjs`.
+
+
+## Precificação por peso
+
+Consulte **Gestão → Precificação** para lançar compras no estoque, calcular o custo médio ponderado por grama/quilo, simular copos e estimar preços por canal. Consulte [o guia de precificação](web/PRICING-CENTER.md) para os cálculos e limitações.

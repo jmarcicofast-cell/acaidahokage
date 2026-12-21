@@ -17,7 +17,7 @@ platform.tracking=(order,compact)=><TrackingCard key={order.id+":"+order.driver+
 const landing=readLanding()
 const supabase = createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY)
 const {Mail}=campaignTools(h,useState)
-const tabs = {gerente:[0,1,2,3,4,5,6,7],proprietário:[0,1,2,3,4,5,6,7],atendimento:[0,1],caixa:[2],estoque:[3]}
+const tabs = {gerente:[0,1,2,3,4,5,6,7,8],proprietário:[0,1,2,3,4,5,6,7,8],atendimento:[0,1],caixa:[2],estoque:[3]}
 platform.assets="./public/"
 platform.menu="?cardapio"
 

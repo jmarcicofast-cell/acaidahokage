@@ -9,6 +9,6 @@ export const platform = {
   menu: "/pedir",
   name: "Juliana",
   role: "Administradora",
-  tabs: [0,1,2,3,6],
+  tabs: [0,1,2,3,6,8],
   call: undefined as undefined | ((body?:object)=>Promise<any>)
 }
