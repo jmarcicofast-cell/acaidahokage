@@ -4,7 +4,7 @@ import {items,places,pay,sum,ingredients,drivers,day,channels,categories,reasons
 import {mutateSupplier,type SupplierBook} from "./suppliers.ts"
 import type {MenuGroup,MenuComplement} from "./menuCatalog.ts"
 export type Listing=Pick<typeof items[number],"name"|"size"|"desc"|"price"> & {priceMode?:"fixed"|"from",stockIndex?:number,category?:string,weightGrams?:number,serves?:number,packagingIndex?:number,baseGrams?:number,complements?:{id:string,grams:number}[],use?:number[],art?:string,special?:boolean}
-export type Order=Basket & {cups?:Record<number,Serving[]>,optionUse?:number[],catalog?:Listing[],id:number,created:number,changed:number,status:number,channel:number,key:string,total:number,delivery?:"store"|"ifood",eventId?:string,logistics?:string[],driver?:number,trip?:number,position?:number}
+export type Order=Basket & {cups?:Record<number,Serving[]>,optionUse?:number[],catalog?:Listing[],id:number,created:number,changed:number,status:number,channel:number,key:string,total:number,subtotal?:number,deliveryFee?:number,productDiscount?:number,deliveryDiscount?:number,coupon?:string|null,delivery?:"store"|"ifood",eventId?:string,logistics?:string[],driver?:number,trip?:number,position?:number}
 export type Entry={key:string,time:number,label:string,method:number,value:number}
 export type Movement={key:string,time:number,label:string,delta:number[]}
 export type State={menuPhotos?:Record<number,string>,menuGroups?:Record<number,MenuGroup[]>,stockMeta?:Record<number,{name:string,minimum:number,weight:number|null}>,extraStock?:StockRow[],suppliers?:SupplierBook,menuCategories?:string[],menuComplements?:MenuComplement[],buying?:Buying,catalog?:Listing[],menuVersion?:number,orders:Order[],cash:Entry[],stock:number[],moves:Movement[],next:number,trip:number,closed:string[]}
@@ -78,6 +78,24 @@ function insert(s:State,b:Basket,c:number,key:string,t:number){
  const {cups,extra,delta}=configure(s,q,(b as Basket & {choices?:unknown}).choices)
  const o:Order={cups,optionUse:delta,catalog:s.catalog?.map(p=>({...p,use:p.use?.slice(),complements:p.complements?.map(c=>({...c}))})),id:s.next,person,q,method,channel:c,key,total:extra+sum(q.map((n,i)=>n*catalog[i].price))+places[person].fee,created:t,changed:t,status:0}
  const sizes=sizeOrder(s,q,(b as Basket & {sizes?:unknown}).sizes,o.catalog)
+ // Keep each name paired with the size and toppings in the same per-product order.
+ const names=(b as Basket & {cupNames?:unknown}).cupNames
+ if(names!==undefined){
+  check(Array.isArray(names)&&names.length===q.length,"Confira os nomes dos copos.")
+  q.forEach((qty,i)=>{
+   const row=names[i]
+   check(Array.isArray(row)&&row.length===qty,"Informe um nome por copo.")
+   if(!qty)return
+   const options=sized(s,i)
+   const selected=(b as Basket & {sizes?:number[][]}).sizes?.[i]
+   cups[i]??=Array.from({length:qty},()=>({labels:[],extra:0}))
+   row.forEach((name,k)=>{
+    check(typeof name==="string"&&name.trim().length>0&&name.length<=40&&!/[\x00-\x1f\x7f]/.test(name),"Confira o nome de cada copo.")
+    const size=selected&&options[selected[k]]?.name
+    cups[i][k].labels.unshift("Nome no copo: "+name.trim()+(size?" · "+size:""))
+   })
+  })
+ }
  // Validate each unit, not just the basket or delivery fee.
  q.forEach((qty,i)=>{
   for(let cup=0;cup<qty;cup++){

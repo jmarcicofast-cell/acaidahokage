@@ -49,7 +49,7 @@ export function act(store: Store, uid: string, owner: string, action: Parameters
   if (kind === "create" && (role === "cliente" || action.channel === 0 || action.channel === undefined)) {
     if (!/^[a-zA-Z0-9_-]{8,42}$/.test(action.key)) throw new Issue("Referência inválida.")
     const {person,q,method,key} = action
-    const receipt = mutate(store.state,{kind,person,q,method,sizes:action.sizes,choices:action.choices,menuVersion:action.menuVersion,channel:0,key:uid+"-"+key})
+    const receipt = mutate(store.state,{kind,person,q,method,sizes:action.sizes,choices:action.choices,cupNames:action.cupNames,menuVersion:action.menuVersion,channel:0,key:uid+"-"+key})
     if(receipt.id) store.customers[receipt.id] = uid
     return receipt
   }
