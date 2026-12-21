@@ -1,13 +1,14 @@
+import type {DeliveryPolicy,DeliveryQuote} from "../delivery.ts"
 import {validUnitPrice} from "./pricing.mjs"
 import {sizeOrder,sized} from "./sizes.ts"
 import {items,places,pay,sum,ingredients,drivers,day,channels,categories,reasons,type Basket} from "./menu.ts"
 import {mutateSupplier,type SupplierBook} from "./suppliers.ts"
 import type {MenuGroup,MenuComplement} from "./menuCatalog.ts"
 export type Listing=Pick<typeof items[number],"name"|"size"|"desc"|"price"> & {priceMode?:"fixed"|"from",stockIndex?:number,category?:string,weightGrams?:number,serves?:number,packagingIndex?:number,baseGrams?:number,complements?:{id:string,grams:number}[],use?:number[],art?:string,special?:boolean}
-export type Order=Basket & {cups?:Record<number,Serving[]>,optionUse?:number[],catalog?:Listing[],id:number,created:number,changed:number,status:number,channel:number,key:string,total:number,delivery?:"store"|"ifood",eventId?:string,logistics?:string[],driver?:number,trip?:number,position?:number}
+export type Order=Basket & {deliveryFee?:number,deliveryDistanceMeters?:number,cups?:Record<number,Serving[]>,optionUse?:number[],catalog?:Listing[],id:number,created:number,changed:number,status:number,channel:number,key:string,total:number,delivery?:"store"|"ifood",eventId?:string,logistics?:string[],driver?:number,trip?:number,position?:number}
 export type Entry={key:string,time:number,label:string,method:number,value:number}
 export type Movement={key:string,time:number,label:string,delta:number[]}
-export type State={menuPhotos?:Record<number,string>,menuGroups?:Record<number,MenuGroup[]>,stockMeta?:Record<number,{name:string,minimum:number,weight:number|null}>,extraStock?:StockRow[],suppliers?:SupplierBook,menuCategories?:string[],menuComplements?:MenuComplement[],buying?:Buying,catalog?:Listing[],menuVersion?:number,orders:Order[],cash:Entry[],stock:number[],moves:Movement[],next:number,trip:number,closed:string[]}
+export type State={deliverySettings?:DeliveryPolicy,menuPhotos?:Record<number,string>,menuGroups?:Record<number,MenuGroup[]>,stockMeta?:Record<number,{name:string,minimum:number,weight:number|null}>,extraStock?:StockRow[],suppliers?:SupplierBook,menuCategories?:string[],menuComplements?:MenuComplement[],buying?:Buying,catalog?:Listing[],menuVersion?:number,orders:Order[],cash:Entry[],stock:number[],moves:Movement[],next:number,trip:number,closed:string[]}
 export type StockRow={name:string,unit:'g'|'un',weight?:number,pending:boolean}
 export const stockRows=(s:State):readonly (readonly [string,string,number])[]=>[
  ...ingredients.map(([name,unit,min],i)=>[s.stockMeta?.[i]?.name??name,unit,s.stockMeta?.[i]?.minimum??min] as const),...(s.extraStock??[]).map((r,i)=>[r.unit==='un'?r.name+' · '+r.weight+' g':r.name,r.unit,s.stockMeta?.[ingredients.length+i]?.minimum??1] as const)
@@ -71,13 +72,32 @@ function configure(s:State,q:number[],raw:unknown){
  return {cups,extra,delta}
 }
 function recipe(s:State,o:Order){return s.stock.map((_,i)=>(o.optionUse?.[i]??0)+sum(o.q.map((v,j)=>v*((o.catalog?.[j]?.use??items[j]?.use)?.[i]??0))))}
-function insert(s:State,b:Basket,c:number,key:string,t:number){
+function insert(s:State,b:Basket,c:number,key:string,t:number,quote?:DeliveryQuote){
  const {person,q,method}=b
  const catalog=s.catalog ?? items
  check(int(person,places.length-1)&&int(method,pay.length-1)&&Array.isArray(q)&&q.length===catalog.length&&q.every(n=>int(n,10))&&sum(q)>0&&sum(q)<=10,'Escolha de 1 a 10 itens e um perfil fictício.')
  const {cups,extra,delta}=configure(s,q,(b as Basket & {choices?:unknown}).choices)
- const o:Order={cups,optionUse:delta,catalog:s.catalog?.map(p=>({...p,use:p.use?.slice(),complements:p.complements?.map(c=>({...c}))})),id:s.next,person,q,method,channel:c,key,total:extra+sum(q.map((n,i)=>n*catalog[i].price))+places[person].fee,created:t,changed:t,status:0}
+ const deliveryFee=quote?.fee??places[person].fee
+ const o:Order={...(quote?{deliveryFee,deliveryDistanceMeters:quote.distanceMeters}:{}),cups,optionUse:delta,catalog:s.catalog?.map(p=>({...p,use:p.use?.slice(),complements:p.complements?.map(c=>({...c}))})),id:s.next,person,q,method,channel:c,key,total:extra+sum(q.map((n,i)=>n*catalog[i].price))+deliveryFee,created:t,changed:t,status:0}
  const sizes=sizeOrder(s,q,(b as Basket & {sizes?:unknown}).sizes,o.catalog)
+ // Keep each name paired with the size and toppings in the same per-product order.
+ const names=(b as Basket & {cupNames?:unknown}).cupNames
+ if(names!==undefined){
+  check(Array.isArray(names)&&names.length===q.length,"Confira os nomes dos copos.")
+  q.forEach((qty,i)=>{
+   const row=names[i]
+   check(Array.isArray(row)&&row.length===qty,"Informe um nome por copo.")
+   if(!qty)return
+   const options=sized(s,i)
+   const selected=(b as Basket & {sizes?:number[][]}).sizes?.[i]
+   cups[i]??=Array.from({length:qty},()=>({labels:[],extra:0}))
+   row.forEach((name,k)=>{
+    check(typeof name==="string"&&name.trim().length>0&&name.length<=40&&!/[\x00-\x1f\x7f]/.test(name),"Confira o nome de cada copo.")
+    const size=selected&&options[selected[k]]?.name
+    cups[i][k].labels.unshift("Nome no copo: "+name.trim()+(size?" · "+size:""))
+   })
+  })
+ }
  // Validate each unit, not just the basket or delivery fee.
  q.forEach((qty,i)=>{
   for(let cup=0;cup<qty;cup++){
@@ -85,7 +105,7 @@ function insert(s:State,b:Basket,c:number,key:string,t:number){
    check(validUnitPrice(base,cups[i]?.[cup]?.extra??0),"Selecione opções com preço maior que zero para "+catalog[i].name+".")
   }
  })
- if(sizes.hasSizes)o.total=sizes.total+extra+places[person].fee
+ if(sizes.hasSizes)o.total=sizes.total+extra+deliveryFee
  const consumption=sizes.hasSizes?sizes.delta.map((v,i)=>v+delta[i]):recipe(s,o)
  inventory(s,{key:'start'+o.id,time:t,label:'Pedido #'+o.id+(sizes.hasSizes?' · '+sizes.labels.join(' / '):''),delta:consumption.map(x=>-x)})
  s.next++
@@ -257,7 +277,7 @@ function buy(s:State,a:Action,t:number){
  return {dup:false}
 }
 
-export function mutate(s:State,a:Action,t=Date.now()):{dup:boolean,id?:number}{
+export function mutate(s:State,a:Action,t=Date.now(),quote?:DeliveryQuote):{dup:boolean,id?:number}{
  check(a && typeof a==='object' && typeof a.key==='string' && /^[a-zA-Z0-9_-]{8,80}$/.test(a.key))
  if(a.kind==='buy')return buy(s,a,t)
  if(a.kind==='supplier')return mutateSupplier(s,a,t,check)
@@ -273,7 +293,7 @@ export function mutate(s:State,a:Action,t=Date.now()):{dup:boolean,id?:number}{
    const existing=s.orders.find(o=>o.key===key||(c===1&&o.eventId===eventId))
    if(existing) return {dup:true,id:existing.id}
    check((a.menuVersion??0)===(s.menuVersion??0),"O cardápio mudou. Atualize e confira o total antes de enviar.")
-   const o=insert(s,a as unknown as Basket,c,key,t)
+   const o=insert(s,a as unknown as Basket,c,key,t,quote)
    o.delivery=a.delivery==='ifood'?'ifood':'store'
    if(typeof eventId==='string')o.eventId=eventId
    return {dup:false,id:o.id}
