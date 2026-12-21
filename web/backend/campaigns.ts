@@ -17,7 +17,7 @@ export function recommendations(s:Store,id:string){
  }
  const hits=new Map<string,number>()
  for(const o of s.state.orders){
-  if(o.status!==4||s.customers[o.id]!==id)continue
+  if(o.status!==4||s.customers[o.id]!==id||!Array.isArray(o.q))continue
   const seen=new Set<string>()
   o.q.forEach((qty,i)=>{
    const p=(o.catalog??original)[i]
