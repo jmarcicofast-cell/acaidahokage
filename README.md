@@ -132,3 +132,7 @@ Consulte **Gestão → Precificação** para lançar compras no estoque, calcula
 
 ## Recebimento e análise de pedidos
 O painel exige aceite ou recusa com motivo antes do preparo. A decisão aparece em Meus pedidos com aviso exclusivo no site. Consulte [Análise de pedidos e avisos no site](web/ORDER-REVIEW.md) para configuração, testes e publicação.
+
+## Vitrine do topo (editável)
+
+No painel, a aba **Vitrine** (visível para proprietário/gerente) permite editar o título grande, a frase, o balão de fala (título e texto) e a foto do topo do cardápio. As alterações são salvas em `public/ninja/hero.json` via API do GitHub (o proprietário informa uma vez um token com escopo `repo`, guardado só no navegador dele). A leitura pública é feita por `web/ninja.js`; campos vazios usam o padrão.

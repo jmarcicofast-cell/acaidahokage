@@ -174,7 +174,7 @@ body:has(.shop){background-color:var(--nk-paper)}
 /* foto real do copo (adesivo) */
 .shop .hero:after{
   content:"";position:absolute;z-index:2;right:4%;top:50%;height:82%;width:auto;aspect-ratio:3/4;
-  background:url("./../public/ninja/copo-trufado.webp") center 28%/cover no-repeat,#fff;
+  background:var(--hk-photo,url("./../public/ninja/copo-trufado.webp")) var(--hk-photo-pos,center 28%)/cover no-repeat,#fff;
   border:5px solid #fff;border-radius:20px;outline:3px solid var(--nk-ink);
   box-shadow:7px 7px 0 var(--nk-ink);transform:translateY(-50%) rotate(5deg);
   animation:hk-sticker 6s ease-in-out infinite
@@ -521,6 +521,84 @@ dialog.memberDialog{border:0!important;box-shadow:0 30px 80px #00000055!importan
 
 @media(prefers-reduced-motion:reduce){
   *,*:before,*:after{animation:none!important;transition:none!important}
+}
+
+/* =========================================================
+   Editor "Vitrine do topo" (painel) — adicionado por ninja.js
+   ========================================================= */
+.hkVitrineBtn{position:relative}
+.hkVitrineBtn svg{width:18px;height:18px;flex:none}
+.hkVitrineBtn:after{content:"editável";position:absolute;right:12px;top:50%;transform:translateY(-50%) rotate(-4deg);
+  font-family:var(--nk-display);font-weight:400;font-size:.78rem;letter-spacing:.5px;color:var(--nk-ink);
+  background:var(--nk-sun);border:2px solid var(--nk-ink);border-radius:7px;padding:1px 6px;line-height:1.2;box-shadow:1.5px 1.5px 0 var(--nk-ink)}
+.hkVitrineBtn.hkOn{background:var(--nk-orange)!important;color:var(--nk-ink)!important}
+
+dialog.hkVitrine{
+  width:min(720px,calc(100vw - 24px));max-height:calc(100dvh - 32px);padding:0;overflow:auto;
+  background:var(--nk-paper);color:var(--nk-ink);border:3px solid var(--nk-ink);border-radius:24px;
+  box-shadow:8px 8px 0 var(--nk-ink)
+}
+dialog.hkVitrine::backdrop{background:#1d123099;backdrop-filter:blur(3px)}
+dialog.hkVitrine[open]{animation:hk-pop .35s cubic-bezier(.34,1.56,.64,1) both}
+.hkVitrine header{position:sticky;top:0;z-index:3;display:flex;align-items:center;justify-content:space-between;gap:12px;
+  padding:14px 18px;background:linear-gradient(180deg,var(--nk-orange-2),var(--nk-orange));border-bottom:3px solid var(--nk-ink)}
+.hkVitrine header h2{margin:0;font-size:1.8rem;color:#fff;letter-spacing:1px;-webkit-text-stroke:1.5px var(--nk-ink);paint-order:stroke fill;text-shadow:3px 3px 0 var(--nk-ink)}
+.hkVitrine header button{width:38px;height:38px;border-radius:12px;background:#fff;border:2.5px solid var(--nk-ink);color:var(--nk-ink);
+  font-size:1.4rem;font-weight:900;line-height:1;box-shadow:3px 3px 0 var(--nk-ink);cursor:pointer}
+.hkVitrine header button:hover{background:var(--nk-red);color:#fff}
+.hkVbody{display:grid;gap:14px;padding:18px}
+.hkVpreview{position:relative;height:150px;border:3px solid var(--nk-ink);border-radius:18px;overflow:hidden;box-shadow:4px 4px 0 var(--nk-ink);
+  background:
+    radial-gradient(circle at 84% 34%,#ffd76a 0 40px,#ffc83dcc 41px 46px,transparent 47px),
+    repeating-conic-gradient(from -8deg at 84% 34%,#ff9a1f 0deg 7deg,#ff7a00 7deg 14deg) 0 0/220% 220%,
+    linear-gradient(180deg,#ff7a00,#ef5a10)}
+.hkVpreview .hkVpPhoto{position:absolute;right:14px;top:50%;transform:translateY(-50%) rotate(4deg);height:112px;aspect-ratio:3/4;object-fit:cover;
+  border:4px solid #fff;outline:2.5px solid var(--nk-ink);border-radius:12px;box-shadow:4px 4px 0 var(--nk-ink)}
+.hkVpreview .hk-bubble{position:absolute;right:136px;top:12px;left:auto;animation:none;max-width:210px;font-size:.78rem}
+.hkVpreview .hkVpText{position:absolute;z-index:2;left:16px;right:38%;bottom:12px;display:grid;gap:4px}
+.hkVpreview .hkVpTitle{font-family:var(--nk-display);font-weight:400;color:#fff;font-size:1.55rem;line-height:1;
+  -webkit-text-stroke:1.5px var(--nk-ink);paint-order:stroke fill;text-shadow:3px 3px 0 var(--nk-ink);white-space:pre-line;overflow-wrap:anywhere}
+.hkVpreview .hkVpSub{font-weight:800;font-size:.75rem;line-height:1.25;color:#fff;text-shadow:0 1.5px 0 #8a2c00;white-space:pre-line;overflow-wrap:anywhere}
+.hkVcard{display:grid;gap:10px;padding:14px;background:#fff;border:2.5px solid var(--nk-ink);border-radius:16px;box-shadow:3px 3px 0 var(--nk-ink)}
+.hkVcard>b{font-family:var(--nk-display);font-weight:400;font-size:1.25rem;letter-spacing:.6px;color:var(--nk-acai);display:flex;align-items:center;gap:8px}
+.hkVcard>b:before{content:"";width:14px;height:14px;background:var(--nk-orange);-webkit-mask:url("./../public/ninja/shuriken.svg") center/contain no-repeat;mask:url("./../public/ninja/shuriken.svg") center/contain no-repeat}
+.hkVcard label{display:grid;gap:5px;font-weight:800;font-size:.86rem;color:var(--nk-ink)}
+.hkVcard input,.hkVcard textarea{width:100%;font:inherit;font-weight:600;font-size:.95rem;padding:10px 12px;border:2px solid var(--nk-ink);border-radius:12px;background:var(--nk-paper);resize:vertical}
+.hkVcard input:focus,.hkVcard textarea:focus{outline:none;background:#fff;box-shadow:3px 3px 0 var(--nk-sun)}
+.hkVcard small{font-weight:700;color:#7a6f86}
+.hkVphoto{display:flex;gap:14px;align-items:center}
+.hkVphoto img{width:96px;height:128px;object-fit:cover;border:2.5px solid var(--nk-ink);border-radius:12px;background:var(--nk-paper-2);flex:none;box-shadow:3px 3px 0 var(--nk-ink)}
+.hkVphoto>div{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.hkVphoto button,.hkVphoto label.hkVpick{display:inline-flex;align-items:center;justify-content:center;min-height:42px;padding:0 14px;cursor:pointer;
+  font-weight:800;font-size:.9rem;border:2px solid var(--nk-ink);border-radius:12px;background:#fff;color:var(--nk-ink);box-shadow:2px 2px 0 var(--nk-ink)}
+.hkVphoto label.hkVpick{background:var(--nk-sun)}
+.hkVphoto button:hover,.hkVphoto label.hkVpick:hover{transform:translate(-1px,-1px);box-shadow:3px 3px 0 var(--nk-ink)}
+.hkVgh{border:2px dashed #c9b8a0;border-radius:16px;padding:12px 14px;background:var(--nk-paper-2)}
+.hkVgh summary{cursor:pointer;font-weight:900;color:var(--nk-acai)}
+.hkVgh .hkVok{font-weight:800;color:var(--nk-leaf)}
+.hkVgh[open] summary{margin-bottom:8px}
+.hkVgh p,.hkVgh li{font-size:.88rem;line-height:1.45;font-weight:600;color:#4a3f57;margin:6px 0}
+.hkVgh ol{padding-left:20px;margin:6px 0}
+.hkVgh code{background:#fff;border:1.5px solid #d9c9b2;border-radius:6px;padding:0 5px;font-size:.85em}
+.hkVgh a{color:var(--nk-acai);font-weight:900}
+.hkVgh label{margin-top:8px}
+.hkVgh .hkVcheck{justify-self:start;margin-top:4px}
+.hkVitrine footer{position:sticky;bottom:0;z-index:3;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:flex-end;
+  padding:14px 18px;background:#fff;border-top:3px solid var(--nk-ink)}
+.hkVitrine footer .hkVstatus{flex:1 1 200px;font-weight:800;font-size:.88rem;color:var(--nk-acai)}
+.hkVitrine footer .hkVstatus.hkErr{color:var(--nk-red)}
+.hkVitrine footer button{min-height:44px}
+@media(max-width:600px){
+  .hkVitrineBtn:after{display:none}
+  .hkVitrine header h2{font-size:1.5rem}
+  .hkVbody{padding:12px;gap:12px}
+  .hkVpreview .hk-bubble{right:120px;max-width:170px;font-size:.7rem}
+  .hkVpreview .hkVpPhoto{height:100px}
+  .hkVpreview .hkVpTitle{font-size:1.2rem}
+  .hkVpreview .hkVpText{right:42%;left:12px}
+  .hkVitrine footer{justify-content:stretch}
+  .hkVitrine footer .hkVstatus{flex-basis:100%}
+  .hkVitrine footer button{flex:1}
 }
 
 /* ajustes finos do painel */
