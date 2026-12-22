@@ -17,6 +17,7 @@ test("access and shared orders",()=>{
   assign(store,"staff","a","atendimento")
   run("staff",{kind:"acceptOrder",id})
   run("staff",advance)
+  for(const group of read("staff").state.orders.find(o=>o.id===id).preparation)for(const item of group.items)run("staff",{kind:"preparationCheck",id,item:item.id,done:true})
   run("staff",{...advance,from:1})
   run("staff",{kind:"dispatch",ids:[id],driver:1})
   assign(store,"driver","d","entregador",1)

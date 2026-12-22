@@ -1,12 +1,13 @@
+import {buildPreparation,preparationGroups,preparationProgress,type PrepGroup} from "./preparation.ts"
 import type {DeliveryPolicy,DeliveryQuote} from "../delivery.ts"
 import {validUnitPrice} from "./pricing.mjs"
-import {sizeOrder,sized} from "./sizes.ts"
+import {sizeOrder,sized,variants} from "./sizes.ts"
 import {items,places,pay,sum,ingredients,drivers,day,channels,categories,reasons,type Basket} from "./menu.ts"
 import {mutateSupplier,type SupplierBook} from "./suppliers.ts"
 import type {MenuGroup,MenuComplement} from "./menuCatalog.ts"
 export type Listing=Pick<typeof items[number],"name"|"size"|"desc"|"price"> & {priceMode?:"fixed"|"from",stockIndex?:number,category?:string,weightGrams?:number,serves?:number,packagingIndex?:number,baseGrams?:number,complements?:{id:string,grams:number}[],use?:number[],art?:string,special?:boolean}
 export type Decision={status:"accepted"|"rejected",at:number,message:string,reason?:string}
-export type Order=Basket & {deliveryFee?:number,deliveryDistanceMeters?:number,decision?:Decision,whatsapp?:{status:"sending"|"submitted"|"failed"|"uncertain"|"not_configured"|"no_consent",at:number},cups?:Record<number,Serving[]>,optionUse?:number[],catalog?:Listing[],id:number,created:number,changed:number,status:number,channel:number,key:string,total:number,delivery?:"store"|"ifood",eventId?:string,logistics?:string[],driver?:number,trip?:number,position?:number}
+export type Order=Basket & {deliveryFee?:number,deliveryDistanceMeters?:number,preparation?:PrepGroup[],preparationDone?:string[],decision?:Decision,whatsapp?:{status:"sending"|"submitted"|"failed"|"uncertain"|"not_configured"|"no_consent",at:number},cups?:Record<number,Serving[]>,optionUse?:number[],catalog?:Listing[],id:number,created:number,changed:number,status:number,channel:number,key:string,total:number,delivery?:"store"|"ifood",eventId?:string,logistics?:string[],driver?:number,trip?:number,position?:number}
 export type Entry={key:string,time:number,label:string,method:number,value:number}
 export type Movement={key:string,time:number,label:string,delta:number[]}
 export type State={deliverySettings?:DeliveryPolicy,menuPhotos?:Record<number,string>,menuGroups?:Record<number,MenuGroup[]>,stockMeta?:Record<number,{name:string,minimum:number,weight:number|null}>,extraStock?:StockRow[],suppliers?:SupplierBook,menuCategories?:string[],menuComplements?:MenuComplement[],buying?:Buying,catalog?:Listing[],menuVersion?:number,orders:Order[],cash:Entry[],stock:number[],moves:Movement[],next:number,trip:number,closed:string[]}
@@ -107,6 +108,30 @@ function insert(s:State,b:Basket,c:number,key:string,t:number,quote?:DeliveryQuo
   }
  })
  if(sizes.hasSizes)o.total=sizes.total+extra+deliveryFee
+ const detail:Record<number,{size?:string,recipe:string[]}[]>={}
+ const rows=stockRows(s)
+ q.forEach((qty,i)=>{
+  if(!qty)return
+  const p=catalog[i], vs=s.catalog?.[i]?variants(s,s.catalog[i],i):[]
+  const selection=(b as Basket & {sizes?:number[][]}).sizes?.[i]
+  detail[i]=Array.from({length:qty},(_,k)=>{
+   const v=vs.length&&selection?vs[selection[k]]:undefined
+   const use=v?v.use:Object.fromEntries((p.use??[]).map((qty,j)=>[j,qty]))
+   const recipe=Object.entries(use).flatMap(([idx,grams])=>{
+    const row=rows[Number(idx)]
+    return grams>0&&row?.[1]==="g"?["Receita · "+row[0]+" · "+grams+" g"]:[]
+   })
+   // A base replacement is already represented by the customer's selected option.
+   const baseGroup=(s.menuGroups?.[i]??[]).filter(g=>g.options!==sized(s,i))
+   const raw=(b as Basket & {choices?:number[][][][]}).choices?.[i]?.[k]
+   if(raw?.some((ids,j)=>ids.some(n=>baseGroup[j]?.options[n]?.mode==="base"))){
+    const base=rows[0]?.[0]
+    if(base){const pos=recipe.findIndex(x=>x.startsWith("Receita · "+base+" · "));if(pos>=0)recipe.splice(pos,1)}
+   }
+   return {size:v?v.name:p.size,recipe}
+  })
+ })
+ o.preparation=buildPreparation(o,catalog,detail)
  const consumption=sizes.hasSizes?sizes.delta.map((v,i)=>v+delta[i]):recipe(s,o)
  inventory(s,{key:'start'+o.id,time:t,label:'Pedido #'+o.id+(sizes.hasSizes?' · '+sizes.labels.join(' / '):''),delta:consumption.map(x=>-x)})
  s.next++
@@ -322,11 +347,23 @@ export function mutate(s:State,a:Action,t=Date.now(),quote?:DeliveryQuote):{dup:
      :{status:'rejected',at:t,reason,message:'Não foi possível aceitar seu pedido #'+o.id+'. Motivo: '+reason}
    o.changed=t
    return {dup:false,id:o.id}
+ }else if(a.kind==='preparationCheck'){
+   const o=s.orders.find(o=>o.id===a.id)
+   check(o&&o.status===1,'O checklist só pode ser alterado durante o preparo.')
+   const groups=preparationGroups(o,items)
+   check(typeof a.item==='string'&&typeof a.done==='boolean'&&groups.some(g=>g.items.some(i=>i.id===a.item)),'Item de preparo inválido.')
+   const done=new Set(o.preparationDone??[])
+   if(done.has(a.item)===a.done)return {dup:true,id:o.id}
+   o.preparation??=groups
+   if(a.done)done.add(a.item);else done.delete(a.item)
+   o.preparationDone=[...done]
+   return {dup:false,id:o.id}
  }else if(a.kind==='advance'||a.kind==='cancel'){
    const o=s.orders.find(o=>o.id===a.id)
    check(o,'Pedido não encontrado.')
    check(int(a.from,3)&&a.from===o.status,'A etapa mudou. Atualize o painel.')
    check(o.status!==0||o.decision?.status==='accepted','Analise e aceite ou recuse o pedido antes de continuar.')
+   if(a.kind==='advance'&&o.status===1)check(preparationProgress(o,items).complete,'Conclua todos os itens do checklist de preparo antes de marcar como pronto.')
    check(a.kind==='cancel'||o.status<2||o.delivery!=='ifood','Aguarde o evento do iFood. Não atribua entregador da loja.')
    if(a.kind==='advance'&&o.status===2){
      check(canDispatch(o),'Este pedido já está vinculado. Utilize Transferir entrega.')
