@@ -40,7 +40,7 @@
   function setText(node, value, fallback) {
     if (!node) return
     const orig = node.nodeType === 1 ? (node.dataset.hkOrig ??= node.textContent) : (node.__hkOrig ??= node.textContent)
-    const next = value || orig || fallback
+    const next = value || orig || fallback || ""
     if (node.textContent !== next) node.textContent = next
   }
 
@@ -63,14 +63,30 @@
     else { st.removeProperty("--hk-photo"); st.removeProperty("--hk-photo-pos") }
   }
 
-  async function loadHero() {
-    try {
-      const r = await fetch(A + "hero.json?v=" + Date.now(), { cache: "no-store" })
-      if (r.ok) hero = { ...DEF, ...clean(await r.json()) }
-    } catch { /* sem internet ou arquivo ausente: mantém o padrão */ }
+  let latest = 0
+  function acceptHero(data) {
+    const when = Date.parse(data?.updated) || 0
+    if (typeof data?.title !== "string" || when < latest || !data || typeof data !== "object") return
+    latest = when
+    hero = { ...DEF, ...clean(data) }
     applyHero()
   }
-
+  let loading
+  function loadHero() {
+    if (loading) return loading
+    // Pages pode estar uma publicação atrás. Consulte também a versão pública do arquivo.
+    const read = async (url, headers={}) => {
+      const r = await fetch(url, { cache: "no-store", headers, signal: AbortSignal.timeout?.(8000) })
+      if (r.ok) acceptHero(await r.json())
+    }
+    loading = Promise.allSettled([
+      read(A + "hero.json?v=" + Date.now()),
+      read(`https://api.github.com/repos/${REPO.owner}/${REPO.repo}/contents/${REPO.path}?ref=${REPO.branch}`, {Accept:"application/vnd.github.raw+json"})
+    ]).finally(() => { loading = null })
+    return loading
+  }
+  setInterval(() => { if (!document.hidden && document.querySelector(".shop .hero")) loadHero() }, 120000)
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) loadHero() })
   /* ---- desenhos flutuando ao fundo ---- */
   function sky() {
     if (document.querySelector(".hk-floating")) return
@@ -284,11 +300,13 @@
       const cur = await gh(`${apiPath}?ref=${REPO.branch}`, {}, token)
       let sha = cur.ok ? cur.j.sha : null
       if (!cur.ok && cur.status !== 404) throw new Error(cur.j.message || "Não foi possível ler a Vitrine atual.")
+      const updated = new Date().toISOString()
       const body = { message: "Atualiza a vitrine do topo do site", branch: REPO.branch,
-        content: btoa(unescape(encodeURIComponent(JSON.stringify({ ...data, updated: new Date().toISOString() })))) }
+        content: btoa(unescape(encodeURIComponent(JSON.stringify({ ...data, updated })))) }
       if (sha) body.sha = sha
       const put = await gh(apiPath, { method: "PUT", body: JSON.stringify(body) }, token)
       if (!put.ok) throw new Error(put.status === 409 ? "Houve uma alteração recente. Feche, reabra o editor e salve de novo." : (put.j.message || "O GitHub recusou a publicação."))
+      return updated
     }
 
     q(".hkVsave").addEventListener("click", async () => {
@@ -305,10 +323,9 @@
         await checkToken(token)
         if (token !== tok()) { localStorage.setItem(TOKEN_KEY, token); mark() }
         status("Publicando no site…")
-        await publish(token, p)
-        hero = { ...DEF, ...clean(p) }
-        applyHero()
-        status("Publicado! O site atualiza em cerca de 1 minuto.")
+        const updated = await publish(token, p)
+        acceptHero({ ...p, updated })
+        status("Salvo no GitHub. A publicação no site pode levar alguns minutos.")
         setTimeout(() => { dlg.close(); vitrineButton() }, 2200)
       } catch (err) { status(err.message, true) }
       finally { btn.disabled = false }
@@ -327,10 +344,14 @@
     dlg._fill({ ...hero })
     dlg.showModal()
     dlg.querySelector(".hkVT").focus()
-    try { // usa a versão publicada mais recente como base
-      const r = await fetch(A + "hero.json?v=" + Date.now(), { cache: "no-store" })
-      if (r.ok) dlg._fill({ ...DEF, ...clean(await r.json()) })
-    } catch {}
+    let edited = false
+    const dirty = () => { edited = true }
+    dlg.addEventListener("input", dirty)
+    dlg.addEventListener("click", dirty)
+    await loadHero()
+    dlg.removeEventListener("input", dirty)
+    dlg.removeEventListener("click", dirty)
+    if (dlg.open && !edited) dlg._fill({ ...hero })
   }
 
   /* ---- mantém decorações após re-renderizações ---- */
