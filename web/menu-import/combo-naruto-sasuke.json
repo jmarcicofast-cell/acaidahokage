@@ -1,0 +1,21 @@
+{
+  "source": "iFood — prints fornecidos pela proprietária em 22/12/2026",
+  "sourceId": "ifood-combo-naruto-sasuke-400-20261222",
+  "category": "Açaí Trufado da Aldeia da Folha",
+  "name": "Combo 2 Açaí Trufado Naruto vs Sasuke 400ml",
+  "description": "Dois açaís trufados de 400ml em um combo irresistível! O Trufado do Naruto combina creme de Ninho, Nutella e leite em pó. Já o Trufado do Sasuke traz recheio de chocolate intenso e cremoso, inspirado na famosa Torta Matilda. Uma batalha de sabores perfeita para compartilhar e descobrir o seu favorito!",
+  "serves": 2,
+  "volumePerCupMl": 400,
+  "cups": 2,
+  "priceCents": 4580,
+  "choices": [
+    { "name": "Açaí Brigadeiro Trufado Amaterasu do Sasuke 400ml", "existingProduct": "Açaí Brigadeiro Trufado Amaterasu", "sourcePriceCents": 2290, "ingredients": "Brigadeiro trufado, raspas de chocolate e granulado" },
+    { "name": "Açaí Trufado Multi-clone das Sombras Ninho com Nutella", "existingProduct": "Açaí Trufado Multi Clone das Sombras", "sourcePriceCents": 2290, "ingredients": "Creme de Ninho, Nutella e leite em pó" }
+  ],
+  "allowRepeatedFlavor": true,
+  "optionalDisposables": { "name": "Colher", "min": 0, "max": 1, "priceCents": 0 },
+  "commentMaxLength": 140,
+  "photo": "combo-naruto-sasuke.jpg",
+  "photoIsIllustrative": true,
+  "activation": "paused_until_flavor_recipe_and_two_cup_inventory_are_validated"
+}
