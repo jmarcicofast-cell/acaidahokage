@@ -3,7 +3,6 @@ import assert from 'node:assert/strict'
 import {DEFAULT_DELIVERY,FIXED_DELIVERY_FEE,configureDelivery,deliveryQuote,validateDeliveryAddress,verifyQuote} from '../web/backend/live/delivery.ts'
 import {seed} from '../web/backend/live/lib/logic.ts'
 import {act} from '../web/backend/live/access.ts'
-import {prepareNotice} from '../web/backend/live/whatsapp.ts'
 import {validateCustomerCreate} from '../web/backend/live/checkout-guard.ts'
 const p=configureDelivery(undefined,{version:0,enabled:true},true)
 test('Delivery starts disabled; fixed fee is R$5',()=>{
@@ -52,7 +51,7 @@ test('A fixed fee still requires a complete delivery address',()=>{
  assert.throws(()=>validateDeliveryAddress({...address,cep:'12345'}))
 })
 test('Fixed delivery orders still require store review and preserve the fee on refusal',()=>{
- const store={state:seed(),customers:{},team:{staff:{role:'atendimento',email:'staff@example.test'}},destinations:{},whatsappOptIns:{}}
+ const store={state:seed(),customers:{},team:{staff:{role:'atendimento',email:'staff@example.test'}},destinations:{}}
  const request={kind:'create',key:'fixed-review-test',person:0,channel:0,method:0,q:[1,0,0],cupNames:[['Cliente'],[],[]]}
  const {id}=act(store,'customer','owner',request,deliveryQuote(p))
  const o=store.state.orders.find(o=>o.id===id)
@@ -61,5 +60,5 @@ test('Fixed delivery orders still require store review and preserve the fee on r
  act(store,'staff','owner',{kind:'rejectOrder',key:'review-test-2',id,reason:'Fora da área de entrega'})
  assert.equal(o.deliveryFee,500);assert.equal(o.decision.status,'rejected')
  assert.equal(o.decision.reason,'Fora da área de entrega')
- assert.equal(prepareNotice(store,id,null),null);assert.equal(o.whatsapp.status,'no_consent')
+ assert.match(o.decision.message,/Fora da área de entrega/);assert.equal(o.whatsapp,undefined)
 })
