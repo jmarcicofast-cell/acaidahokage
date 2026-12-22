@@ -115,6 +115,6 @@ export function Shop(){
  <header><div className="row"><img src={platform.assets+"logo-hokage.webp"} alt="Açaí da Hokage"/><span>Açaí da Hokage<small><Bike/> Somente delivery</small></span></div><Notice/></header>
  <div className="hero"><div><span>CARDÁPIO</span><h1>Qual vai ser o seu?</h1><p>Escolha o sabor e a quantidade para simular seu pedido.</p></div><img src={platform.assets+"casa.svg"} alt=""/></div>
  {error&&<div role="alert" className="error">{error}</div>}
- {receipt?<div className="success sheet"><Check/><h2>Pedido de teste #{receipt} registrado</h2><p>Não haverá entrega ou cobrança.</p><button className="primary" onClick={()=>set(null)}>Nova simulação</button></div>:<BasketForm shop busy={busy} submit={submit}/>}</div>
+ {receipt?<div className="success sheet"><Check/><h2>Pedido de teste #{receipt} registrado</h2><p>Aguardando análise da loja. Não haverá entrega ou cobrança neste teste.</p><button className="primary" onClick={()=>set(null)}>Nova simulação</button></div>:<BasketForm shop busy={busy} submit={submit}/>}</div>
 }
 

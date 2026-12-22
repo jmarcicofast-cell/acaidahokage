@@ -20,6 +20,7 @@ test("Cada canal reutiliza a referência sem duplicar. Valores calculados no ser
 test("Uma baixa, uma venda, reenvios e transições inválidas não afetam saldos",()=>{
  const s=seed(date)
  const {id}=action(s,"create",submit),start=s.stock[0],count=s.cash.length
+ action(s,'acceptOrder',{id})
  action(s,'advance',{id,from:0})
  assert.equal(s.stock[0],start-250)
  assert.throws(()=>action(s,'advance',{id,from:0}))
@@ -45,6 +46,7 @@ test('Cancelamento não gera venda e estoque não fica negativo',()=>{
  action(s,'stock',{index:0,value:250,reason:0})
  action(s,'stock',{index:0,value:250,reason:0})
  assert.equal(s.stock[0],250)
+ action(s,'acceptOrder',{id})
  action(s,'advance',{id,from:0})
  action(s,'cancel',{id,from:1})
  assert.equal(s.orders[0].status,5)

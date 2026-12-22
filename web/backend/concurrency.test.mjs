@@ -6,7 +6,8 @@ import {seed} from "../../lib/logic.ts"
 // Run the actual Edge Function handler against a simulated PostgREST
 // compare-and-swap. Each read gets an independent snapshot, just as in production.
 let handler, row, conflicts=0
-globalThis.Deno={env:{get:()=>""},serve:fn=>{handler=fn}}
+const settings={}
+globalThis.Deno={env:{get:key=>settings[key]??""},serve:fn=>{handler=fn}}
 globalThis.testDb={
  auth:{getUser:async token=>({data:{user:{id:token,email:token+"@example.test",email_confirmed_at:"yes"}}})},
  from(table){
@@ -42,4 +43,28 @@ test("Edge Function: duas atribuições concorrentes não duplicam pedido ou mot
  assert.equal(row.data.state.orders.filter(o=>o.status===3&&o.driver===free).length,1)
  assert.equal(row.revision,2)
  assert.equal(conflicts,2)
+})
+
+
+test("Edge Function: a decisão concorrente envia uma única notificação e não permite reenvio indevido",async t=>{
+ Object.assign(settings,{HOKAGE_WHATSAPP_ENABLED:"true",WHATSAPP_GRAPH_VERSION:"v27.0",WHATSAPP_PHONE_NUMBER_ID:"123",WHATSAPP_ACCESS_TOKEN:"fake",WHATSAPP_ACCEPT_TEMPLATE:"pedido_aceito",WHATSAPP_REJECT_TEMPLATE:"pedido_recusado"})
+ const state=seed(),o=state.orders.find(o=>o.status===0)
+ row={owner_id:"owner",owner_email:"owner@example.test",revision:0,data:{state,team:{staff:{role:"atendimento",email:"staff@example.test"}},customers:{[o.id]:"customer"},destinations:{[o.id]:{name:"Cliente de teste",phone:"21999990000"}},whatsappOptIns:{[o.id]:true}}}
+ let sent=0
+ const original=globalThis.fetch
+ globalThis.fetch=async(url,options)=>{
+  sent++
+  assert.equal(JSON.parse(options.body).template.name,"pedido_aceito")
+  return new Response(JSON.stringify({messages:[{id:"wamid.mock"}]}),{status:200})
+ }
+ t.after(()=>{globalThis.fetch=original;for(const k of Object.keys(settings))delete settings[k]})
+ const post=(user,action)=>handler(new Request("https://unit.test/",{method:"POST",headers:{Authorization:"Bearer "+user},body:JSON.stringify({action:{key:"test-notification",...action}})}))
+ const responses=await Promise.all([post("owner",{kind:"acceptOrder",id:o.id}),post("staff",{kind:"acceptOrder",id:o.id})])
+ assert.deepEqual(responses.map(r=>r.status),[200,200])
+ assert.equal(sent,1)
+ assert.equal(row.data.state.orders.find(x=>x.id===o.id).whatsapp.status,"submitted")
+ assert.equal((await post("staff",{kind:"rejectOrder",id:o.id,reason:"Teste"})).status,409)
+ assert.equal((await post("customer",{kind:"retryWhatsApp",id:o.id})).status,409)
+ assert.equal((await post("staff",{kind:"retryWhatsApp",id:o.id})).status,409)
+ assert.equal(sent,1)
 })

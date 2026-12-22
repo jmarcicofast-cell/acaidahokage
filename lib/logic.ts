@@ -2,7 +2,8 @@ import {items,places,pay,sum,ingredients,drivers,day,channels,categories,reasons
 import {mutateSupplier,type SupplierBook} from "./suppliers.ts"
 import type {MenuComplement} from "./menuCatalog.ts"
 export type Listing=Pick<typeof items[number],"name"|"size"|"desc"|"price"> & {stockIndex?:number,category?:string,weightGrams?:number,serves?:number,packagingIndex?:number,baseGrams?:number,complements?:{id:string,grams:number}[],use?:number[],art?:string,special?:boolean}
-export type Order=Basket & {catalog?:Listing[],id:number,created:number,changed:number,status:number,channel:number,key:string,total:number,delivery?:"store"|"ifood",eventId?:string,logistics?:string[],driver?:number,trip?:number,position?:number}
+export type Decision={status:"accepted"|"rejected",at:number,message:string,reason?:string}
+export type Order=Basket & {decision?:Decision,whatsapp?:{status:"sending"|"submitted"|"failed"|"uncertain"|"not_configured"|"no_consent",at:number},catalog?:Listing[],id:number,created:number,changed:number,status:number,channel:number,key:string,total:number,delivery?:"store"|"ifood",eventId?:string,logistics?:string[],driver?:number,trip?:number,position?:number}
 export type Entry={key:string,time:number,label:string,method:number,value:number}
 export type Movement={key:string,time:number,label:string,delta:number[]}
 export type State={extraStock?:StockRow[],suppliers?:SupplierBook,menuCategories?:string[],menuComplements?:MenuComplement[],buying?:Buying,catalog?:Listing[],menuVersion?:number,orders:Order[],cash:Entry[],stock:number[],moves:Movement[],next:number,trip:number,closed:string[]}
@@ -178,10 +179,25 @@ export function mutate(s:State,a:Action,t=Date.now()):{dup:boolean,id?:number}{
    check(o.status===a.from,'A etapa mudou. Atualize o painel.')
    step(s,o,o.status+1,t)
    ;(o.logistics??=[]).push(event)
+ }else if(a.kind==='acceptOrder'||a.kind==='rejectOrder'){
+   const o=s.orders.find(o=>o.id===a.id)
+   check(o,'Pedido não encontrado.')
+   const accepted=a.kind==='acceptOrder'
+   const reason=typeof a.reason==='string'?a.reason.trim():''
+   if(!accepted)check(reason.length>=1&&reason.length<=500,'Informe o motivo da recusa (até 500 caracteres).')
+   if(o.decision?.status===(accepted?'accepted':'rejected') && (accepted||o.decision.reason===reason))return {dup:true,id:o.id}
+   check(o.status===0&&!o.decision,'Este pedido já foi analisado. Atualize o painel.')
+   if(!accepted)step(s,o,5,t)
+   o.decision=accepted
+     ?{status:'accepted',at:t,message:'Seu pedido #'+o.id+' foi aceito pelo Açaí da Hokage! Em breve iniciaremos o preparo.'}
+     :{status:'rejected',at:t,reason,message:'Não foi possível aceitar seu pedido #'+o.id+'. Motivo: '+reason}
+   o.changed=t
+   return {dup:false,id:o.id}
  }else if(a.kind==='advance'||a.kind==='cancel'){
    const o=s.orders.find(o=>o.id===a.id)
    check(o,'Pedido não encontrado.')
    check(int(a.from,3)&&a.from===o.status,'A etapa mudou. Atualize o painel.')
+   check(o.status!==0||o.decision?.status==='accepted','Analise e aceite ou recuse o pedido antes de continuar.')
    check(a.kind==='cancel'||o.status<2||o.delivery!=='ifood','Aguarde o evento do iFood. Não atribua entregador da loja.')
    if(a.kind==='advance'&&o.status===2){
      check(canDispatch(o),'Este pedido já está vinculado. Utilize Transferir entrega.')
