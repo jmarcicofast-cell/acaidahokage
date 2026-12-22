@@ -21,7 +21,10 @@ const PricingCenter=createPricingCenter({createElement,useState,useRef},ingredie
 const tabs=['Pedidos','Entregas','Caixa','Estoque','Vendas','Cardápio','Fornecedores','Clientes','Precificação']
 const navIcons=[ClipboardList,Bike,Wallet,Boxes,SalesIcon,ClipboardList,Truck,Users,WalletCards]
 const actions=['Iniciar preparo','Marcar pronto','Despachar','Concluir entrega']
-function actionTitle(o:Order){return o.delivery==='ifood'&&o.status===2?'Simular coleta':o.delivery==='ifood'&&o.status===3?'Simular entrega':actions[o.status]}
+const waLabels:Record<string,string>={sending:'Envio em andamento · confira no WhatsApp se persistir',submitted:'Mensagem enviada à API do WhatsApp',failed:'Envio não aceito pelo WhatsApp',uncertain:'Envio não confirmado · verifique no WhatsApp antes de reenviar',not_configured:'WhatsApp Business ainda não configurado',no_consent:'Sem autorização de WhatsApp neste pedido'}
+function pending(o:Order){return o.status===0&&o.decision?.status!=='accepted'}
+function statusTitle(o:Order){return o.decision?.status==='rejected'?'Recusado':pending(o)?'Aguardando análise':o.status===0?'Aceito · aguardando preparo':stages[o.status]}
+function actionTitle(o:Order){if(pending(o))return 'Analisar pedido';return o.delivery==='ifood'&&o.status===2?'Simular coleta':o.delivery==='ifood'&&o.status===3?'Simular entrega':actions[o.status]}
 const stageIcon=[Inbox,ChefHat,PackageCheck,Bike]
 function Source({channel:c}:{channel:number}){
  const Icon=[Link2,Store,Bot][c]
@@ -42,7 +45,7 @@ function Card({o,view,next,busy}:{o:Order,view:()=>void,next:()=>void,busy:boole
  <h3>{p.name}</h3>
  <div className="where"><MapPin/>{p.district}</div>
  <div className="lines">{o.q.map((n,i)=>n>0&&<div key={i}><b>{n}×</b> {(o.catalog??originalItems)[i].name} <small>{(o.catalog??originalItems)[i].size}</small></div>)}</div>
- <WaitBadge order={o}/><div className="apart foot"><span className="row"><Clock3/>{time(o.created)}</span><strong>{money(o.total)}</strong></div>
+ {o.status===0&&<p className="note">{statusTitle(o)}</p>}<WaitBadge order={o}/><div className="apart foot"><span className="row"><Clock3/>{time(o.created)}</span><strong>{money(o.total)}</strong></div>
  {(o.channel===1||o.status===3)&&<div className="where carrier"><Bike/> {o.delivery==='ifood'?'Entrega pelo iFood':o.status===3?drivers[o.driver!]:'Entrega pela loja'}</div>}
  </button>
  {platform.tracking?.(o,true)}
@@ -64,16 +67,17 @@ function Board({state:s,open,send,busy}:{state:State,open:(o:Order)=>void,send:O
  <div className="tools apart"><div className="switch"><button aria-pressed={!history} onClick={()=>show(false)}><LayoutGrid/>Quadro</button><button aria-pressed={history} onClick={()=>show(true)}><History/>Histórico</button></div>
  <div className="filters row"><div className="search"><Search/><input type="search" aria-label="Buscar pedido" placeholder="Nome ou número" value={query} onChange={e=>search(e.target.value)}/></div>
  <select aria-label="Canal" value={channel} onChange={e=>select(Number(e.target.value))}><option value="-1">Todos os canais</option>{channels.map((c,i)=><option key={i} value={i}>{c}</option>)}</select></div></div>
- {history?<section className="sheet list">{past.length===0&&<p>Nenhum pedido encontrado.</p>}{past.map(o=><button key={o.id} className="listRow" onClick={()=>open(o)}><b>#{o.id} · {places[o.person].name}</b><Source channel={o.channel}/><span>{day(o.changed).split('-').reverse().join('/')} · {time(o.changed)}</span><span className={o.status===4?'green':'red'}>{stages[o.status].slice(0,-1)}</span><b>{money(o.total)}</b></button>)}</section>:
+ {history?<section className="sheet list">{past.length===0&&<p>Nenhum pedido encontrado.</p>}{past.map(o=><button key={o.id} className="listRow" onClick={()=>open(o)}><b>#{o.id} · {places[o.person].name}</b><Source channel={o.channel}/><span>{day(o.changed).split('-').reverse().join('/')} · {time(o.changed)}</span><span className={o.status===4?'green':'red'}>{o.decision?.status==='rejected'?'Recusado':stages[o.status].slice(0,-1)}</span><b>{money(o.total)}</b></button>)}</section>:
  <section className="board">{stages.slice(0,4).map((stage,i)=>{
  const orders=active.filter(o=>o.status===i), Icon=stageIcon[i]
- return <div key={stage} className={'column col'+i}><div className="colTitle"><Icon/>{stage}<span>{orders.length}</span></div>
- {orders.map(o=><Card key={o.id} o={o} view={()=>open(o)} busy={busy} next={()=>i>1?open(o):send({kind:'advance',id:o.id,from:i},i?'Pedido pronto':'Preparo iniciado')}/>)}
+ return <div key={stage} className={'column col'+i}><div className="colTitle"><Icon/>{i===0?'Recebidos':stage}<span>{orders.length}</span></div>
+ {orders.map(o=><Card key={o.id} o={o} view={()=>open(o)} busy={busy} next={()=>i>1||pending(o)?open(o):send({kind:'advance',id:o.id,from:i},i?'Pedido pronto':'Preparo iniciado')}/>)}
  {!orders.length&&<div className="empty">Sem pedidos</div>}</div>})}</section>}
  </>
 }
 function Details({o,state,send,busy,close,go}:{o:Order,state:State,send:Ops['send'],busy:boolean,close:()=>void,go:()=>void}){
- const [cancel,ask]=useState(false),[driver,assign]=useState(0)
+ const [cancel,ask]=useState(false),[driver,assign]=useState(0),[reason,setReason]=useState('')
+ const review=pending(o)
  const p=places[o.person]
  const outside=o.delivery==='ifood'
  const eventStep=outside&&o.status>=2
@@ -82,7 +86,7 @@ function Details({o,state,send,busy,close,go}:{o:Order,state:State,send:Ops['sen
  const moves=state.moves?.filter(r=>r.key==='start'+o.id).length
  const count=state.orders.filter(r=>r.key===o.key).length
  return <Modal close={close} title={'Pedido #'+o.id}>
- <div className="apart gap"><Source channel={o.channel}/><span>{time(o.created)} · {stages[o.status]}</span></div>
+ <div className="apart gap"><Source channel={o.channel}/><span>{time(o.created)} · {statusTitle(o)}</span></div>
  <div className="note"><b>{p.name}</b><p>{p.street} · {p.district}</p>{o.channel===1&&<p>{outside?'Entrega pelo iFood · Fora das rotas da loja':'Entrega pela loja'}</p>}{o.driver!==undefined&&<p>Entregador · {drivers[o.driver]}</p>}</div>
  {!cancel&&platform.tracking?.(o)}
  <div className="summary">
@@ -93,7 +97,13 @@ function Details({o,state,send,busy,close,go}:{o:Order,state:State,send:Ops['sen
  <button className="link wide" onClick={go}><Route/>Montar rota com outros pedidos</button></>}
  {blocked&&!cancel&&<p className="note">{!canDispatch(o)?'Pedido já vinculado a uma rota ou entregador.':'Entregador ocupado. Escolha outro.'}</p>}
  {o.status===3&&!cancel&&<><p className="note">Ao concluir, o total será lançado no caixa de teste.</p><TransferDelivery key={o.id+':'+o.driver+':'+o.trip} order={o} state={state} busy={busy} send={send}/></>}
- {o.status<4&&(cancel?<><p className="note">Cancelar este pedido? {o.status!==0?'O estoque utilizado continuará baixado.':'A baixa do pedido será estornada.'}</p><button className="danger wide" disabled={busy} onClick={()=>send({kind:'cancel',id:o.id,from:o.status},'Pedido cancelado')}>Confirmar cancelamento</button><button className="link wide" onClick={()=>ask(false)}>Voltar</button></>:<>
+ {o.decision&&<p className="note">{o.decision.message}</p>}
+ {o.whatsapp&&<div className="note"><b>WhatsApp</b><p>{waLabels[o.whatsapp.status]}</p>{['failed','not_configured'].includes(o.whatsapp.status)&&<button className="soft wide" disabled={busy} onClick={()=>send({kind:'retryWhatsApp',id:o.id},'Envio solicitado · consulte o status')}>Tentar envio novamente</button>}</div>}
+ {review&&(cancel?<form onSubmit={e=>{e.preventDefault();if(reason.trim())send({kind:'rejectOrder',id:o.id,reason:reason.trim()},'Pedido recusado')}}>
+ <label>Motivo da recusa<textarea className="hkRejectReason" required maxLength={500} value={reason} onChange={e=>setReason(e.target.value)} placeholder="Informe o motivo que será enviado ao cliente"/></label>
+ <button className="danger wide" disabled={busy||!reason.trim()}>Confirmar recusa</button><button type="button" className="link wide" onClick={()=>ask(false)}>Voltar</button>
+ </form>:<><p className="note">Confira todos os itens, endereço e pagamento antes de aceitar.</p><button className="primary wide" disabled={busy} onClick={()=>send({kind:'acceptOrder',id:o.id},'Pedido aceito')}>Aceitar pedido</button><button className="link red wide" disabled={busy} onClick={()=>ask(true)}>Recusar pedido</button></>)}
+ {!review&&o.status<4&&(cancel?<><p className="note">Cancelar este pedido? {o.status!==0?'O estoque utilizado continuará baixado.':'A baixa do pedido será estornada.'}</p><button className="danger wide" disabled={busy} onClick={()=>send({kind:'cancel',id:o.id,from:o.status},'Pedido cancelado')}>Confirmar cancelamento</button><button className="link wide" onClick={()=>ask(false)}>Voltar</button></>:<>
  <button className="primary wide" disabled={busy||blocked} onClick={()=>send(eventStep?{kind:'ifoodUpdate',id:o.id,from:o.status}:{kind:'advance',id:o.id,from:o.status,driver},o.status===3?'Entrega concluída e venda registrada':'Pedido atualizado')}>{actionTitle(o)}</button><button className="link red wide" disabled={busy} onClick={()=>ask(true)}>Cancelar pedido</button></>)}
  {o.channel===1&&o.eventId&&!cancel&&<section className="event"><div className="apart"><b>Evento de teste do iFood</b><small>#{o.id}</small></div>{state.cash && <p>{count} pedido · {moves} {moves===1?'baixa':'baixas'} · {sales} {sales===1?'venda':'vendas'}</p>}<button className="soft wide" disabled={busy} onClick={()=>send(replayPlacement(o),'Evento recebido')}><RefreshCw/>Reenviar evento do iFood</button></section>}
  </Modal>
@@ -159,7 +169,7 @@ export default function Home(){
  {!ops?<section className="sheet center fallback">{loading?'Abrindo painel…':<button onClick={()=>refresh()} className="primary">Tentar novamente</button>}</section>:tab===0?<Board {...ops} open={o=>open(o.id)}/>:tab===1?<Trips {...ops}/>:tab===2?<Cash {...ops}/>:tab===4?<Sales state={ops.state}/>:tab===5?<MenuEditor {...ops}/>:tab===7?<Clients {...ops}/>:tab===6?<Suppliers {...ops}/>:tab===8?<PricingCenter {...ops} onStock={()=>change(3)} entryMode={platform.call?'editItem':'receive'}/>:<Stock {...ops}/>}
  <footer>Dados fictícios · Nenhum pedido real · Horário de Brasília</footer>
  </main>
- {popup==='add'?<Simulate close={close} busy={busy} send={send}/>:current?<Details o={current} state={data!} close={close} go={()=>change(1)} busy={busy} send={send}/>:null}
+ {popup==='add'?<Simulate close={close} busy={busy} send={send}/>:current?<Details key={current.id+':'+(current.decision?.status??'pending')} o={current} state={data!} close={close} go={()=>change(1)} busy={busy} send={send}/>:null}
  {popup!==null&&error&&<Modal title="Confira os dados" close={()=>fail('')}>{alert}</Modal>}
  {msg&&<div className="toast" role="status"><Check/>{msg}</div>}</div>
 }

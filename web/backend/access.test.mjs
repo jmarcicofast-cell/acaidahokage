@@ -15,6 +15,7 @@ test("access and shared orders",()=>{
   const advance = {kind:"advance",id,from:0}
   assert.throws(()=>run("bob",advance))
   assign(store,"staff","a","atendimento")
+  run("staff",{kind:"acceptOrder",id})
   run("staff",advance)
   run("staff",{...advance,from:1})
   run("staff",{kind:"dispatch",ids:[id],driver:1})
@@ -73,6 +74,7 @@ test("cardápio: categorias, cadastro, complemento em gramas, embalagem e receit
  const receipt=run({kind:"create",key:"order123",person:0,method:0,channel:2,q:[0,0,0,1],menuVersion:3})
  const before=[...store.state.stock]
  run({...product,index:3,version:3,baseGrams:200})
+ run({kind:"acceptOrder",id:receipt.id})
  run({kind:"advance",id:receipt.id,from:0})
  assert.deepEqual(store.state.stock,before.map((n,i)=>n-[250,60,0,0,0,1][i]))
  assert.equal(store.state.orders.find(o=>o.id===receipt.id).total,3000)

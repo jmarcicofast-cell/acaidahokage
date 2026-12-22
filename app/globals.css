@@ -667,3 +667,5 @@ body:has(.shop){background:#faf9fc}
 
 
 .hkMenuCard .hkStockCaption{display:block;color:#623097;font-weight:600;margin:0 0 10px;font-size:.82rem;line-height:1.35}
+
+.hkRejectReason{width:100%;min-height:100px;resize:vertical;border:1px solid var(--line);border-radius:10px;padding:12px;font:inherit}
