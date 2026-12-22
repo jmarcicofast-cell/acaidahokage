@@ -4,6 +4,8 @@ import {marketing,publish} from "./campaigns.ts"
 import {createClient} from "npm:@supabase/supabase-js@2.120.1"
 import {seed,Issue} from "./lib/logic.ts"
 import {view,act,assign,type Store} from "./access.ts"
+import {configureDelivery,deliveryQuote,validateDeliveryAddress,verifyQuote,type DeliveryQuote} from "./delivery.ts"
+import {validateCustomerCreate} from "./checkout-guard.ts"
 
 const db = createClient(Deno.env.get("SUPABASE_URL")!,Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,{
   auth:{persistSession:false,autoRefreshToken:false}
@@ -30,19 +32,21 @@ Deno.serve(async req => {
     if(raw.length>12000 && action?.kind!=="editMenu") throw new Issue("Pedido muito grande.")
     const uid = user.id
     let destination:Destination|undefined
-    if(action?.kind==='create' && action.checkout===true){
+    if(action?.kind==='deliveryQuote' || (action?.kind==='create' && action.checkout===true)){
       const session=createClient(Deno.env.get("SUPABASE_URL")!,Deno.env.get("SUPABASE_ANON_KEY")!,{
         global:{headers:{Authorization:'Bearer '+token}},auth:{persistSession:false,autoRefreshToken:false}
       })
       const {data:p,error}=await session.rpc('hokage_profile')
       if(error||!p)throw new Issue('Complete seu cadastro antes de confirmar.')
+      validateDeliveryAddress(p)
       destination={name:p.nome,street:[p.rua,p.numero,p.complemento].filter(Boolean).join(', '),district:p.bairro+' · '+p.cidade+' / '+p.uf+' · CEP '+p.cep,phone:p.whatsapp}
-      if(JSON.stringify(destination)!==JSON.stringify(action.destination)){
+      if(action.kind==='create' && JSON.stringify(destination)!==JSON.stringify(action.destination)){
         const d=action.destination
         if(!d||Object.entries(destination).some(([k,v])=>d[k]!==v))throw new Issue('O endereço mudou. Atualize e confira antes de confirmar.')
       }
-      // Preserve the existing simulation fee. The numeric index is only for simulated routing.
+      // The numeric index is only for simulated routing. The server determines the fixed fee.
       action.person=0
+      if(action.kind==='create')action.channel=0
     }
     if(action?.notifyWhatsApp===true&&(!destination||!phoneBR(destination.phone)))throw new Issue("Confira o WhatsApp do cadastro.")
     const config=whatsappConfig(key=>Deno.env.get(key))
@@ -52,9 +56,14 @@ Deno.serve(async req => {
       const claim = !row.owner_id && row.owner_email === user.email.toLowerCase()
       const owner = claim ? uid : row.owner_id
       let store:Store = row.data ?? {state:seed(),team:{},customers:{}}
-      let receipt:{dup?:boolean,id?:number} = {}
+      validateCustomerCreate(store,uid,owner,action,destination)
+      let receipt:{dup?:boolean,id?:number,quote?:DeliveryQuote} = {}
       let job:ReturnType<typeof prepareNotice>=null
-      if(action?.kind === "assign") {
+      if(action?.kind==="deliverySettings"){
+        store.state.deliverySettings=configureDelivery(store.state.deliverySettings,action,uid===owner||store.team[uid]?.role==="gerente")
+      } else if(action?.kind==="deliveryQuote"){
+        receipt={quote:deliveryQuote(store.state.deliverySettings)}
+      } else if(action?.kind === "assign") {
         if(uid !== owner || action.target === owner || !/^[0-9a-f-]{36}$/.test(action.target))
           throw new Issue("Confira o código da conta.")
         const {data:{user:target}} = await db.auth.admin.getUserById(action.target)
@@ -73,7 +82,9 @@ Deno.serve(async req => {
         if(!config)throw new Issue("Configure o WhatsApp Business antes de reenviar.")
         job=prepareNotice(store,order.id,config,true)
       } else if(action) {
-        receipt = act(store,uid,owner,action)
+        const quote=action.kind==='create'&&action.checkout===true?deliveryQuote(store.state.deliverySettings):undefined
+        if(quote)verifyQuote(quote,action.quote)
+        receipt = act(store,uid,owner,action,quote)
         if(destination && receipt.id && store.customers[receipt.id]===uid){
           (store.destinations??={})[receipt.id]??=destination
           if(!receipt.dup&&action.notifyWhatsApp===true)(store.whatsappOptIns??={})[receipt.id]=true
@@ -83,7 +94,7 @@ Deno.serve(async req => {
         }
       }
       let revision = row.revision
-      if(action || claim || !row.data) {
+      if((action&&action.kind!=="deliveryQuote") || claim || !row.data) {
         revision++
         const result = await db.from("hokage_simulation").update({data:store,owner_id:owner,revision})
           .eq("id",1).eq("revision",row.revision).select("revision")

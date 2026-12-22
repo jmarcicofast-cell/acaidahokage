@@ -1,6 +1,7 @@
 import {sizeView,setSizes,sized} from "./lib/sizes.ts"
 import { mutate, Issue, type State } from "./lib/logic.ts"
 import { drivers } from "./lib/menu.ts"
+import type {DeliveryQuote} from "./delivery.ts"
 
 import {editCatalog,menuProducts,menuCategories,menuComplements} from "./lib/menuCatalog.ts"
 
@@ -37,7 +38,7 @@ export function view(store: Store, uid: string, owner: string) {
   return { role, state: full ? {...state,choiceGroups,sizeOptions:sizeView(state,true),catalog:menuProducts(state),menuCategories:menuCategories(state),menuComplements:menuComplements(state)} : limited, team: uid === owner ? store.team : undefined }
 }
 
-export function act(store: Store, uid: string, owner: string, action: Parameters<typeof mutate>[1]) {
+export function act(store: Store, uid: string, owner: string, action: Parameters<typeof mutate>[1], quote?:DeliveryQuote) {
   const {role} = view(store, uid, owner)
   const {kind} = action
   const full = role === "proprietário" || role === "gerente"
@@ -53,7 +54,7 @@ export function act(store: Store, uid: string, owner: string, action: Parameters
   if (kind === "create" && (role === "cliente" || action.channel === 0 || action.channel === undefined)) {
     if (!/^[a-zA-Z0-9_-]{8,42}$/.test(action.key)) throw new Issue("Referência inválida.")
     const {person,q,method,key} = action
-    const receipt = mutate(store.state,{kind,person,q,method,sizes:action.sizes,choices:action.choices,cupNames:action.cupNames,menuVersion:action.menuVersion,channel:0,key:uid+"-"+key})
+    const receipt = mutate(store.state,{kind,person,q,method,sizes:action.sizes,choices:action.choices,cupNames:action.cupNames,menuVersion:action.menuVersion,channel:0,key:uid+"-"+key},undefined,quote)
     if(receipt.id) store.customers[receipt.id] = uid
     return receipt
   }
