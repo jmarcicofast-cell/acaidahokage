@@ -131,4 +131,4 @@ Testes: `node --test test/pricing-live.test.mjs test/order-customizer.test.mjs`.
 Consulte **Gestão → Precificação** para lançar compras no estoque, calcular o custo médio ponderado por grama/quilo, simular copos e estimar preços por canal. Consulte [o guia de precificação](web/PRICING-CENTER.md) para os cálculos e limitações.
 
 ## Recebimento e análise de pedidos
-O painel exige aceite ou recusa com motivo antes do preparo. A decisão aparece em Meus pedidos e pode gerar aviso transacional pelo WhatsApp Business. Consulte [Análise de pedidos e WhatsApp](web/ORDER-REVIEW.md) para configuração, testes e publicação.
+O painel exige aceite ou recusa com motivo antes do preparo. A decisão aparece em Meus pedidos com aviso exclusivo no site. Consulte [Análise de pedidos e avisos no site](web/ORDER-REVIEW.md) para configuração, testes e publicação.

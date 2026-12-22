@@ -17,8 +17,8 @@ await writeFile("../index.html",`<!doctype html>
 <html lang="pt-BR"><head><meta charset="utf-8">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Açaí da Hokage • Delivery</title><link rel="icon" href="./public/favicon-hokage.png">
-<style>${css}\n${theme}</style></head>
+<title>Açaí da Hokage • Delivery</title><link rel="icon" href="./public/favicon-hokage.png"><meta name="theme-color" content="#ff7a00"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bangers&family=Nunito:wght@500;600;700;800;900&display=swap">
+<style>${css}\n${theme}</style><link rel="stylesheet" href="./web/ninja.css?v=20261222-ninja"></head>
 <body><div id="root">Abrindo a loja…</div>
 <script type="module">${result.outputFiles[0].text.replace(/<\/script/gi,'<\\/script')}</script>
-</body></html>`)
+<script src="./web/ninja.js?v=20261222-ninja" defer></script></body></html>`)

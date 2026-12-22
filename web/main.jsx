@@ -17,7 +17,7 @@ platform.tracking=(order,compact)=><TrackingCard key={order.id+":"+order.driver+
 const landing=readLanding()
 const supabase = createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY)
 const {Mail}=campaignTools(h,useState)
-const tabs = {gerente:[0,1,2,3,4,5,6,7,8],proprietário:[0,1,2,3,4,5,6,7,8],atendimento:[0,1],caixa:[2],estoque:[3]}
+const tabs = {gerente:[0,1,2,3,4,5,6,7,8],proprietário:[0,1,2,3,4,5,6,7,8,9],atendimento:[0,1],caixa:[2],estoque:[3]}
 platform.assets="./public/"
 platform.menu="?cardapio"
 
@@ -56,25 +56,12 @@ function AccountButton({user,role,onOpen}){
 
 function Account({user,team,run,access,error,onClose,signOut}){
   const dialog=useRef(null)
-  const [message,set]=useState("")
-  const [role,choose]=useState("atendimento")
   const [leaving,setLeaving]=useState(false)
   useEffect(()=>{
     const box=dialog.current
     box.showModal()
     return ()=>box.close()
   },[])
-  async function submit(event){
-    event.preventDefault()
-    const form=event.currentTarget
-    const fields=Object.fromEntries(new FormData(form))
-    set("")
-    if(await run({kind:"assign",...fields,driver:Number(fields.driver)})){
-      set("Permissão atualizada.")
-      form.reset()
-      choose("atendimento")
-    }
-  }
   async function exit(){
     setLeaving(true)
     if(!await signOut())setLeaving(false)
@@ -93,23 +80,7 @@ function Account({user,team,run,access,error,onClose,signOut}){
       <a className="memberOption" href="?recuperar"><ProfileIcon name="lock"/>Alterar senha<ProfileIcon name="next"/></a>
       <details className="memberCode"><summary>Código da conta</summary><code>{user.id}</code></details>
       {error && <p role="alert" className="error">{error}</p>}
-      {team && <details className="memberTeam"><summary>Gerenciar equipe</summary>
-        <p>Use o e-mail e o código disponíveis em Minha conta da pessoa cadastrada.</p>
-        <form onSubmit={submit}>
-          <label>E-mail da pessoa<input name="email" type="email" required/></label>
-          <label>Código da conta<input name="target" required/></label>
-          <label>Função<select name="role" value={role} onChange={e=>choose(e.target.value)}>
-            {Object.keys(tabs).filter(r=>r!=="proprietário").concat("entregador").map(r=><option key={r} value={r}>{profileNames[r]}</option>)}
-          </select></label>
-          {role==="entregador" && <label>Entregador de teste<select name="driver">{drivers.map((name,i)=><option key={i} value={i}>{name}</option>)}</select></label>}
-          <button className="primary">Salvar acesso</button>
-          {message && <p role="status">{message}</p>}
-        </form>
-        {Object.entries(team).map(([target,m])=><article key={target} className="sheet">
-          <b>{m.email}</b><p>{profileNames[m.role]} {drivers[m.driver]}</p>
-          <button className="link" onClick={()=>run({kind:"assign",target,email:m.email,role:"cliente"})}>Remover da equipe</button>
-        </article>)}
-      </details>}
+      {team && <a href="?usuarios" className="memberOption">Gerenciar usuários</a>}
       <button className="memberOption memberExit" disabled={leaving} onClick={exit}>
         <ProfileIcon name="exit"/>{leaving?"Saindo…":"Sair da conta"}
       </button>
@@ -172,6 +143,7 @@ function Store({user}){
   platform.call=call
   platform.role=role
   platform.name=user.email.split("@")[0]
+  platform.ownerEmail=user.email
   platform.tabs=tabs[role]??[]
   const driver=role==="entregador"
   async function signOut(){
@@ -184,6 +156,14 @@ function Store({user}){
   }
   const accountButton=<AccountButton user={user} role={role} onOpen={()=>open(true)}/>
   platform.account=management ? accountButton : null
+  if(data && role==="cliente" && !new URLSearchParams(location.search).has("cardapio"))
+    return <main className="access"><div className="accessCard"><div className="accessContent">
+      <h1>Painel administrativo</h1>
+      <p className="accessIntro">Esta conta é de cliente. Entre com uma conta de proprietário ou gerente para acessar o painel da loja.</p>
+      {error && <p className="error" role="alert">{error}</p>}
+      <div className="accessFoot"><button className="accessSubmit" onClick={signOut}>Entrar com outra conta</button>
+        <a className="accessLink" href="?cardapio">Abrir cardápio</a></div>
+    </div></div></main>
   return <TrackingProvider client={supabase} role={role} orders={data?.state.orders??[]}>
    <div className={management?"management":""}>
     {data && !management && <div className="profileBar">

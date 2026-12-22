@@ -287,7 +287,7 @@ export function trackingTools(React,loadLeaflet,drivers){
     const status=h("div",{className:"gpsTitle"},h("strong",null,h("i",{"aria-hidden":true}),title),
       stamp&&h("time",{dateTime:hasFix?row.captured_at:row.picked_at},stamp))
     const empty=failed?"Sem conexão com o rastreio. Tente atualizar.":!ready?"Buscando a posição do entregador…":
-      !row?(role==="proprietário"?"Vincule o login do entregador em Minha conta → Gerenciar equipe.":"A conta proprietária precisa vincular o login deste entregador em Gerenciar equipe."):
+      !row?(role==="proprietário"?"Vincule o login do entregador em Usuários.":"A conta proprietária precisa vincular o login deste entregador na aba Usuários."):
       !picked?"O mapa aparece quando o entregador confirma a retirada e permite o uso da localização.":
       "Retirada confirmada. O entregador precisa manter o app aberto e o GPS permitido no celular."
     const isRow=compact==="row"

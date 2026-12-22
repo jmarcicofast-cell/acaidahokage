@@ -20,11 +20,12 @@ const {Sales,SalesIcon}=salesComponents(createElement,useState,items,ingredients
 import {campaignTools} from "./campaigns"
 const {Clients}=campaignTools(createElement,useState)
 import {createPricingCenter} from "../web/pricing-center.js"
+import {createTeamPanel} from "../web/team-panel.js"
+const TeamPanel=createTeamPanel({createElement,useState})
 const PricingCenter=createPricingCenter({createElement,useState,useRef},ingredients.map(([name,unit,min])=>[name,unit,min] as const))
-const tabs=['Pedidos','Entregas','Caixa','Estoque','Vendas','Cardápio','Fornecedores','Clientes','Precificação']
-const navIcons=[ClipboardList,Bike,Wallet,Boxes,SalesIcon,ClipboardList,Truck,Users,WalletCards]
+const tabs=['Pedidos','Entregas','Caixa','Estoque','Vendas','Cardápio','Fornecedores','Clientes','Precificação','Usuários']
+const navIcons=[ClipboardList,Bike,Wallet,Boxes,SalesIcon,ClipboardList,Truck,Users,WalletCards,Users]
 const actions=['Iniciar preparo','Marcar pronto','Despachar','Concluir entrega']
-const waLabels:Record<string,string>={sending:'Envio em andamento · confira no WhatsApp se persistir',submitted:'Mensagem enviada à API do WhatsApp',failed:'Envio não aceito pelo WhatsApp',uncertain:'Envio não confirmado · verifique no WhatsApp antes de reenviar',not_configured:'WhatsApp Business ainda não configurado',no_consent:'Sem autorização de WhatsApp neste pedido'}
 function pending(o:Order){return o.status===0&&o.decision?.status!=='accepted'}
 function statusTitle(o:Order){return o.decision?.status==='rejected'?'Recusado':pending(o)?'Aguardando análise':o.status===0?'Aceito · aguardando preparo':stages[o.status]}
 function actionTitle(o:Order){if(pending(o))return 'Analisar pedido';if(o.status===1)return 'Abrir checklist';return o.delivery==='ifood'&&o.status===2?'Simular coleta':o.delivery==='ifood'&&o.status===3?'Simular entrega':actions[o.status]}
@@ -102,7 +103,6 @@ function Details({o,state,send,busy,close,go}:{o:Order,state:State,send:Ops['sen
  {blocked&&!cancel&&<p className="note">{!canDispatch(o)?'Pedido já vinculado a uma rota ou entregador.':'Entregador ocupado. Escolha outro.'}</p>}
  {o.status===3&&!cancel&&<><p className="note">Ao concluir, o total será lançado no caixa de teste.</p><TransferDelivery key={o.id+':'+o.driver+':'+o.trip} order={o} state={state} busy={busy} send={send}/></>}
  {o.decision&&<p className="note">{o.decision.message}</p>}
- {o.whatsapp&&<div className="note"><b>WhatsApp</b><p>{waLabels[o.whatsapp.status]}</p>{['failed','not_configured'].includes(o.whatsapp.status)&&<button className="soft wide" disabled={busy} onClick={()=>send({kind:'retryWhatsApp',id:o.id},'Envio solicitado · consulte o status')}>Tentar envio novamente</button>}</div>}
  {review&&(cancel?<form onSubmit={e=>{e.preventDefault();if(reason.trim())send({kind:'rejectOrder',id:o.id,reason:reason.trim()},'Pedido recusado')}}>
  <label>Motivo da recusa<textarea className="hkRejectReason" required maxLength={500} value={reason} onChange={e=>setReason(e.target.value)} placeholder="Informe o motivo que será enviado ao cliente"/></label>
  <button className="danger wide" disabled={busy||!reason.trim()}>Confirmar recusa</button><button type="button" className="link wide" onClick={()=>ask(false)}>Voltar</button>
@@ -123,11 +123,11 @@ function Simulate({close,busy,send}:{close:()=>void,busy:boolean,send:Ops['send'
  <BasketForm busy={busy} submit={(b:Basket)=>send({...b,kind:'create',key,channel,...(channel===1?{delivery,eventId:'placed-'+key}:{})},'Pedido registrado')}/></>}</Modal>
 }
 export default function Home(){
- const [tab,select]=useState(platform.tabs[0]),[data,set]=useState<State|null>(null),[busy,lock]=useState(false),[loading,load]=useState(true),[error,fail]=useState(''),[msg,toast]=useState('')
+ const [tab,select]=useState(typeof window!=="undefined"&&platform.tabs.includes(9)&&new URLSearchParams(location.search).has("usuarios")?9:platform.tabs[0]),[team,setTeam]=useState<Record<string,{email:string,role:string,driver?:number}>|null>(null),[data,set]=useState<State|null>(null),[busy,lock]=useState(false),[loading,load]=useState(true),[error,fail]=useState(''),[msg,toast]=useState('')
  const [popup,open]=useState<number|'add'|null>(null),rev=useRef(0), pending=useRef(false)
  const [now,clock]=useState<number>(0)
  const close=()=>{if(!pending.current){open(null);fail('')}}
- function accept(res:{state:State,revision:number}){if(res.revision>=rev.current){rev.current=res.revision;syncStock(ingredients,res.state);set(res.state)}clock(Date.now())}
+ function accept(res:{state:State,revision:number,team?:Record<string,{email:string,role:string,driver?:number}>}){if(res.revision>=rev.current){rev.current=res.revision;syncStock(ingredients,res.state);setTeam(res.team??null);set(res.state)}clock(Date.now())}
  async function refresh(quiet=false){
   if(!quiet){load(true);fail('')}
   try{accept(await request('/api/painel'));if(!quiet)fail('')}
@@ -170,7 +170,7 @@ export default function Home(){
  <a className="mobileLink icon" href={platform.menu} target="_blank" rel="noopener" aria-label="Abrir cardápio"><Link2/></a></div></header>
  
  {popup===null&&alert}
- {!ops?<section className="sheet center fallback">{loading?'Abrindo painel…':<button onClick={()=>refresh()} className="primary">Tentar novamente</button>}</section>:tab===0?<Board {...ops} open={o=>open(o.id)}/>:tab===1?<Trips {...ops}/>:tab===2?<Cash {...ops}/>:tab===4?<Sales state={ops.state}/>:tab===5?<MenuEditor {...ops}/>:tab===7?<Clients {...ops}/>:tab===6?<Suppliers {...ops}/>:tab===8?<PricingCenter {...ops} onStock={()=>change(3)} entryMode={platform.call?'editItem':'receive'}/>:<Stock {...ops}/>}
+ {!ops?<section className="sheet center fallback">{loading?'Abrindo painel…':<button onClick={()=>refresh()} className="primary">Tentar novamente</button>}</section>:tab===0?<Board {...ops} open={o=>open(o.id)}/>:tab===1?<Trips {...ops}/>:tab===2?<Cash {...ops}/>:tab===4?<Sales state={ops.state}/>:tab===5?<MenuEditor {...ops}/>:tab===7?<Clients {...ops}/>:tab===6?<Suppliers {...ops}/>:tab===8?<PricingCenter {...ops} onStock={()=>change(3)} entryMode={platform.call?'editItem':'receive'}/>:tab===9?<TeamPanel team={team} role={platform.role} ownerEmail={platform.ownerEmail} drivers={drivers} send={send} busy={busy}/>:<Stock {...ops}/>}
  <footer>Dados fictícios · Nenhum pedido real · Horário de Brasília</footer>
  </main>
  {popup==='add'?<Simulate close={close} busy={busy} send={send}/>:current?<Details key={current.id+':'+(current.decision?.status??'pending')} o={current} state={data!} close={close} go={()=>change(1)} busy={busy} send={send}/>:null}

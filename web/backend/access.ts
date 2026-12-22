@@ -4,14 +4,13 @@ import { drivers } from "../../lib/menu.ts"
 import {editCatalog,menuProducts,menuCategories,menuComplements} from "../../lib/menuCatalog.ts"
 
 export type Member = { role: string, driver?: number, email: string }
-import type {Destination} from "./whatsapp.ts"
+export type Destination={name:string,street:string,district:string,phone:string}
 
 export type Store = {
   state: State
   team: Record<string, Member>
   customers: Record<number, string>
   destinations?:Record<number,Destination>
-  whatsappOptIns?:Record<number,true>
 }
 export const roles = ["gerente", "atendimento", "caixa", "estoque", "entregador"]
 export function view(store: Store, uid: string, owner: string) {
@@ -63,6 +62,11 @@ export function act(store: Store, uid: string, owner: string, action: Parameters
 }
 
 export function assign(store: Store, target: string, email: string, role: string, driver?: number) {
+  const previous=store.team[target]
+  if(previous?.role==="entregador" && (role!=="entregador"||driver!==previous.driver) &&
+     store.state.orders.some(o=>o.status===3&&o.delivery!=="ifood"&&o.driver===previous.driver))
+    throw new Issue("Transfira as entregas em andamento antes de alterar o acesso deste entregador.")
+
   if(role === "cliente") {
     delete store.team[target]
     return
