@@ -117,6 +117,7 @@ function Account({user,team,run,access,error,onClose,signOut}){
   </dialog>
 }
 
+function orderStatus(o){return o.decision?.status==='rejected'?'Recusado':o.status===0?(o.decision?.status==='accepted'?'Aceito · aguardando preparo':'Aguardando análise'):stages[o.status]}
 function Orders({orders,driver,run}){
   if(driver)orders=[...orders].sort((a,b)=>(a.trip??0)-(b.trip??0)||(a.position??0)-(b.position??0))
 
@@ -125,8 +126,9 @@ function Orders({orders,driver,run}){
     {driver && <DriverTrip orders={orders}/>}
     {!orders.length && <p>{driver?"Nenhuma entrega atribuída.":"Você ainda não fez pedidos."}</p>}
     {orders.map(o=><article className="sheet" key={o.id}>
-      <div className="apart"><b>#{o.id} · {stages[o.status]}</b><span>{money(o.total)}</span></div>
+      <div className="apart"><b>#{o.id} · {orderStatus(o)}</b><span>{money(o.total)}</span></div>
       <p>{time(o.created)} · {places[o.person].street} · {places[o.person].district}</p>
+      {!driver && o.decision && <p role="status" className="note">{o.decision.message}</p>}
       {driver && <TrackingCard order={o} finish={()=>run({kind:"advance",id:o.id,from:3,key:crypto.randomUUID()})}/>}
     </article>)}
   </section>
@@ -195,7 +197,7 @@ function Store({user}){
     </div>}
     {!data ? !error && <p className="center">Consultando loja…</p>
       : management ? <Home key={role}/>
-      : <>{role==="cliente" && <Mail data={data.state.marketing} run={run}/>}{!driver && <Shop/>}<Orders driver={driver} orders={data.state.orders} run={run}/></>}
+      : <>{role==="cliente" && <Mail data={data.state.marketing} run={run}/>}{role==="cliente" && data.state.orders[0]?.decision && <div className="note" role="status">{data.state.orders[0].decision.message}</div>}{!driver && <Shop/>}<Orders driver={driver} orders={data.state.orders} run={run}/></>}
     {profile && data && <Account user={user} access={role} team={data.team} run={run} error={error}
       onClose={()=>open(false)} signOut={signOut}/>}
    </div>

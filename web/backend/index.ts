@@ -1,3 +1,4 @@
+import {prepareNotice,sendNotice,recordNotice,whatsappConfig,phoneBR,type Destination} from "./whatsapp.ts"
 import {marketing,publish} from "./campaigns.ts"
 import {createClient} from "npm:@supabase/supabase-js@2.120.1"
 import {seed,Issue} from "../../lib/logic.ts"
@@ -26,7 +27,7 @@ Deno.serve(async req => {
     if(raw.length > 12000) throw new Issue("Pedido muito grande.")
     const {action} = JSON.parse(raw)
     const uid = user.id
-    let destination
+    let destination:Destination|undefined
     if(action?.kind==='create' && action.checkout===true){
       const session=createClient(Deno.env.get("SUPABASE_URL")!,Deno.env.get("SUPABASE_ANON_KEY")!,{
         global:{headers:{Authorization:'Bearer '+token}},auth:{persistSession:false,autoRefreshToken:false}
@@ -41,13 +42,16 @@ Deno.serve(async req => {
       // Preserve the existing simulation fee. The numeric index is only for simulated routing.
       action.person=0
     }
+    if(action?.notifyWhatsApp===true&&(!destination||!phoneBR(destination.phone)))throw new Issue("Confira o WhatsApp do cadastro.")
+    const config=whatsappConfig(key=>Deno.env.get(key))
     for(let attempt=0;attempt<6;attempt++) {
       const {data:row,error} = await db.from("hokage_simulation").select("*").eq("id",1).single()
       if(error) throw error
       const claim = !row.owner_id && row.owner_email === user.email.toLowerCase()
       const owner = claim ? uid : row.owner_id
-      const store:Store = row.data ?? {state:seed(),team:{},customers:{}}
-      let receipt = {}
+      let store:Store = row.data ?? {state:seed(),team:{},customers:{}}
+      let receipt:{dup?:boolean,id?:number} = {}
+      let job:ReturnType<typeof prepareNotice>=null
       if(action?.kind === "assign") {
         if(uid !== owner || action.target === owner || !/^[0-9a-f-]{36}$/.test(action.target))
           throw new Issue("Confira o código da conta.")
@@ -58,12 +62,20 @@ Deno.serve(async req => {
         assign(store,target.id,target.email ?? "",action.role,action.driver)
       } else if(action?.kind==='campaign'||action?.kind==='subscribe'){
         receipt=publish(store,uid,owner,action)
+      } else if(action?.kind==="retryWhatsApp"){
+        if(!["proprietário","gerente","atendimento"].includes(view(store,uid,owner).role))throw new Issue("Acesso restrito.")
+        const order=store.state.orders.find(o=>o.id===action.id)
+        if(!order?.decision||!["failed","not_configured"].includes(order.whatsapp?.status??""))throw new Issue("Este envio não pode ser repetido.")
+        if(!config)throw new Issue("Configure o WhatsApp Business antes de reenviar.")
+        job=prepareNotice(store,order.id,config,true)
       } else if(action) {
         receipt = act(store,uid,owner,action)
-        if(destination && 'id' in receipt && typeof receipt.id==='number' && store.customers[receipt.id]===uid){
-          const privateStore=store as Store & {destinations?:Record<string,unknown>}
-          const addresses=privateStore.destinations??={}
-          addresses[receipt.id]??=destination
+        if(destination && receipt.id && store.customers[receipt.id]===uid){
+          (store.destinations??={})[receipt.id]??=destination
+          if(!receipt.dup&&action.notifyWhatsApp===true)(store.whatsappOptIns??={})[receipt.id]=true
+        }
+        if((action.kind==="acceptOrder"||action.kind==="rejectOrder")&&!receipt.dup&&receipt.id){
+          job=prepareNotice(store,receipt.id,config)
         }
       }
       let revision = row.revision
@@ -74,8 +86,16 @@ Deno.serve(async req => {
         if(result.error) throw result.error
         if(!result.data.length) continue
       }
+      if(job&&config){
+        const status=await sendNotice(config,job)
+        // A notification failure never undoes the already-committed decision.
+        try{
+          const updated=await recordNotice(db,job,status)
+          if(updated){store=updated.data;revision=updated.revision}
+        }catch{}
+      }
       const result=view(store,uid,owner)
-      const addresses=(store as Store & {destinations?:Record<string,unknown>}).destinations
+      const addresses=store.destinations
       if(addresses && ['cliente','proprietário','gerente','atendimento','entregador'].includes(result.role)){
         result.state={...result.state,orders:result.state.orders.map(o=>addresses[o.id]?{...o,destination:addresses[o.id]}:o)}
       }

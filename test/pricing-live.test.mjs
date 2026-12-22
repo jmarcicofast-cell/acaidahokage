@@ -49,6 +49,7 @@ test('Customer checkout validates each unit, ignores forged prices, preserves or
  const oldTotal=o.total
  editCatalog(s,{...menuProducts(s)[0],kind:'editMenu',index:0,version:s.menuVersion,price:1000})
  assert.equal(o.total,oldTotal)
+ mutate(s,{kind:'acceptOrder',key:'accept-1',id},now)
  for(const from of [0,1])mutate(s,{kind:'advance',key:'advance-1',id,from},now)
  mutate(s,{kind:'dispatch',key:'dispatch-1',ids:[id],driver:1},now)
  mutate(s,{kind:'advance',key:'finish-1',id,from:3},now)

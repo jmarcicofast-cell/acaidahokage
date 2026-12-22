@@ -4,10 +4,14 @@ import { drivers } from "../../lib/menu.ts"
 import {editCatalog,menuProducts,menuCategories,menuComplements} from "../../lib/menuCatalog.ts"
 
 export type Member = { role: string, driver?: number, email: string }
+import type {Destination} from "./whatsapp.ts"
+
 export type Store = {
   state: State
   team: Record<string, Member>
   customers: Record<number, string>
+  destinations?:Record<number,Destination>
+  whatsappOptIns?:Record<number,true>
 }
 export const roles = ["gerente", "atendimento", "caixa", "estoque", "entregador"]
 export function view(store: Store, uid: string, owner: string) {
@@ -49,7 +53,7 @@ export function act(store: Store, uid: string, owner: string, action: Parameters
     return receipt
   }
   const allowed = full ||
-    (role === "atendimento" && ["advance","cancel","dispatch","transfer","create","ifoodUpdate"].includes(kind)) ||
+    (role === "atendimento" && ["acceptOrder","rejectOrder","advance","cancel","dispatch","transfer","create","ifoodUpdate"].includes(kind)) ||
     (role === "caixa" && ["cash","close","reopen"].includes(kind)) ||
     (role === "estoque" && (kind === "stock" || kind === "buy")) ||
     (role === "entregador" && kind === "advance" && action.from === 3 &&
