@@ -1,0 +1,58 @@
+<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Teste de pagamento • Açaí da Hokage</title>
+<style>*{box-sizing:border-box}body{margin:0;background:#fff8ec;color:#281636;font:16px/1.5 system-ui}main{margin:5vh auto;padding:18px;max-width:580px}section{padding:24px;background:white;border:2px solid;border-radius:20px;box-shadow:4px 5px #281636}strong{background:#ffac36;padding:5px 10px;border-radius:8px;font-size:13px;letter-spacing:1px}h1{line-height:1.15}button,a{display:inline-block;border:0;background:#501b75;color:white;font:inherit;font-weight:bold;padding:12px 16px;border-radius:12px;margin:6px 0;cursor:pointer}button:disabled{opacity:.45}label{display:block;padding:12px 0}input{width:18px;height:18px}output{display:block;background:#f5edff;border-radius:12px;padding:14px;margin:16px 0;font-weight:600}small{display:block;margin:16px 0}</style>
+<main><section><strong>AÇAÍ DA HOKAGE · TESTE</strong><h1>Simular pagamento</h1><p>Valor fictício de <b>R$ 50,00</b> para validar o Checkout Transparente. Nenhum pedido será enviado à loja.</p>
+<output id="msg" aria-live="polite">Conferindo acesso da conta proprietária…</output>
+<a id="login" href="./" hidden style="display:none">Entrar na loja</a>
+<div id="panel" hidden><label><input type="checkbox" id="agree"> Confirmo que as duas credenciais foram copiadas do ambiente <b>Teste</b> do Mercado Pago.</label>
+<button disabled id="pix">Simular Pix</button> <button disabled id="card">Testar cartão</button>
+<small>O Pix de teste é confirmado pelo simulador. Não faça uma transferência. Use apenas o cartão fictício indicado abaixo.</small>
+<div hidden id="details"><p><b>Mastercard de teste</b><br>5480 8328 0103 3311 · 11/30 · CVV 123<br>Titular APRO · CPF 12345678909<br>test_payer@example.com · 1 parcela</p><div id="brick"></div></div></div>
+</section></main>
+<script>
+const $=id=>document.getElementById(id), show=s=>$('msg').textContent=s
+const session=()=>JSON.parse(localStorage.getItem("sb-cwmixlzwgnrwhsdbdqkq-auth-token")||"null")?.access_token
+async function api(body){
+ const jwt=session()
+ if(!jwt) throw Error("Entre na loja com a conta proprietária e volte a esta página. Use o mesmo navegador.")
+ const r=await fetch("https://cwmixlzwgnrwhsdbdqkq.supabase.co/functions/v1/hokage-mp-test",{method:"POST",headers:{apikey:"sb_publishable_wXcpNeI3o-PJX_TDWqrJ8A_78jmHezd",Authorization:"Bearer "+jwt,"Content-Type":"application/json"},body:JSON.stringify(body)})
+ const data=await r.json()
+ if(!r.ok)throw Error(data.error||"Entre novamente na loja e recarregue esta página.")
+ return data
+}
+let sdk,busy=false,brick
+function lock(b){busy=b;$('agree').disabled=b;$('pix').disabled=$('card').disabled=b||!$('agree').checked}
+$('agree').onchange=()=>{lock(false);$('details').hidden=true}
+async function pay(action,info={}){
+ if(busy||!$('agree').checked)return
+ lock(true);show("Enviando simulação…")
+ try{
+ const id=crypto.randomUUID()
+ let result=await api({action,id,test:true,...info})
+ for(let i=0;i<10&&!result.approved&&['action_required','processing','created','pending'].includes(result.status);i++){
+ show("Aguardando o Mercado Pago. Não pague pelo aplicativo do banco.")
+ await new Promise(resolve=>setTimeout(resolve,3000))
+ result=await api({action:"status",id,test:true,order:result.order})
+ }
+ show(result.approved?(action==='pix'?'Pix':'Cartão')+" aprovado no teste.":"Sem confirmação de aprovação. Consulte Pagamentos de teste. Estado recebido — "+result.status)
+ }catch(e){show(e.message)}finally{lock(false);$('msg').scrollIntoView({block:"center"})}
+}
+$('pix').onclick=()=>{$('details').hidden=true;pay("pix")}
+$('card').onclick=async()=>{
+ $('details').hidden=false
+ if(brick)return
+ lock(true)
+ try{brick=await sdk.bricks().create("cardPayment","brick",{initialization:{amount:50},customization:{paymentMethods:{maxInstallments:1}},callbacks:{
+ onReady:()=>show("Preencha somente com os dados fictícios abaixo."),
+ onError:()=>show("Confira os dados de teste e a conexão com o Mercado Pago."),
+ onSubmit:async f=>{if(f.payer?.identification?.number?.replace(/\D/g,'')!=='12345678909'||f.payment_method_id!=='master'||Number(f.installments)!==1){show("Use o CPF e o Mastercard de teste em uma parcela.");return}
+ return pay('card',{brand:f.payment_method_id,card:f.token})}
+ }})}catch{show("Não foi possível abrir o formulário de teste.")}finally{lock(false)}
+}
+;(async()=>{try{
+ const cfg=await api({action:"config"})
+ await new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://sdk.mercadopago.com/js/v2';s.onload=ok;s.onerror=()=>no(Error("Não foi possível carregar o Mercado Pago."));document.head.append(s)})
+ sdk=new MercadoPago(cfg.key,{locale:'pt-BR'})
+ show("Chaves de teste encontradas. Biblioteca inicializada. Falta validar os pagamentos.")
+ $('panel').hidden=false
+}catch(e){show(e.message);$('login').hidden=false;$('login').style.display="inline-block"}})()
+</script></html>
