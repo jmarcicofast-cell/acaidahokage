@@ -78,7 +78,7 @@ function insert(s:State,b:Basket,c:number,key:string,t:number,quote?:DeliveryQuo
  check(int(person,places.length-1)&&int(method,pay.length-1)&&Array.isArray(q)&&q.length===catalog.length&&q.every(n=>int(n,10))&&sum(q)>0&&sum(q)<=10,'Escolha de 1 a 10 itens e um perfil fictício.')
  const {cups,extra,delta}=configure(s,q,(b as Basket & {choices?:unknown}).choices)
  const deliveryFee=quote?.fee??places[person].fee
- const o:Order={...(quote?{deliveryFee,deliveryDistanceMeters:quote.distanceMeters}:{}),cups,optionUse:delta,catalog:s.catalog?.map(p=>({...p,use:p.use?.slice(),complements:p.complements?.map(c=>({...c}))})),id:s.next,person,q,method,channel:c,key,total:extra+sum(q.map((n,i)=>n*catalog[i].price))+deliveryFee,created:t,changed:t,status:0}
+ const o:Order={...(quote?{deliveryFee}:{}),cups,optionUse:delta,catalog:s.catalog?.map(p=>({...p,use:p.use?.slice(),complements:p.complements?.map(c=>({...c}))})),id:s.next,person,q,method,channel:c,key,total:extra+sum(q.map((n,i)=>n*catalog[i].price))+deliveryFee,created:t,changed:t,status:0}
  const sizes=sizeOrder(s,q,(b as Basket & {sizes?:unknown}).sizes,o.catalog)
  // Keep each name paired with the size and toppings in the same per-product order.
  const names=(b as Basket & {cupNames?:unknown}).cupNames
