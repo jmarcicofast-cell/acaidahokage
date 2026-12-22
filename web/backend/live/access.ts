@@ -6,14 +6,13 @@ import type {DeliveryQuote} from "./delivery.ts"
 import {editCatalog,menuProducts,menuCategories,menuComplements} from "./lib/menuCatalog.ts"
 
 export type Member = { role: string, driver?: number, email: string }
-import type {Destination} from "./whatsapp.ts"
+export type Destination={name:string,street:string,district:string,phone:string}
 
 export type Store = {
   state: State
   team: Record<string, Member>
   customers: Record<number, string>
   destinations?:Record<number,Destination>
-  whatsappOptIns?:Record<number,true>
 }
 export const roles = ["gerente", "atendimento", "caixa", "estoque", "entregador"]
 export function view(store: Store, uid: string, owner: string) {
