@@ -1,3 +1,4 @@
+import {guardProgress,newPayment,type RealPayment} from "../production.ts"
 import type {DeliveryPolicy,DeliveryQuote} from "../delivery.ts"
 import {validUnitPrice} from "./pricing.mjs"
 import {sizeOrder,sized} from "./sizes.ts"
@@ -6,10 +7,10 @@ import {mutateSupplier,type SupplierBook} from "./suppliers.ts"
 import type {MenuGroup,MenuComplement} from "./menuCatalog.ts"
 export type Listing=Pick<typeof items[number],"name"|"size"|"desc"|"price"> & {priceMode?:"fixed"|"from",stockIndex?:number,category?:string,weightGrams?:number,serves?:number,packagingIndex?:number,baseGrams?:number,complements?:{id:string,grams:number}[],use?:number[],art?:string,special?:boolean}
 export type Decision={status:"accepted"|"rejected",at:number,message:string,reason?:string}
-export type Order=Basket & {deliveryFee?:number,deliveryDistanceMeters?:number,decision?:Decision,cups?:Record<number,Serving[]>,optionUse?:number[],catalog?:Listing[],id:number,created:number,changed:number,status:number,channel:number,key:string,total:number,delivery?:"store"|"ifood",eventId?:string,logistics?:string[],driver?:number,trip?:number,position?:number}
+export type Order=Basket & {payment?:RealPayment,deliveryFee?:number,deliveryDistanceMeters?:number,decision?:Decision,cups?:Record<number,Serving[]>,optionUse?:number[],catalog?:Listing[],id:number,created:number,changed:number,status:number,channel:number,key:string,total:number,delivery?:"store"|"ifood",eventId?:string,logistics?:string[],driver?:number,trip?:number,position?:number}
 export type Entry={key:string,time:number,label:string,method:number,value:number}
 export type Movement={key:string,time:number,label:string,delta:number[]}
-export type State={deliverySettings?:DeliveryPolicy,menuPhotos?:Record<number,string>,menuGroups?:Record<number,MenuGroup[]>,stockMeta?:Record<number,{name:string,minimum:number,weight:number|null}>,extraStock?:StockRow[],suppliers?:SupplierBook,menuCategories?:string[],menuComplements?:MenuComplement[],buying?:Buying,catalog?:Listing[],menuVersion?:number,orders:Order[],cash:Entry[],stock:number[],moves:Movement[],next:number,trip:number,closed:string[]}
+export type State={production?:boolean,deliverySettings?:DeliveryPolicy,menuPhotos?:Record<number,string>,menuGroups?:Record<number,MenuGroup[]>,stockMeta?:Record<number,{name:string,minimum:number,weight:number|null}>,extraStock?:StockRow[],suppliers?:SupplierBook,menuCategories?:string[],menuComplements?:MenuComplement[],buying?:Buying,catalog?:Listing[],menuVersion?:number,orders:Order[],cash:Entry[],stock:number[],moves:Movement[],next:number,trip:number,closed:string[]}
 export type StockRow={name:string,unit:'g'|'un',weight?:number,pending:boolean}
 export const stockRows=(s:State):readonly (readonly [string,string,number])[]=>[
  ...ingredients.map(([name,unit,min],i)=>[s.stockMeta?.[i]?.name??name,unit,s.stockMeta?.[i]?.minimum??min] as const),...(s.extraStock??[]).map((r,i)=>[r.unit==='un'?r.name+' · '+r.weight+' g':r.name,r.unit,s.stockMeta?.[ingredients.length+i]?.minimum??1] as const)
@@ -286,7 +287,7 @@ export function mutate(s:State,a:Action,t=Date.now(),quote?:DeliveryQuote):{dup:
  if(a.kind==='create'){
    const c=a.channel
    check(int(c,2))
-   const key='hokage-demo:'+c+':'+a.key
+   const key=(s.production?'hokage-real:':'hokage-demo:')+c+':'+a.key
    check(a.delivery===undefined||a.delivery==='store'||(c===1&&a.delivery==='ifood'))
    const eventId=c===1?(a.eventId??'placed-'+a.key):undefined
    if(c===1)check(typeof eventId==='string'&&/^[a-zA-Z0-9_-]{8,100}$/.test(eventId))
@@ -294,7 +295,9 @@ export function mutate(s:State,a:Action,t=Date.now(),quote?:DeliveryQuote):{dup:
    const existing=s.orders.find(o=>o.key===key||(c===1&&o.eventId===eventId))
    if(existing) return {dup:true,id:existing.id}
    check((a.menuVersion??0)===(s.menuVersion??0),"O cardápio mudou. Atualize e confira o total antes de enviar.")
+   const payment=s.production?newPayment(a):undefined
    const o=insert(s,a as unknown as Basket,c,key,t,quote)
+   if(payment)o.payment=payment
    o.delivery=a.delivery==='ifood'?'ifood':'store'
    if(typeof eventId==='string')o.eventId=eventId
    return {dup:false,id:o.id}
@@ -318,7 +321,7 @@ export function mutate(s:State,a:Action,t=Date.now(),quote?:DeliveryQuote):{dup:
    check(o.status===0&&!o.decision,'Este pedido já foi analisado. Atualize o painel.')
    if(!accepted)step(s,o,5,t)
    o.decision=accepted
-     ?{status:'accepted',at:t,message:'Seu pedido #'+o.id+' foi aceito pelo Açaí da Hokage! Em breve iniciaremos o preparo.'}
+     ?{status:'accepted',at:t,message:'Seu pedido #'+o.id+' foi aceito pelo Açaí da Hokage! '+(o.payment?.mode==='online'?'Pague pelo botão Mercado Pago para liberar o preparo.':'Em breve iniciaremos o preparo.')}
      :{status:'rejected',at:t,reason,message:'Não foi possível aceitar seu pedido #'+o.id+'. Motivo: '+reason}
    o.changed=t
    return {dup:false,id:o.id}
@@ -326,6 +329,7 @@ export function mutate(s:State,a:Action,t=Date.now(),quote?:DeliveryQuote):{dup:
    const o=s.orders.find(o=>o.id===a.id)
    check(o,'Pedido não encontrado.')
    check(int(a.from,3)&&a.from===o.status,'A etapa mudou. Atualize o painel.')
+   guardProgress(s,o,a)
    check(o.status!==0||o.decision?.status==='accepted','Analise e aceite ou recuse o pedido antes de continuar.')
    check(a.kind==='cancel'||o.status<2||o.delivery!=='ifood','Aguarde o evento do iFood. Não atribua entregador da loja.')
    if(a.kind==='advance'&&o.status===2){
@@ -346,6 +350,7 @@ export function mutate(s:State,a:Action,t=Date.now(),quote?:DeliveryQuote):{dup:
    for(const [i,id] of ids.entries()){
     const o=s.orders.find(o=>o.id===id)
     check(o?.status===2,'Um dos pedidos já saiu. Atualize o painel.')
+    guardProgress(s,o,{kind:'advance'})
     step(s,o,3,t,a.driver as number)
     o.position=i+1
     o.trip=trip
