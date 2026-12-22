@@ -24,6 +24,7 @@ test("Uma baixa, uma venda, reenvios e transições inválidas não afetam saldo
  action(s,'advance',{id,from:0})
  assert.equal(s.stock[0],start-250)
  assert.throws(()=>action(s,'advance',{id,from:0}))
+ for(const g of s.orders.find(o=>o.id===id).preparation)for(const item of g.items)action(s,'preparationCheck',{id,item:item.id,done:true})
  action(s,'advance',{id,from:1})
  action(s,'dispatch',{driver:1,ids:[id]})
  action(s,'close',{date:day(date)})

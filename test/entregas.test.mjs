@@ -4,7 +4,7 @@ import {seed,mutate,replayPlacement,storeQueue,route} from '../lib/logic.ts'
 const t=Date.UTC(2026,10,15,17,30)
 const order=(delivery,ref)=>({kind:'create',channel:1,delivery,q:[1,0,0],person:7,method:0,key:'order-'+ref,eventId:'placed-order-'+ref})
 function apply(s,a){return mutate(s,{key:'change-demo',...a},t)}
-function ready(s,id){apply(s,{kind:"acceptOrder",id});for(const from of [0,1])apply(s,{kind:'advance',id,from})}
+function ready(s,id){apply(s,{kind:"acceptOrder",id});apply(s,{kind:'advance',id,from:0});for(const g of s.orders.find(o=>o.id===id).preparation)for(const item of g.items)apply(s,{kind:'preparationCheck',id,item:item.id,done:true});apply(s,{kind:'advance',id,from:1})}
 test("Aceitação 1 · só a entrega própria entra na fila e na rota, mesmo se ambas vierem do iFood",()=>{
  const s=seed(t)
  const a=apply(s,order('store','teste-01')).id,b=apply(s,order('ifood','teste-02')).id

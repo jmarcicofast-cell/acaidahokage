@@ -1,9 +1,10 @@
+import {buildPreparation,preparationGroups,preparationProgress,type PrepGroup} from "../web/backend/live/lib/preparation.ts"
 import {items,places,pay,sum,ingredients,drivers,day,channels,categories,reasons,type Basket} from "./menu.ts"
 import {mutateSupplier,type SupplierBook} from "./suppliers.ts"
 import type {MenuComplement} from "./menuCatalog.ts"
 export type Listing=Pick<typeof items[number],"name"|"size"|"desc"|"price"> & {stockIndex?:number,category?:string,weightGrams?:number,serves?:number,packagingIndex?:number,baseGrams?:number,complements?:{id:string,grams:number}[],use?:number[],art?:string,special?:boolean}
 export type Decision={status:"accepted"|"rejected",at:number,message:string,reason?:string}
-export type Order=Basket & {decision?:Decision,catalog?:Listing[],id:number,created:number,changed:number,status:number,channel:number,key:string,total:number,delivery?:"store"|"ifood",eventId?:string,logistics?:string[],driver?:number,trip?:number,position?:number}
+export type Order=Basket & {preparation?:PrepGroup[],preparationDone?:string[],decision?:Decision,catalog?:Listing[],id:number,created:number,changed:number,status:number,channel:number,key:string,total:number,delivery?:"store"|"ifood",eventId?:string,logistics?:string[],driver?:number,trip?:number,position?:number}
 export type Entry={key:string,time:number,label:string,method:number,value:number}
 export type Movement={key:string,time:number,label:string,delta:number[]}
 export type State={extraStock?:StockRow[],suppliers?:SupplierBook,menuCategories?:string[],menuComplements?:MenuComplement[],buying?:Buying,catalog?:Listing[],menuVersion?:number,orders:Order[],cash:Entry[],stock:number[],moves:Movement[],next:number,trip:number,closed:string[]}
@@ -29,6 +30,7 @@ function insert(s:State,b:Basket,c:number,key:string,t:number){
  const catalog=s.catalog ?? items
  check(int(person,places.length-1)&&int(method,pay.length-1)&&Array.isArray(q)&&q.length===catalog.length&&q.every(n=>int(n,10))&&sum(q)>0&&sum(q)<=10,'Escolha de 1 a 10 itens e um perfil fictício.')
  const o:Order={catalog:s.catalog?.map(p=>({...p,use:p.use?.slice(),complements:p.complements?.map(c=>({...c}))})),id:s.next,person,q,method,channel:c,key,total:sum(q.map((n,i)=>n*catalog[i].price))+places[person].fee,created:t,changed:t,status:0}
+ o.preparation=buildPreparation(o,catalog,Object.fromEntries(q.map((qty,i)=>[i,Array.from({length:qty},()=>({size:catalog[i].size,recipe:(catalog[i].use??[]).flatMap((v,j)=>v>0&&stockRows(s)[j]?.[1]==="g"?["Receita · "+stockRows(s)[j][0]+" · "+v+" g"]:[])}))])))
  inventory(s,{key:'start'+o.id,time:t,label:'Pedido #'+o.id,delta:recipe(s,o).map(x=>-x)})
  s.next++
  s.orders.unshift(o)
@@ -193,11 +195,23 @@ export function mutate(s:State,a:Action,t=Date.now()):{dup:boolean,id?:number}{
      :{status:'rejected',at:t,reason,message:'Não foi possível aceitar seu pedido #'+o.id+'. Motivo: '+reason}
    o.changed=t
    return {dup:false,id:o.id}
+ }else if(a.kind==='preparationCheck'){
+   const o=s.orders.find(o=>o.id===a.id)
+   check(o&&o.status===1,'O checklist só pode ser alterado durante o preparo.')
+   const groups=preparationGroups(o,items)
+   check(typeof a.item==='string'&&typeof a.done==='boolean'&&groups.some(g=>g.items.some(i=>i.id===a.item)),'Item de preparo inválido.')
+   const done=new Set(o.preparationDone??[])
+   if(done.has(a.item)===a.done)return {dup:true,id:o.id}
+   o.preparation??=groups
+   if(a.done)done.add(a.item);else done.delete(a.item)
+   o.preparationDone=[...done]
+   return {dup:false,id:o.id}
  }else if(a.kind==='advance'||a.kind==='cancel'){
    const o=s.orders.find(o=>o.id===a.id)
    check(o,'Pedido não encontrado.')
    check(int(a.from,3)&&a.from===o.status,'A etapa mudou. Atualize o painel.')
    check(o.status!==0||o.decision?.status==='accepted','Analise e aceite ou recuse o pedido antes de continuar.')
+   if(a.kind==='advance'&&o.status===1)check(preparationProgress(o,items).complete,'Conclua todos os itens do checklist de preparo antes de marcar como pronto.')
    check(a.kind==='cancel'||o.status<2||o.delivery!=='ifood','Aguarde o evento do iFood. Não atribua entregador da loja.')
    if(a.kind==='advance'&&o.status===2){
      check(canDispatch(o),'Este pedido já está vinculado. Utilize Transferir entrega.')
