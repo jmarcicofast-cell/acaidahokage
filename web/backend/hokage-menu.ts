@@ -29,6 +29,7 @@ Deno.serve(async req => {
       .map(({name,type,required,min,max,options})=>({name,type,required,min,max,
         options:options.map(({name,price,paused,image,mode})=>({name,price,paused,image,mode}))})))
     return reply({
+      production:state.production===true,
       catalog:products.map(({name,size,desc,price,priceMode,category,weightGrams,serves,art})=>({name,size,desc,price,priceMode,category,weightGrams,serves,art})),
       menuPhotos:products.map((_,i)=>state.menuPhotos?.[i]),
       menuVersion:state.menuVersion??0,sizeOptions:sizeView(state,false),choiceGroups
