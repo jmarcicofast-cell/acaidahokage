@@ -1,3 +1,4 @@
+import {productPaused,optionPaused,type Availability} from "./availability.ts"
 import type {DeliveryPolicy,DeliveryQuote} from "../delivery.ts"
 import {validUnitPrice} from "./pricing.mjs"
 import {sizeOrder,sized} from "./sizes.ts"
@@ -9,7 +10,7 @@ export type Decision={status:"accepted"|"rejected",at:number,message:string,reas
 export type Order=Basket & {deliveryFee?:number,deliveryDistanceMeters?:number,decision?:Decision,cups?:Record<number,Serving[]>,optionUse?:number[],catalog?:Listing[],id:number,created:number,changed:number,status:number,channel:number,key:string,total:number,delivery?:"store"|"ifood",eventId?:string,logistics?:string[],driver?:number,trip?:number,position?:number}
 export type Entry={key:string,time:number,label:string,method:number,value:number}
 export type Movement={key:string,time:number,label:string,delta:number[]}
-export type State={deliverySettings?:DeliveryPolicy,menuPhotos?:Record<number,string>,menuGroups?:Record<number,MenuGroup[]>,stockMeta?:Record<number,{name:string,minimum:number,weight:number|null}>,extraStock?:StockRow[],suppliers?:SupplierBook,menuCategories?:string[],menuComplements?:MenuComplement[],buying?:Buying,catalog?:Listing[],menuVersion?:number,orders:Order[],cash:Entry[],stock:number[],moves:Movement[],next:number,trip:number,closed:string[]}
+export type State={availability?:Availability,deliverySettings?:DeliveryPolicy,menuPhotos?:Record<number,string>,menuGroups?:Record<number,MenuGroup[]>,stockMeta?:Record<number,{name:string,minimum:number,weight:number|null}>,extraStock?:StockRow[],suppliers?:SupplierBook,menuCategories?:string[],menuComplements?:MenuComplement[],buying?:Buying,catalog?:Listing[],menuVersion?:number,orders:Order[],cash:Entry[],stock:number[],moves:Movement[],next:number,trip:number,closed:string[]}
 export type StockRow={name:string,unit:'g'|'un',weight?:number,pending:boolean}
 export const stockRows=(s:State):readonly (readonly [string,string,number])[]=>[
  ...ingredients.map(([name,unit,min],i)=>[s.stockMeta?.[i]?.name??name,unit,s.stockMeta?.[i]?.minimum??min] as const),...(s.extraStock??[]).map((r,i)=>[r.unit==='un'?r.name+' · '+r.weight+' g':r.name,r.unit,s.stockMeta?.[ingredients.length+i]?.minimum??1] as const)
@@ -51,7 +52,7 @@ function configure(s:State,q:number[],raw:unknown){
     for(const k of picked){
      check(int(k,group.options.length-1),'Opção inválida.')
      const opt=group.options[k]
-     check(!opt.paused,'Opção pausada. Atualize o pedido.')
+     check(!optionPaused(s,group,opt),'Opção pausada. Atualize o pedido.')
      const mode=opt.mode??(group.type==='Ingredientes'?'pending':'none')
      check(mode!=='pending','Falta configurar a porção de '+opt.name+'.')
      if(mode==='base'){
@@ -77,6 +78,8 @@ function insert(s:State,b:Basket,c:number,key:string,t:number,quote?:DeliveryQuo
  const {person,q,method}=b
  const catalog=s.catalog ?? items
  check(int(person,places.length-1)&&int(method,pay.length-1)&&Array.isArray(q)&&q.length===catalog.length&&q.every(n=>int(n,10))&&sum(q)>0&&sum(q)<=10,'Escolha de 1 a 10 itens e um perfil fictício.')
+ check(!s.availability?.closed,"Loja temporariamente fechada.")
+ q.forEach((qty,i)=>{if(qty)check(!productPaused(s,i),"Produto pausado: "+catalog[i].name+". Atualize o cardápio.")})
  const {cups,extra,delta}=configure(s,q,(b as Basket & {choices?:unknown}).choices)
  // Keep each name paired with the size and toppings in the same per-product order.
  const names=(b as Basket & {cupNames?:unknown}).cupNames

@@ -1,3 +1,4 @@
+import {productPaused,optionPaused} from "./lib/availability.ts"
 // Supabase hokage-menu: deploy as index.ts with the same lib/ files as hokage-store.
 import {sizeView,sized} from "./lib/sizes.ts"
 import {menuProducts} from "./lib/menuCatalog.ts"
@@ -27,11 +28,13 @@ Deno.serve(async req => {
     const choiceGroups=products.map((_,i)=>(state.menuGroups?.[i]??[])
       .filter(g=>g.options!==sized(state,i))
       .map(({name,type,required,min,max,options})=>({name,type,required,min,max,
-        options:options.map(({name,price,paused,image,mode})=>({name,price,paused,image,mode}))})))
+        options:options.map(o=>({name:o.name,price:o.price,paused:optionPaused(state,{type,name},o),image:o.image,mode:o.mode}))})))
     return reply({
-      catalog:products.map(({name,size,desc,price,priceMode,category,weightGrams,serves,art})=>({name,size,desc,price,priceMode,category,weightGrams,serves,art})),
+      storePaused:!!state.availability?.closed,
+      catalog:products.map(({name,size,desc,price,priceMode,category,weightGrams,serves,art},i)=>({name,size,desc,price,priceMode,category,weightGrams,serves,art,paused:productPaused(state,i)})),
       menuPhotos:products.map((_,i)=>state.menuPhotos?.[i]),
       menuVersion:state.menuVersion??0,sizeOptions:sizeView(state,false),choiceGroups
     })
   }catch{return reply({error:"Cardápio temporariamente indisponível."},503)}
 })
+

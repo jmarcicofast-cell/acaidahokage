@@ -69,7 +69,7 @@ function readGroups(raw:unknown,s:State):MenuGroup[]{
   const required=g.required===true
    const min=num(g.min??(required?1:0),required?1:0,required?60:0,"o mínimo de escolhas")
    const max=num(g.max??(g.type==="Especificações"?1:Math.max(1,options.length)),Math.max(1,min),60,"o máximo de escolhas")
-   requireValue(options.filter((x:{paused:boolean})=>!x.paused).length>=min,"O grupo "+name+" não tem opções ativas suficientes para o mínimo.")
+   requireValue(options.length>=min,"O grupo "+name+" não tem opções suficientes para o mínimo.")
    return {name,type:g.type,options,required,min,max}
  })
 }
@@ -138,4 +138,5 @@ export function editCatalog(s:State,a:Record<string,unknown>){
  s.menuVersion=(s.menuVersion??0)+1
  return {dup:false}
 }
+
 

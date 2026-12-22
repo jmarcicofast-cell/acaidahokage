@@ -1,3 +1,4 @@
+import {productPaused,optionPaused,setAvailability} from "./lib/availability.ts"
 import {sizeView,setSizes,sized} from "./lib/sizes.ts"
 import { mutate, Issue, type State } from "./lib/logic.ts"
 import { drivers } from "./lib/menu.ts"
@@ -25,22 +26,24 @@ export function view(store: Store, uid: string, owner: string) {
     if (role === "cliente") return store.customers[order.id] === uid
     return role === "entregador" && order.status === 3 && order.driver === member.driver
   })
-  const choiceGroups=Object.fromEntries(Object.entries(state.menuGroups??{}).map(([i,groups])=>[i,groups.filter(g=>g.options!==sized(state,Number(i))).map(g=>({...g,options:g.options.map(({name,price,paused,image,mode})=>({name,price,paused,image,mode}))}))]))
+  const choiceGroups=Object.fromEntries(Object.entries(state.menuGroups??{}).map(([i,groups])=>[i,groups.filter(g=>g.options!==sized(state,Number(i))).map(g=>({...g,options:g.options.map(o=>({name:o.name,price:o.price,paused:optionPaused(state,g,o),image:o.image,mode:o.mode}))}))]))
   const limited = {
+    storePaused:!!state.availability?.closed,
     choiceGroups,
     menuPhotos:state.menuPhotos,sizeOptions:sizeView(state,role==='estoque'),
-    catalog:menuProducts(state).map(({name,size,desc,price,priceMode,category,weightGrams,serves,art})=>({name,size,desc,price,priceMode,category,weightGrams,serves,art})), menuVersion:state.menuVersion,
+    catalog:menuProducts(state).map(({name,size,desc,price,priceMode,category,weightGrams,serves,art},i)=>({name,size,desc,price,priceMode,category,weightGrams,serves,art,paused:productPaused(state,i)})), menuVersion:state.menuVersion,
     orders: orders.map(order => ({...order,catalog:order.catalog?.map(({name,size,desc,price})=>({name,size,desc,price})),key:order.channel === 0 ? String(order.id) : order.key})),
     ...(role === "caixa" && { cash: state.cash, closed: state.closed }),
     ...(role === "estoque" && { stockMeta:state.stockMeta, extraStock:state.extraStock,stock: state.stock, moves: state.moves, buying: state.buying })
   }
-  return { role, state: full ? {...state,choiceGroups,sizeOptions:sizeView(state,true),catalog:menuProducts(state),menuCategories:menuCategories(state),menuComplements:menuComplements(state)} : limited, team: uid === owner ? store.team : undefined }
+  return { role, state: full ? {...state,availability:state.availability??{},storePaused:!!state.availability?.closed,choiceGroups,sizeOptions:sizeView(state,true),catalog:menuProducts(state).map((p,i)=>({...p,paused:productPaused(state,i)})),menuCategories:menuCategories(state),menuComplements:menuComplements(state)} : limited, team: uid === owner ? store.team : undefined }
 }
 
 export function act(store: Store, uid: string, owner: string, action: Parameters<typeof mutate>[1], quote?:DeliveryQuote) {
   const {role} = view(store, uid, owner)
   const {kind} = action
   const full = role === "proprietário" || role === "gerente"
+  if(kind==="menuAvailability"){if(!full)throw new Issue("Acesso restrito para este perfil.");return setAvailability(store.state,action)}
   if(kind==="sizeStock"){if(!full)throw new Issue("Acesso restrito.");return setSizes(store.state,action)}
   if(kind==="supplier"){
     if(!full)throw new Issue("Acesso restrito para este perfil.")
