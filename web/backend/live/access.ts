@@ -1,7 +1,8 @@
 import {productPaused,optionPaused,setAvailability} from "./lib/availability.ts"
 import {sizeView,setSizes,sized} from "./lib/sizes.ts"
 import { mutate, Issue, type State } from "./lib/logic.ts"
-import { drivers } from "./lib/menu.ts"
+import { drivers, items } from "./lib/menu.ts"
+import {assemblyDecision} from "./lib/assembly-plan.mjs"
 import type {DeliveryQuote} from "./delivery.ts"
 
 import {editCatalog,menuProducts,menuCategories,menuComplements} from "./lib/menuCatalog.ts"
@@ -32,7 +33,7 @@ export function view(store: Store, uid: string, owner: string) {
     choiceGroups,
     menuPhotos:state.menuPhotos,sizeOptions:sizeView(state,role==='estoque'),
     catalog:menuProducts(state).map(({name,size,desc,price,priceMode,category,weightGrams,serves,art},i)=>({name,size,desc,price,priceMode,category,weightGrams,serves,art,paused:productPaused(state,i)})), menuVersion:state.menuVersion,
-    orders: orders.map(order => ({...order,catalog:order.catalog?.map(({name,size,desc,price})=>({name,size,desc,price})),key:order.channel === 0 ? String(order.id) : order.key})),
+    orders: orders.map(({assembly,prepRecipe,...order}) => ({...order,...(role==="atendimento"?{assembly,prepRecipe}:{}),catalog:order.catalog?.map(({name,size,desc,price})=>({name,size,desc,price})),key:order.channel === 0 ? String(order.id) : order.key})),
     ...(role === "caixa" && { cash: state.cash, closed: state.closed }),
     ...(role === "estoque" && { stockMeta:state.stockMeta, extraStock:state.extraStock,stock: state.stock, moves: state.moves, buying: state.buying })
   }
@@ -43,6 +44,25 @@ export function act(store: Store, uid: string, owner: string, action: Parameters
   const {role} = view(store, uid, owner)
   const {kind} = action
   const full = role === "proprietário" || role === "gerente"
+  // Use the existing atomic store-revision write for saved progress and release.
+  if(kind==="assemblySave"||kind==="assemblyFinish"){
+    if(!full&&role!=="atendimento")throw new Issue("Acesso restrito à montagem.")
+    const order=store.state.orders.find(o=>o.id===action.id)
+    if(kind==="assemblyFinish"&&order?.status===2&&order.assembly?.completedAt)return {dup:true,id:order.id}
+    const decision=assemblyDecision(order,action,items)
+    if(decision.error||!order)throw new Issue(decision.error??"Pedido não encontrado.")
+    if(kind==="assemblyFinish"){
+      // Use the existing transition to preserve acceptance, payment and stock rules.
+      const result=mutate(store.state,{kind:"advance",id:order.id,from:1,key:action.key})
+      order.assembly={checks:decision.checks!,version:decision.version!,completedAt:Date.now()}
+      return result
+    }
+    order.assembly={checks:decision.checks!,version:decision.version!}
+    return {dup:false}
+  }
+  if(kind==="advance"&&action.from===1&&(full||role==="atendimento")){
+    throw new Issue("Abra a aba Montagem e conclua a conferência antes de marcar pronto.")
+  }
   if(kind==="menuAvailability"){if(!full)throw new Issue("Acesso restrito para este perfil.");return setAvailability(store.state,action)}
   if(kind==="sizeStock"){if(!full)throw new Issue("Acesso restrito.");return setSizes(store.state,action)}
   if(kind==="supplier"){

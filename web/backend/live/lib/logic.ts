@@ -1,13 +1,15 @@
 import {productPaused,optionPaused,type Availability} from "./availability.ts"
 import type {DeliveryPolicy,DeliveryQuote} from "../delivery.ts"
 import {validUnitPrice} from "./pricing.mjs"
-import {sizeOrder,sized} from "./sizes.ts"
+import {sizeOrder,sized,variants} from "./sizes.ts"
 import {items,places,pay,sum,ingredients,drivers,day,channels,categories,reasons,type Basket} from "./menu.ts"
 import {mutateSupplier,type SupplierBook} from "./suppliers.ts"
 import type {MenuGroup,MenuComplement} from "./menuCatalog.ts"
 export type Listing=Pick<typeof items[number],"name"|"size"|"desc"|"price"> & {priceMode?:"fixed"|"from",stockIndex?:number,category?:string,weightGrams?:number,serves?:number,packagingIndex?:number,baseGrams?:number,complements?:{id:string,grams:number}[],use?:number[],art?:string,special?:boolean}
 export type Decision={status:"accepted"|"rejected",at:number,message:string,reason?:string}
-export type Order=Basket & {deliveryFee?:number,deliveryDistanceMeters?:number,decision?:Decision,cups?:Record<number,Serving[]>,optionUse?:number[],catalog?:Listing[],id:number,created:number,changed:number,status:number,channel:number,key:string,total:number,delivery?:"store"|"ifood",eventId?:string,logistics?:string[],driver?:number,trip?:number,position?:number}
+export type AssemblyRecord={checks:string[],version:number,completedAt?:number}
+export type PrepRecipe={size:string,items:string[],options?:{label:string,portion?:string}[]}
+export type Order=Basket & {assembly?:AssemblyRecord,prepRecipe?:Record<number,PrepRecipe[]>,deliveryFee?:number,deliveryDistanceMeters?:number,decision?:Decision,cups?:Record<number,Serving[]>,optionUse?:number[],catalog?:Listing[],id:number,created:number,changed:number,status:number,channel:number,key:string,total:number,delivery?:"store"|"ifood",eventId?:string,logistics?:string[],driver?:number,trip?:number,position?:number}
 export type Entry={key:string,time:number,label:string,method:number,value:number}
 export type Movement={key:string,time:number,label:string,delta:number[]}
 export type State={availability?:Availability,deliverySettings?:DeliveryPolicy,menuPhotos?:Record<number,string>,menuGroups?:Record<number,MenuGroup[]>,stockMeta?:Record<number,{name:string,minimum:number,weight:number|null}>,extraStock?:StockRow[],suppliers?:SupplierBook,menuCategories?:string[],menuComplements?:MenuComplement[],buying?:Buying,catalog?:Listing[],menuVersion?:number,orders:Order[],cash:Entry[],stock:number[],moves:Movement[],next:number,trip:number,closed:string[]}
@@ -31,6 +33,8 @@ type Serving={labels:string[],extra:number}
 function configure(s:State,q:number[],raw:unknown){
  const delta=s.stock.map(()=>0)
  const cups:Record<number,Serving[]>={}
+ const baseWeights:Record<number,Record<number,number>>={}
+ const choiceDetails:Record<number,Record<number,{label:string,portion?:string}[]>>={}
  let extra=0
  if(raw!==undefined)check(Array.isArray(raw)&&raw.length===q.length,'Confira as opções do pedido.')
  q.forEach((qty,i)=>{
@@ -58,12 +62,15 @@ function configure(s:State,q:number[],raw:unknown){
      if(mode==='base'){
       check(!sized(s,i).length&&!baseSet,'Selecione somente uma porção de base por copo.')
       baseSet=true
+      ;(baseWeights[i]??={})[cup]=opt.grams
       delta[0]+=opt.grams-(s.catalog?.[i].baseGrams??0)
      }else if(mode==='add'){
       check(int(opt.stockIndex,s.stock.length-1)&&int(opt.grams,100000,1),'Confira o ingrediente de '+opt.name+'.')
       delta[opt.stockIndex]+=opt.grams
      }
-     line.labels.push(group.name+' · '+opt.name)
+     const label=group.name+' · '+opt.name
+     line.labels.push(label)
+     ;((choiceDetails[i]??={})[cup]??=[]).push({label,...((mode==='base'||mode==='add')&&Number.isFinite(opt.grams)?{portion:opt.grams+' g'}:{})})
      line.extra+=opt.price
     }
    })
@@ -71,16 +78,16 @@ function configure(s:State,q:number[],raw:unknown){
    cups[i].push(line)
   }
  })
- return {cups,extra,delta}
+ return {cups,extra,delta,baseWeights,choiceDetails}
 }
 function recipe(s:State,o:Order){return s.stock.map((_,i)=>(o.optionUse?.[i]??0)+sum(o.q.map((v,j)=>v*((o.catalog?.[j]?.use??items[j]?.use)?.[i]??0))))}
 function insert(s:State,b:Basket,c:number,key:string,t:number,quote?:DeliveryQuote){
  const {person,q,method}=b
- const catalog=s.catalog ?? items
+ const catalog:Listing[]=s.catalog ?? items
  check(int(person,places.length-1)&&int(method,pay.length-1)&&Array.isArray(q)&&q.length===catalog.length&&q.every(n=>int(n,10))&&sum(q)>0&&sum(q)<=10,'Escolha de 1 a 10 itens e um perfil fictício.')
  check(!s.availability?.closed,"Loja temporariamente fechada.")
  q.forEach((qty,i)=>{if(qty)check(!productPaused(s,i),"Produto pausado: "+catalog[i].name+". Atualize o cardápio.")})
- const {cups,extra,delta}=configure(s,q,(b as Basket & {choices?:unknown}).choices)
+ const {cups,extra,delta,baseWeights,choiceDetails}=configure(s,q,(b as Basket & {choices?:unknown}).choices)
  // Keep each name paired with the size and toppings in the same per-product order.
  const names=(b as Basket & {cupNames?:unknown}).cupNames
  if(names!==undefined){
@@ -100,8 +107,27 @@ function insert(s:State,b:Basket,c:number,key:string,t:number,quote?:DeliveryQuo
   })
  }
  const deliveryFee=quote?.fee??places[person].fee
- const o:Order={...(quote?{deliveryFee}:{}),cups,optionUse:delta,catalog:s.catalog?.map(p=>({...p,use:p.use?.slice(),complements:p.complements?.map(c=>({...c}))})),id:s.next,person,q,method,channel:c,key,total:extra+sum(q.map((n,i)=>n*catalog[i].price))+deliveryFee,created:t,changed:t,status:0}
+ const o:Order={...(quote?{deliveryFee}:{}),cups,optionUse:delta,catalog:catalog.map(p=>({...p,use:p.use?.slice(),complements:p.complements?.map(c=>({...c}))})),id:s.next,person,q,method,channel:c,key,total:extra+sum(q.map((n,i)=>n*catalog[i].price))+deliveryFee,created:t,changed:t,status:0}
  const sizes=sizeOrder(s,q,(b as Basket & {sizes?:unknown}).sizes,o.catalog)
+ // Freeze the preparation data by individual cup at the moment of purchase.
+ const prep:Record<number,PrepRecipe[]>={}
+ const stockNames=stockRows(s)
+ const selection=(b as Basket & {sizes?:number[][]}).sizes
+ q.forEach((qty,i)=>{
+  if(!qty)return
+  const product=catalog[i],vs=variants(s,product,i)
+  prep[i]=Array.from({length:qty},(_,k)=>{
+   const variant=vs[selection?.[i]?.[k]??-1]
+   const use={...(variant?.use??product.use??[])} as Record<number,number>
+   if(baseWeights[i]?.[k]!==undefined)use[0]=baseWeights[i][k]
+   const ingredients=Object.entries(use).filter(([slot,amount])=>amount>0&&stockNames[Number(slot)]).map(([slot,amount])=>{
+    const [name,unit]=stockNames[Number(slot)]
+    return name+' · '+amount+' '+unit
+   })
+   return {size:variant?.name??product.size,items:ingredients,options:choiceDetails[i]?.[k]??[]}
+  })
+ })
+ o.prepRecipe=prep
  // Validate each unit, not just the basket or delivery fee.
  q.forEach((qty,i)=>{
   for(let cup=0;cup<qty;cup++){
