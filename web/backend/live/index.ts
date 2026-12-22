@@ -3,7 +3,7 @@ import {marketing,publish} from "./campaigns.ts"
 import {createClient} from "npm:@supabase/supabase-js@2.120.1"
 import {seed,Issue} from "./lib/logic.ts"
 import {view,act,assign,type Store} from "./access.ts"
-import {configureDelivery,deliveryQuote,geocodeDelivery,radiusMeters,STORE_ADDRESS,verifyQuote} from "./delivery.ts"
+import {configureDelivery,deliveryQuote,validateDeliveryAddress,verifyQuote} from "./delivery.ts"
 import {validateCustomerCreate} from "./checkout-guard.ts"
 
 const db = createClient(Deno.env.get("SUPABASE_URL")!,Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,{
@@ -30,21 +30,20 @@ Deno.serve(async req => {
     const {action} = JSON.parse(raw)
     if(raw.length>12000 && action?.kind!=="editMenu") throw new Issue("Pedido muito grande.")
     const uid = user.id
-    let destination, profile
-    let distance: number|undefined
+    let destination
     if(action?.kind==='deliveryQuote' || (action?.kind==='create' && action.checkout===true)){
       const session=createClient(Deno.env.get("SUPABASE_URL")!,Deno.env.get("SUPABASE_ANON_KEY")!,{
         global:{headers:{Authorization:'Bearer '+token}},auth:{persistSession:false,autoRefreshToken:false}
       })
       const {data:p,error}=await session.rpc('hokage_profile')
       if(error||!p)throw new Issue('Complete seu cadastro antes de confirmar.')
-      profile=p
+      validateDeliveryAddress(p)
       destination={name:p.nome,street:[p.rua,p.numero,p.complemento].filter(Boolean).join(', '),district:p.bairro+' · '+p.cidade+' / '+p.uf+' · CEP '+p.cep,phone:p.whatsapp}
       if(action.kind==='create' && JSON.stringify(destination)!==JSON.stringify(action.destination)){
         const d=action.destination
         if(!d||Object.entries(destination).some(([k,v])=>d[k]!==v))throw new Issue('O endereço mudou. Atualize e confira antes de confirmar.')
       }
-      // The legacy numeric index remains for simulation only, never determines the quoted fee.
+      // The legacy numeric index remains for simulation only, never determines the fixed fee.
       action.person=0
       if(action.kind==='create')action.channel=0
     }
@@ -59,14 +58,8 @@ Deno.serve(async req => {
       if(action?.kind==="deliverySettings"){
         store.state.deliverySettings=configureDelivery(store.state.deliverySettings,action,uid===owner||store.team[uid]?.role==="gerente")
       } else if(action?.kind==="deliveryQuote" || (action?.kind==="create"&&action.checkout===true)){
-        // Validate the policy before making any external location request.
-        if(!store.state.deliverySettings?.enabled)throw new Issue("A loja ainda não habilitou a entrega neste cardápio.")
-        if(distance===undefined){
-          const apiKey=Deno.env.get("HOKAGE_GEOCODING_API_KEY")
-          const [origin,target]=await Promise.all([geocodeDelivery(STORE_ADDRESS,apiKey),geocodeDelivery(profile,apiKey)])
-          distance=radiusMeters(origin,target)
-        }
-        const quote=deliveryQuote(store.state.deliverySettings,distance)
+        // No address geocoding: a fixed fee is calculated exclusively on the server.
+        const quote=deliveryQuote(store.state.deliverySettings)
         if(action.kind==="deliveryQuote")receipt={quote}
         else{
           verifyQuote(quote,action.quote)
