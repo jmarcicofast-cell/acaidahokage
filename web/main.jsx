@@ -184,6 +184,14 @@ function Store({user}){
   }
   const accountButton=<AccountButton user={user} role={role} onOpen={()=>open(true)}/>
   platform.account=management ? accountButton : null
+  if(data && role==="cliente" && !new URLSearchParams(location.search).has("cardapio"))
+    return <main className="access"><div className="accessCard"><div className="accessContent">
+      <h1>Painel administrativo</h1>
+      <p className="accessIntro">Esta conta é de cliente. Entre com uma conta de proprietário ou gerente para acessar o painel da loja.</p>
+      {error && <p className="error" role="alert">{error}</p>}
+      <div className="accessFoot"><button className="accessSubmit" onClick={signOut}>Entrar com outra conta</button>
+        <a className="accessLink" href="?cardapio">Abrir cardápio</a></div>
+    </div></div></main>
   return <TrackingProvider client={supabase} role={role} orders={data?.state.orders??[]}>
    <div className={management?"management":""}>
     {data && !management && <div className="profileBar">
