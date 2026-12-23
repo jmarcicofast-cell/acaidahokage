@@ -24,10 +24,11 @@ export function Options({label,value,list,set}:{label:string,value:number,list:r
 }
 export function BasketForm({submit,busy,shop=false}:{submit:(b:Basket)=>void,busy:boolean,shop?:boolean}){
  const [saved,set]=useState(empty)
+ const [pickup,setPickup]=useState(false)
  const b={...saved,q:items.map((_,i)=>saved.q[i]??0)}
  const count=sum(b.q)
  function adjust(index:number,n:number){set({...b,q:b.q.map((qty,i)=>index===i?qty+n:qty)})}
- const p=places[b.person],fee=count?p.fee:0
+ const p=places[b.person],fee=count&&!pickup?p.fee:0
  const checkout=useRef<HTMLElement>(null)
  const [visible,show]=useState(false)
  useEffect(()=>{
@@ -63,8 +64,10 @@ export function BasketForm({submit,busy,shop=false}:{submit:(b:Basket)=>void,bus
      {count?items.map((a,i)=>b.q[i]?<div className="apart" key={i}><span><b>{b.q[i]}×</b> {a.name}</span>{money(a.price*b.q[i])}</div>:null):<p>Adicione um açaí para começar.</p>}
     </div>
     <fieldset disabled={busy}>
+     <div className="payTitle">Como quer receber?</div>
+     <div className="payments"><button aria-pressed={!pickup} onClick={()=>setPickup(false)}>Delivery</button><button aria-pressed={pickup} onClick={()=>setPickup(true)}>Retirada grátis</button></div>
      <Options label="Cliente de teste" list={places.map(v=>v.name+' · '+v.district)} value={b.person} set={person=>set({...b,person})}/>
-     <p className="caption row"><MapPin/>{p.street} · {p.district}</p>
+     <p className="caption row"><MapPin/>{pickup?"Retirada na loja":p.street+" · "+p.district}</p>
      <div className="payTitle">Pagamento simulado</div>
      <div className="payments">{pay.map((method,i)=>{
       const Icon=[QrCode,CreditCard,Banknote][i]
@@ -73,10 +76,10 @@ export function BasketForm({submit,busy,shop=false}:{submit:(b:Basket)=>void,bus
     </fieldset>
     <div className="summary">
      <div>Subtotal<span>{money(subtotal(b.q))}</span></div>
-     <div>Entrega<span>{money(fee)}</span></div>
+     <div>{pickup?"Retirada":"Entrega"}<span>{pickup?"Grátis":money(fee)}</span></div>
      <div><b>Total</b><b>{total}</b></div>
     </div>
-    <button className="primary wide" disabled={busy||!count} onClick={()=>submit(b)}>{busy?'Registrando…':'Simular pedido'}<ArrowRight/></button>
+    <button className="primary wide" disabled={busy||!count} onClick={()=>submit({...b,...(pickup?{delivery:"pickup"}:{})})}>{busy?'Registrando…':'Simular pedido'}<ArrowRight/></button>
     <p className="caption center">Sem cobrança ou entrega real.</p>
    </section>
    {!!count&&!visible&&<button className="cartJump" onClick={()=>{checkout.current?.focus({preventScroll:true});checkout.current?.scrollIntoView({block:'start'})}}><ShoppingBag/>Ver pedido ({count})<b>{total}</b></button>}
@@ -112,9 +115,10 @@ export function Shop(){
  }
  useEffect(()=>{if(receipt||error)window.scrollTo(0,0)},[receipt,error])
  return <div className="shop">
- <header><div className="row"><img src={platform.assets+"logo-hokage.webp"} alt="Açaí da Hokage"/><span>Açaí da Hokage<small><Bike/> Somente delivery</small></span></div><Notice/></header>
+ <header><div className="row"><img src={platform.assets+"logo-hokage.webp"} alt="Açaí da Hokage"/><span>Açaí da Hokage<small><Bike/> Delivery e retirada</small></span></div><Notice/></header>
  <div className="hero"><div><span>CARDÁPIO</span><h1>Qual vai ser o seu?</h1><p>Escolha o sabor e a quantidade para simular seu pedido.</p></div><img src={platform.assets+"casa.svg"} alt=""/></div>
  {error&&<div role="alert" className="error">{error}</div>}
  {receipt?<div className="success sheet"><Check/><h2>Pedido de teste #{receipt} registrado</h2><p>Aguardando análise da loja. Não haverá entrega ou cobrança neste teste.</p><button className="primary" onClick={()=>set(null)}>Nova simulação</button></div>:<BasketForm shop busy={busy} submit={submit}/>}</div>
 }
+
 

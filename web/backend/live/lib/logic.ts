@@ -1,4 +1,5 @@
 import {productPaused,optionPaused,type Availability} from "./availability.ts"
+import {guardProgress,newPayment,type RealPayment} from "../production.ts"
 import type {DeliveryPolicy,DeliveryQuote} from "../delivery.ts"
 import {validUnitPrice} from "./pricing.mjs"
 import {sizeOrder,sized,variants} from "./sizes.ts"
@@ -9,10 +10,10 @@ export type Listing=Pick<typeof items[number],"name"|"size"|"desc"|"price"> & {p
 export type Decision={status:"accepted"|"rejected",at:number,message:string,reason?:string}
 export type AssemblyRecord={checks:string[],version:number,completedAt?:number}
 export type PrepRecipe={size:string,items:string[],options?:{label:string,portion?:string}[]}
-export type Order=Basket & {assembly?:AssemblyRecord,prepRecipe?:Record<number,PrepRecipe[]>,deliveryFee?:number,deliveryDistanceMeters?:number,decision?:Decision,cups?:Record<number,Serving[]>,optionUse?:number[],catalog?:Listing[],id:number,created:number,changed:number,status:number,channel:number,key:string,total:number,delivery?:"store"|"ifood",eventId?:string,logistics?:string[],driver?:number,trip?:number,position?:number}
+export type Order=Basket & {assembly?:AssemblyRecord,prepRecipe?:Record<number,PrepRecipe[]>,payment?:RealPayment,deliveryFee?:number,deliveryDistanceMeters?:number,decision?:Decision,cups?:Record<number,Serving[]>,optionUse?:number[],catalog?:Listing[],id:number,created:number,changed:number,status:number,channel:number,key:string,total:number,delivery?:"store"|"ifood"|"pickup",eventId?:string,logistics?:string[],driver?:number,trip?:number,position?:number}
 export type Entry={key:string,time:number,label:string,method:number,value:number}
 export type Movement={key:string,time:number,label:string,delta:number[]}
-export type State={availability?:Availability,deliverySettings?:DeliveryPolicy,menuPhotos?:Record<number,string>,menuGroups?:Record<number,MenuGroup[]>,stockMeta?:Record<number,{name:string,minimum:number,weight:number|null}>,extraStock?:StockRow[],suppliers?:SupplierBook,menuCategories?:string[],menuComplements?:MenuComplement[],buying?:Buying,catalog?:Listing[],menuVersion?:number,orders:Order[],cash:Entry[],stock:number[],moves:Movement[],next:number,trip:number,closed:string[]}
+export type State={availability?:Availability,production?:boolean,deliverySettings?:DeliveryPolicy,menuPhotos?:Record<number,string>,menuGroups?:Record<number,MenuGroup[]>,stockMeta?:Record<number,{name:string,minimum:number,weight:number|null}>,extraStock?:StockRow[],suppliers?:SupplierBook,menuCategories?:string[],menuComplements?:MenuComplement[],buying?:Buying,catalog?:Listing[],menuVersion?:number,orders:Order[],cash:Entry[],stock:number[],moves:Movement[],next:number,trip:number,closed:string[]}
 export type StockRow={name:string,unit:'g'|'un',weight?:number,pending:boolean}
 export const stockRows=(s:State):readonly (readonly [string,string,number])[]=>[
  ...ingredients.map(([name,unit,min],i)=>[s.stockMeta?.[i]?.name??name,unit,s.stockMeta?.[i]?.minimum??min] as const),...(s.extraStock??[]).map((r,i)=>[r.unit==='un'?r.name+' · '+r.weight+' g':r.name,r.unit,s.stockMeta?.[ingredients.length+i]?.minimum??1] as const)
@@ -21,9 +22,9 @@ type Action={kind:string,key:string,[field:string]:unknown}
 export class Issue extends Error{}
 function check(x:unknown,msg='Confira os dados da simulação.'):asserts x { if(!x)throw new Issue(msg) }
 function int(x:unknown,max:number,min=0):x is number {return typeof x==='number' && Number.isInteger(x) && x>=min && x<=max}
-function inventory(s:State,m:Movement){
+function inventory(s:State,m:Movement,orderDebit=false){
  const next=s.stock.map((v,i)=>v+(m.delta[i]??0))
- const low=next.findIndex(v=>v<0)
+ const low=next.findIndex((v,i)=>!orderDebit && v<0 && v<s.stock[i])
  check(low<0,'Estoque insuficiente de '+stockRows(s)[low]?.[0]+'. Faça uma reposição.')
  s.extraStock?.forEach((r,i)=>{if(next[ingredients.length+i]>0)r.pending=false})
  s.stock=next
@@ -137,20 +138,20 @@ function insert(s:State,b:Basket,c:number,key:string,t:number,quote?:DeliveryQuo
  })
  if(sizes.hasSizes)o.total=sizes.total+extra+deliveryFee
  const consumption=sizes.hasSizes?sizes.delta.map((v,i)=>v+delta[i]):recipe(s,o)
- inventory(s,{key:'start'+o.id,time:t,label:'Pedido #'+o.id+(sizes.hasSizes?' · '+sizes.labels.join(' / '):''),delta:consumption.map(x=>-x)})
+ inventory(s,{key:'start'+o.id,time:t,label:'Pedido #'+o.id+(sizes.hasSizes?' · '+sizes.labels.join(' / '):''),delta:consumption.map(x=>-x)},true)
  s.next++
  s.orders.unshift(o)
  return o
 }
 export function canDispatch(o:Order){
- return o.status===2&&o.delivery!=="ifood"&&o.driver==null&&o.trip==null
+ return o.status===2&&o.delivery!=="ifood"&&o.delivery!=="pickup"&&o.driver==null&&o.trip==null
 }
 export function driverBusy(s:State,driver:number){
- return s.orders.some(o=>o.status<4&&o.delivery!=="ifood"&&o.driver===driver)
+ return s.orders.some(o=>o.status<4&&o.delivery!=="ifood"&&o.delivery!=="pickup"&&o.driver===driver)
 }
 export function storeQueue(s:State,status:2|3){
  // Older demo orders were all delivered by the store.
- return s.orders.filter(o=>status===2?canDispatch(o):o.status===3&&o.delivery!=="ifood")
+ return s.orders.filter(o=>status===2?canDispatch(o):o.status===3&&o.delivery!=="ifood"&&o.delivery!=="pickup")
 }
 const prefix="hokage-demo:1:"
 export function replayPlacement(o:Order){
@@ -158,12 +159,12 @@ export function replayPlacement(o:Order){
  return {kind:"create",key:o.key.slice(prefix.length),eventId:o.eventId,channel:1,delivery:o.delivery,q:o.q,method:o.method,person:o.person}
 }
 function step(s:State,o:Order,to:number,t:number,driver?:number){
- check(o.status<4&&(to===o.status+1 || to===5),'A etapa mudou. Atualize o painel.')
+ check(o.status<4&&(to===o.status+1 || to===5 || (o.status===2&&o.delivery==='pickup'&&to===4)),'A etapa mudou. Atualize o painel.')
  const debit=s.moves.find(m=>m.key==='start'+o.id)
  if(to===5&&o.status===0&&debit)inventory(s,{key:'return'+o.id,time:t,label:'Estorno #'+o.id,delta:debit.delta.map(x=>-x)})
  // Pedidos recebidos antes da atualização ainda não tiveram baixa.
- if(to===1&&!debit)inventory(s,{key:'start'+o.id,time:t,label:'Preparo #'+o.id,delta:recipe(s,o).map(x=>-x)})
- if(to===3&&o.delivery!=="ifood"){check(int(driver,drivers.length-1),'Selecione o entregador.');o.driver=driver}
+ if(to===1&&!debit)inventory(s,{key:'start'+o.id,time:t,label:'Preparo #'+o.id,delta:recipe(s,o).map(x=>-x)},true)
+ if(to===3&&o.delivery!=="ifood"&&o.delivery!=="pickup"){check(int(driver,drivers.length-1),'Selecione o entregador.');o.driver=driver}
  if(to===4){
    check(!s.closed.includes(day(t)),'Reabra o caixa antes de concluir a entrega.')
    s.cash.unshift({key:'order'+o.id,time:t,method:o.method,label:'Pedido #'+o.id+' · '+channels[o.channel],value:o.total})
@@ -249,7 +250,7 @@ function buy(s:State,a:Action,t:number){
        const move=s.moves.find(m=>m.key==='buy-'+last.key)
        check(move&&move.delta[i]===last.count*last.pack,'Movimento original não encontrado.')
        const balance=s.stock[i]+count*pack-move.delta[i]
-       check(balance>=0,'Essa correção deixaria o saldo negativo.')
+       check(balance>=Math.min(0,s.stock[i]),'Essa correção deixaria o saldo negativo.')
        s.stock[i]=balance
        move.delta[i]=count*pack
        if(day(last.time)===date)details.time=last.time
@@ -315,16 +316,19 @@ export function mutate(s:State,a:Action,t=Date.now(),quote?:DeliveryQuote):{dup:
  if(a.kind==='create'){
    const c=a.channel
    check(int(c,2))
-   const key='hokage-demo:'+c+':'+a.key
-   check(a.delivery===undefined||a.delivery==='store'||(c===1&&a.delivery==='ifood'))
+   const key=(s.production?'hokage-real:':'hokage-demo:')+c+':'+a.key
+   check(a.delivery===undefined||a.delivery==='store'||(c===1&&a.delivery==='ifood')||(c===0&&a.delivery==='pickup'&&quote?.mode==='pickup'))
+   check(quote?.mode!=='pickup'||(c===0&&quote.fee===0),'Retirada inválida.')
    const eventId=c===1?(a.eventId??'placed-'+a.key):undefined
    if(c===1)check(typeof eventId==='string'&&/^[a-zA-Z0-9_-]{8,100}$/.test(eventId))
    // A retry can reuse an event ID or reference the same order in a new event.
    const existing=s.orders.find(o=>o.key===key||(c===1&&o.eventId===eventId))
    if(existing) return {dup:true,id:existing.id}
    check((a.menuVersion??0)===(s.menuVersion??0),"O cardápio mudou. Atualize e confira o total antes de enviar.")
+   const payment=s.production?newPayment(a):undefined
    const o=insert(s,a as unknown as Basket,c,key,t,quote)
-   o.delivery=a.delivery==='ifood'?'ifood':'store'
+   if(payment)o.payment=payment
+   o.delivery=quote?.mode==='pickup'?'pickup':a.delivery==='ifood'?'ifood':'store'
    if(typeof eventId==='string')o.eventId=eventId
    return {dup:false,id:o.id}
  }
@@ -347,17 +351,26 @@ export function mutate(s:State,a:Action,t=Date.now(),quote?:DeliveryQuote):{dup:
    check(o.status===0&&!o.decision,'Este pedido já foi analisado. Atualize o painel.')
    if(!accepted)step(s,o,5,t)
    o.decision=accepted
-     ?{status:'accepted',at:t,message:'Seu pedido #'+o.id+' foi aceito pelo Açaí da Hokage! Em breve iniciaremos o preparo.'}
+     ?{status:'accepted',at:t,message:'Seu pedido #'+o.id+' foi aceito pelo Açaí da Hokage! '+(o.payment?.mode==='online'?'Pague pelo botão Mercado Pago para liberar o preparo.':'Em breve iniciaremos o preparo.')}
      :{status:'rejected',at:t,reason,message:'Não foi possível aceitar seu pedido #'+o.id+'. Motivo: '+reason}
    o.changed=t
+   return {dup:false,id:o.id}
+ }else if(a.kind==='pickupComplete'){
+   const o=s.orders.find(o=>o.id===a.id)
+   check(o&&o.delivery==='pickup'&&o.status===2&&a.from===2,'Pedido não está pronto para retirada.')
+   check(!s.closed.includes(day(t)),'Reabra o caixa antes de concluir a retirada.')
+   guardProgress(s,o,a)
+   step(s,o,4,t)
    return {dup:false,id:o.id}
  }else if(a.kind==='advance'||a.kind==='cancel'){
    const o=s.orders.find(o=>o.id===a.id)
    check(o,'Pedido não encontrado.')
    check(int(a.from,3)&&a.from===o.status,'A etapa mudou. Atualize o painel.')
+   guardProgress(s,o,a)
    check(o.status!==0||o.decision?.status==='accepted','Analise e aceite ou recuse o pedido antes de continuar.')
    check(a.kind==='cancel'||o.status<2||o.delivery!=='ifood','Aguarde o evento do iFood. Não atribua entregador da loja.')
    if(a.kind==='advance'&&o.status===2){
+     check(o.delivery!=='pickup','Confirme a retirada em vez de despachar.')
      check(canDispatch(o),'Este pedido já está vinculado. Utilize Transferir entrega.')
      check(int(a.driver,drivers.length-1),'Selecione o entregador.')
      check(!driverBusy(s,a.driver),'Este entregador já está em outra rota.')
@@ -375,6 +388,7 @@ export function mutate(s:State,a:Action,t=Date.now(),quote?:DeliveryQuote):{dup:
    for(const [i,id] of ids.entries()){
     const o=s.orders.find(o=>o.id===id)
     check(o?.status===2,'Um dos pedidos já saiu. Atualize o painel.')
+    guardProgress(s,o,{kind:'advance'})
     step(s,o,3,t,a.driver as number)
     o.position=i+1
     o.trip=trip
@@ -410,7 +424,7 @@ export function mutate(s:State,a:Action,t=Date.now(),quote?:DeliveryQuote):{dup:
 }
 // Small batches use exact open-path search with a branch-and-bound cutoff.
 export function route(orders:Order[]){
- check(!orders.some(o=>o.delivery==='ifood'),'A rota é exclusiva para entregas da loja.')
+ check(!orders.some(o=>o.delivery==='ifood'||o.delivery==='pickup'),'A rota é exclusiva para entregas da loja.')
  const points=[{x:0,y:0},...orders.map(o=>places[o.person])]
  const dist=points.map(p=>points.map(q=>Math.hypot(p.x-q.x,p.y-q.y)))
  let best=Infinity,seq:number[]=[]
@@ -423,5 +437,6 @@ export function route(orders:Order[]){
  visit(0,orders.map((_,i)=>i+1),[],0)
  return {km:best,stops:seq.map(n=>orders[n-1])}
 }
+
 
 

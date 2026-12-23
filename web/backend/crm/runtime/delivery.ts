@@ -2,7 +2,7 @@ import {Issue} from "./lib/logic.ts"
 
 export const FIXED_DELIVERY_FEE=500 // R$ 5,00, in cents, once per order.
 export type DeliveryPolicy={version:number,enabled:boolean}
-export type DeliveryQuote={version:number,fee:number}
+export type DeliveryQuote={version:number,fee:number,mode?:"pickup"}
 export const DEFAULT_DELIVERY:DeliveryPolicy={version:0,enabled:false}
 
 export function configureDelivery(current:DeliveryPolicy|undefined, action:any, manager:boolean):DeliveryPolicy{
@@ -13,8 +13,10 @@ export function configureDelivery(current:DeliveryPolicy|undefined, action:any, 
  return {version:before.version+1,enabled:action.enabled}
 }
 
-export function deliveryQuote(policy:DeliveryPolicy|undefined):DeliveryQuote{
+export function deliveryQuote(policy:DeliveryPolicy|undefined,mode:unknown="store"):DeliveryQuote{
  const p=policy??DEFAULT_DELIVERY
+ if(mode==="pickup")return {version:p.version,fee:0,mode:"pickup"}
+ if(mode!=="store")throw new Issue("Escolha entrega ou retirada.")
  if(!p.enabled)throw new Issue("A loja ainda não habilitou a entrega neste cardápio.")
  return {version:p.version,fee:FIXED_DELIVERY_FEE}
 }
@@ -27,6 +29,7 @@ export function validateDeliveryAddress(profile:any){
 }
 
 export function verifyQuote(current:DeliveryQuote,client:any){
- if(!client||client.version!==current.version||client.fee!==current.fee)throw new Issue("A taxa de entrega mudou. Atualize e confira o total antes de confirmar.")
+ if(!client||client.version!==current.version||client.fee!==current.fee||(client.mode??"store")!==(current.mode??"store"))throw new Issue("A taxa de entrega mudou. Atualize e confira o total antes de confirmar.")
 }
+
 

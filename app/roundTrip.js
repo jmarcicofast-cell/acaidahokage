@@ -90,7 +90,7 @@ export function roundTripTools(React,places,loadLeaflet){
      h("b",null,labels[info.level]+(info.age?" · "+info.age:"")),info.age&&h("span",null,info.details))
  }
 
- const visibleOrders=orders=>orders.filter(o=>o.status>=0&&o.status<=2&&o.driver==null&&o.trip==null)
+ const visibleOrders=orders=>orders.filter(o=>o.delivery!=="pickup"&&o.status>=0&&o.status<=2&&o.driver==null&&o.trip==null)
  const canGroup=canDispatch
  const stage=o=>stages[o.status]+(o.delivery==="ifood"?" · iFood":o.driver!=null?" · "+(drivers[o.driver]??"Entregador vinculado"):"")
  function useExpand(){
@@ -295,4 +295,5 @@ export function roundTripTools(React,places,loadLeaflet){
  }
  return {WaitBadge,priority,oldest,Circuit,DriverTrip,LiveMap,canGroup,visibleOrders,solve,planTrip,links}
 }
+
 

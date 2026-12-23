@@ -90,7 +90,7 @@ export function act(store: Store, uid: string, owner: string, action: Parameters
     return receipt
   }
   const allowed = full ||
-    (role === "atendimento" && ["acceptOrder","rejectOrder","advance","cancel","dispatch","transfer","create","ifoodUpdate"].includes(kind)) ||
+    (role === "atendimento" && ["pickupComplete","acceptOrder","rejectOrder","advance","cancel","dispatch","transfer","create","ifoodUpdate"].includes(kind)) ||
     (role === "caixa" && ["cash","close","reopen"].includes(kind)) ||
     (role === "estoque" && (kind === "stock" || kind === "buy")) ||
     (role === "entregador" && kind === "advance" && action.from === 3 &&
@@ -111,6 +111,7 @@ export function assign(store: Store, target: string, email: string, role: string
   }
   store.team[target] = {email,role,driver:role === "entregador" ? driver : undefined}
 }
+
 
 
 

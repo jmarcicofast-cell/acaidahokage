@@ -30,6 +30,7 @@ export function view(store: Store, uid: string, owner: string) {
   const choiceGroups=Object.fromEntries(Object.entries(state.menuGroups??{}).map(([i,groups])=>[i,groups.filter(g=>g.options!==sized(state,Number(i))).map(g=>({...g,options:g.options.map(o=>({name:o.name,price:o.price,paused:optionPaused(state,g,o),image:o.image,mode:o.mode}))}))]))
   const limited = {
     storePaused:!!state.availability?.closed,
+    production:state.production===true,
     choiceGroups,
     menuPhotos:state.menuPhotos,sizeOptions:sizeView(state,role==='estoque'),
     catalog:menuProducts(state).map(({name,size,desc,price,priceMode,category,weightGrams,serves,art},i)=>({name,size,desc,price,priceMode,category,weightGrams,serves,art,paused:productPaused(state,i)})), menuVersion:state.menuVersion,
@@ -76,12 +77,20 @@ export function act(store: Store, uid: string, owner: string, action: Parameters
   if (kind === "create" && (role === "cliente" || action.channel === 0 || action.channel === undefined)) {
     if (!/^[a-zA-Z0-9_-]{8,42}$/.test(action.key)) throw new Issue("Referência inválida.")
     const {person,q,method,key} = action
-    const receipt = mutate(store.state,{kind,person,q,method,sizes:action.sizes,choices:action.choices,cupNames:action.cupNames,menuVersion:action.menuVersion,channel:0,key:uid+"-"+key},undefined,quote)
+    let receipt
+    try {
+      receipt = mutate(store.state,{kind,person,q,method,paymentMode:action.paymentMode,sizes:action.sizes,choices:action.choices,cupNames:action.cupNames,menuVersion:action.menuVersion,channel:0,key:uid+"-"+key},undefined,quote)
+    } catch (error) {
+      if (error instanceof Issue && error.message.startsWith("Estoque insuficiente")) {
+        throw new Issue("Um item do seu pedido está indisponível no momento. Volte ao cardápio para escolher outra opção.")
+      }
+      throw error
+    }
     if(receipt.id) store.customers[receipt.id] = uid
     return receipt
   }
   const allowed = full ||
-    (role === "atendimento" && ["acceptOrder","rejectOrder","advance","cancel","dispatch","transfer","create","ifoodUpdate"].includes(kind)) ||
+    (role === "atendimento" && ["pickupComplete","acceptOrder","rejectOrder","advance","cancel","dispatch","transfer","create","ifoodUpdate"].includes(kind)) ||
     (role === "caixa" && ["cash","close","reopen"].includes(kind)) ||
     (role === "estoque" && (kind === "stock" || kind === "buy")) ||
     (role === "entregador" && kind === "advance" && action.from === 3 &&
@@ -102,6 +111,7 @@ export function assign(store: Store, target: string, email: string, role: string
   }
   store.team[target] = {email,role,driver:role === "entregador" ? driver : undefined}
 }
+
 
 
 

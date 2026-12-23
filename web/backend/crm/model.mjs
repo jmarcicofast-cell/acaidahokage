@@ -93,6 +93,8 @@ export function attach(store,order,customerKeyValue,p){
 export function publicStatus(o){
  if(o.status===5)return o.decision?.status==='rejected'?'Recusado':'Cancelado'
  if(o.status===0)return o.decision?.status==='accepted'?'Aceito pela loja':'Aguardando aceite'
+ if(o.delivery==="pickup"&&o.status===2)return "Pronto para retirada"
+ if(o.delivery==="pickup"&&o.status===4)return "Retirado"
  return ['','Em preparo','Pronto para entrega','Saiu para entrega','Entregue'][o.status]??'Em atualização'
 }
 export async function digest(token){
@@ -116,7 +118,7 @@ export async function trackingOrder(store,token,now=Date.now()){
  return store.state.orders.find(o=>o.id===entry.order&&o.created===entry.created)??null
 }
 export function publicLocation(o,gps,now=Date.now()){
- if(o?.status!==3||o.delivery==='ifood'||!gps?.picked_at||!gps?.captured_at||!gps?.reported_at)return null
+ if(o?.status!==3||(o.delivery==='ifood'||o.delivery==='pickup')||!gps?.picked_at||!gps?.captured_at||!gps?.reported_at)return null
  const captured=Date.parse(gps.captured_at),reported=Date.parse(gps.reported_at),picked=Date.parse(gps.picked_at)
  if(![captured,reported,picked].every(Number.isFinite)||captured<picked||captured>now+5000||reported>now+5000||now-captured>120000||now-reported>120000)return null
  const {latitude,longitude}=gps
@@ -133,3 +135,4 @@ export async function publicClub(store,token,now=Date.now()){
  const hash=await digest(token),entry=store.crm?.clubLinks?.find(l=>l.hash===hash&&l.expires>now)
  return entry?rewards(store,entry.key):null
 }
+

@@ -47,12 +47,12 @@ export function act(store: Store, uid: string, owner: string, action: Parameters
   if (kind === "create" && (role === "cliente" || action.channel === 0 || action.channel === undefined)) {
     if (!/^[a-zA-Z0-9_-]{8,42}$/.test(action.key)) throw new Issue("Referência inválida.")
     const {person,q,method,key} = action
-    const receipt = mutate(store.state,{kind,person,q,method,menuVersion:action.menuVersion,channel:0,key:uid+"-"+key})
+    const receipt = mutate(store.state,{kind,person,q,method,delivery:action.delivery==="pickup"?"pickup":"store",menuVersion:action.menuVersion,channel:0,key:uid+"-"+key})
     if(receipt.id) store.customers[receipt.id] = uid
     return receipt
   }
   const allowed = full ||
-    (role === "atendimento" && ["acceptOrder","rejectOrder","advance","cancel","dispatch","transfer","create","ifoodUpdate"].includes(kind)) ||
+    (role === "atendimento" && ["pickupComplete","acceptOrder","rejectOrder","advance","cancel","dispatch","transfer","create","ifoodUpdate"].includes(kind)) ||
     (role === "caixa" && ["cash","close","reopen"].includes(kind)) ||
     (role === "estoque" && (kind === "stock" || kind === "buy")) ||
     (role === "entregador" && kind === "advance" && action.from === 3 &&
@@ -73,5 +73,6 @@ export function assign(store: Store, target: string, email: string, role: string
   }
   store.team[target] = {email,role,driver:role === "entregador" ? driver : undefined}
 }
+
 
 

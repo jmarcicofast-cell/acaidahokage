@@ -52,11 +52,11 @@ Deno.serve(async(req)=>{
    const r=await row(),o=await trackingOrder(r.data,a.token)
    if(!o)return reply({error:"Link inválido ou expirado."},404)
    let location=null
-   if(o.status===3&&o.delivery!=="ifood"){
+   if(o.status===3&&o.delivery!=="ifood"&&o.delivery!=="pickup"){
     const {data:gps}=await db.from("hokage_tracking").select("picked_at,captured_at,reported_at,latitude,longitude").eq("order_id",o.id).maybeSingle()
     location=publicLocation(o,gps)
    }
-   return reply({id:o.id,status:publicStatus(o),stage:o.status,updated:o.changed,delivery:o.delivery==="ifood"?"ifood":"store",location})
+   return reply({id:o.id,status:publicStatus(o),stage:o.status,updated:o.changed,delivery:o.delivery==="pickup"?"pickup":o.delivery==="ifood"?"ifood":"store",location})
   }
   const token=req.headers.get("Authorization")?.match(/^Bearer (.+)$/i)?.[1]
   if(!token)return reply({error:"Entre novamente."},401)
@@ -136,3 +136,4 @@ Deno.serve(async(req)=>{
   return reply({error:"Não foi possível consultar os clientes. Tente novamente."},503)
  }
 })
+

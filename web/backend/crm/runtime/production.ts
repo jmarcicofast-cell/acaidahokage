@@ -36,10 +36,10 @@ export function guardProgress(state:State,order:Order, action:any){
   ensure(["awaiting","failed","canceled","refunded"].includes(p.status),
     "Cancele ou reembolse a cobrança no Mercado Pago e atualize o pagamento antes de cancelar o pedido.")
  }
- if(action.kind==="advance"){
+ if(action.kind==="advance"||action.kind==="pickupComplete"){
   if(p.mode==="online")ensure(p.status==="paid","Aguarde a confirmação do pagamento pelo Mercado Pago.")
-  else if(order.status===3){
-   ensure(action.paymentReceived===true,"Confirme que recebeu o pagamento na entrega.")
+  else if(order.status===3||action.kind==="pickupComplete"){
+   ensure(action.paymentReceived===true,"Confirme que recebeu o pagamento.")
    p.status="received";p.paidAt=Date.now()
   }
  }
@@ -50,5 +50,6 @@ export function mayStartPayment(order:Order|undefined, owns:boolean){
  ensure(["awaiting","creating","pending"].includes(order.payment.status),"Não crie outra cobrança. Confira a situação do pagamento.")
  return order
 }
+
 
 

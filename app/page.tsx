@@ -22,8 +22,8 @@ const tabs=['Pedidos','Entregas','Caixa','Estoque','Vendas','Cardápio','Fornece
 const navIcons=[ClipboardList,Bike,Wallet,Boxes,SalesIcon,ClipboardList,Truck,Users,WalletCards]
 const actions=['Iniciar preparo','Marcar pronto','Despachar','Concluir entrega']
 function pending(o:Order){return o.status===0&&o.decision?.status!=='accepted'}
-function statusTitle(o:Order){return o.decision?.status==='rejected'?'Recusado':pending(o)?'Aguardando análise':o.status===0?'Aceito · aguardando preparo':stages[o.status]}
-function actionTitle(o:Order){if(pending(o))return 'Analisar pedido';return o.delivery==='ifood'&&o.status===2?'Simular coleta':o.delivery==='ifood'&&o.status===3?'Simular entrega':actions[o.status]}
+function statusTitle(o:Order){if(o.delivery==='pickup'&&o.status===2)return 'Pronto para retirada';if(o.delivery==='pickup'&&o.status===4)return 'Retirado';return o.decision?.status==='rejected'?'Recusado':pending(o)?'Aguardando análise':o.status===0?'Aceito · aguardando preparo':stages[o.status]}
+function actionTitle(o:Order){if(pending(o))return 'Analisar pedido';if(o.delivery==='pickup'&&o.status===2)return 'Confirmar retirada';return o.delivery==='ifood'&&o.status===2?'Simular coleta':o.delivery==='ifood'&&o.status===3?'Simular entrega':actions[o.status]}
 const stageIcon=[Inbox,ChefHat,PackageCheck,Bike]
 function Source({channel:c}:{channel:number}){
  const Icon=[Link2,Store,Bot][c]
@@ -42,7 +42,7 @@ function Card({o,view,next,busy}:{o:Order,view:()=>void,next:()=>void,busy:boole
  <button className="summaryButton" onClick={view} aria-label={'Ver pedido '+o.id}>
  <div className="apart"><b className="num">#{o.id}</b><Source channel={o.channel}/></div>
  <h3>{p.name}</h3>
- <div className="where"><MapPin/>{p.district}</div>
+ <div className="where"><MapPin/>{o.delivery==='pickup'?'Retirada na loja · grátis':p.district}</div>
  <div className="lines">{o.q.map((n,i)=>n>0&&<div key={i}><b>{n}×</b> {(o.catalog??originalItems)[i].name} <small>{(o.catalog??originalItems)[i].size}</small></div>)}</div>
  {o.status===0&&<p className="note">{statusTitle(o)}</p>}<WaitBadge order={o}/><div className="apart foot"><span className="row"><Clock3/>{time(o.created)}</span><strong>{money(o.total)}</strong></div>
  {(o.channel===1||o.status===3)&&<div className="where carrier"><Bike/> {o.delivery==='ifood'?'Entrega pelo iFood':o.status===3?drivers[o.driver!]:'Entrega pela loja'}</div>}
@@ -80,19 +80,19 @@ function Details({o,state,send,busy,close,go}:{o:Order,state:State,send:Ops['sen
  const p=places[o.person]
  const outside=o.delivery==='ifood'
  const eventStep=outside&&o.status>=2
- const blocked=o.status===2&&!outside&&(!canDispatch(o)||driverBusy(state,driver))
+ const blocked=o.status===2&&!outside&&o.delivery!=='pickup'&&(!canDispatch(o)||driverBusy(state,driver))
  const sales=state.cash?.filter(r=>r.key==='order'+o.id).length
  const moves=state.moves?.filter(r=>r.key==='start'+o.id).length
  const count=state.orders.filter(r=>r.key===o.key).length
  return <Modal close={close} title={'Pedido #'+o.id}>
  <div className="apart gap"><Source channel={o.channel}/><span>{time(o.created)} · {statusTitle(o)}</span></div>
- <div className="note"><b>{p.name}</b><p>{p.street} · {p.district}</p>{o.channel===1&&<p>{outside?'Entrega pelo iFood · Fora das rotas da loja':'Entrega pela loja'}</p>}{o.driver!==undefined&&<p>Entregador · {drivers[o.driver]}</p>}</div>
+ <div className="note"><b>{p.name}</b><p>{o.delivery==='pickup'?'Retirada: Rua Jabaíra, 342, casa A · Oswaldo Cruz':p.street+' · '+p.district}</p>{o.channel===1&&<p>{outside?'Entrega pelo iFood · Fora das rotas da loja':'Entrega pela loja'}</p>}{o.driver!==undefined&&<p>Entregador · {drivers[o.driver]}</p>}</div>
  {!cancel&&platform.tracking?.(o)}
  <div className="summary">
  {o.q.map((n,i)=>n>0&&<div key={i}><span>{n}× {(o.catalog??originalItems)[i].name} · {(o.catalog??originalItems)[i].size}</span><span>{money((o.catalog??originalItems)[i].price*n)}</span></div>)}
- <div>Entrega<span>{money(p.fee)}</span></div><div><b>Total · {pay[o.method]}</b><b>{money(o.total)}</b></div></div>
+ <div>{o.delivery==='pickup'?'Retirada na loja':'Entrega'}<span>{o.delivery==='pickup'?'Grátis':money(p.fee)}</span></div><div><b>Total · {pay[o.method]}</b><b>{money(o.total)}</b></div></div>
  {o.status===2&&outside&&!cancel&&<p className="note">Aguardando a coleta pelo iFood. Simule o aviso de retirada para acompanhar a entrega no painel.</p>}
- {o.status===2&&!outside&&!cancel&&<><label>Entregador<select value={driver} onChange={e=>assign(+e.target.value)}>{drivers.map((d,i)=><option key={i} value={i} disabled={driverBusy(state,i)}>{d}{driverBusy(state,i)?' · em entrega':''}</option>)}</select></label>
+ {o.status===2&&!outside&&o.delivery!=='pickup'&&!cancel&&<><label>Entregador<select value={driver} onChange={e=>assign(+e.target.value)}>{drivers.map((d,i)=><option key={i} value={i} disabled={driverBusy(state,i)}>{d}{driverBusy(state,i)?' · em entrega':''}</option>)}</select></label>
  <button className="link wide" onClick={go}><Route/>Montar rota com outros pedidos</button></>}
  {blocked&&!cancel&&<p className="note">{!canDispatch(o)?'Pedido já vinculado a uma rota ou entregador.':'Entregador ocupado. Escolha outro.'}</p>}
  {o.status===3&&!cancel&&<><p className="note">Ao concluir, o total será lançado no caixa de teste.</p><TransferDelivery key={o.id+':'+o.driver+':'+o.trip} order={o} state={state} busy={busy} send={send}/></>}
@@ -102,7 +102,7 @@ function Details({o,state,send,busy,close,go}:{o:Order,state:State,send:Ops['sen
  <button className="danger wide" disabled={busy||!reason.trim()}>Confirmar recusa</button><button type="button" className="link wide" onClick={()=>ask(false)}>Voltar</button>
  </form>:<><p className="note">Confira todos os itens, endereço e pagamento antes de aceitar.</p><button className="primary wide" disabled={busy} onClick={()=>send({kind:'acceptOrder',id:o.id},'Pedido aceito')}>Aceitar pedido</button><button className="link red wide" disabled={busy} onClick={()=>ask(true)}>Recusar pedido</button></>)}
  {!review&&o.status<4&&(cancel?<><p className="note">Cancelar este pedido? {o.status!==0?'O estoque utilizado continuará baixado.':'A baixa do pedido será estornada.'}</p><button className="danger wide" disabled={busy} onClick={()=>send({kind:'cancel',id:o.id,from:o.status},'Pedido cancelado')}>Confirmar cancelamento</button><button className="link wide" onClick={()=>ask(false)}>Voltar</button></>:<>
- <button className="primary wide" disabled={busy||blocked} onClick={()=>send(eventStep?{kind:'ifoodUpdate',id:o.id,from:o.status}:{kind:'advance',id:o.id,from:o.status,driver},o.status===3?'Entrega concluída e venda registrada':'Pedido atualizado')}>{actionTitle(o)}</button><button className="link red wide" disabled={busy} onClick={()=>ask(true)}>Cancelar pedido</button></>)}
+ <button className="primary wide" disabled={busy||blocked} onClick={()=>o.delivery==='pickup'&&o.status===2?(window.confirm('Confirma que o cliente retirou o pedido?')&&send({kind:'pickupComplete',id:o.id,from:2,paymentReceived:true},'Retirada concluída')):send(eventStep?{kind:'ifoodUpdate',id:o.id,from:o.status}:{kind:'advance',id:o.id,from:o.status,driver},o.status===3?'Entrega concluída e venda registrada':'Pedido atualizado')}>{actionTitle(o)}</button><button className="link red wide" disabled={busy} onClick={()=>ask(true)}>Cancelar pedido</button></>)}
  {o.channel===1&&o.eventId&&!cancel&&<section className="event"><div className="apart"><b>Evento de teste do iFood</b><small>#{o.id}</small></div>{state.cash && <p>{count} pedido · {moves} {moves===1?'baixa':'baixas'} · {sales} {sales===1?'venda':'vendas'}</p>}<button className="soft wide" disabled={busy} onClick={()=>send(replayPlacement(o),'Evento recebido')}><RefreshCw/>Reenviar evento do iFood</button></section>}
  </Modal>
 }
@@ -171,5 +171,6 @@ export default function Home(){
  {popup!==null&&error&&<Modal title="Confira os dados" close={()=>fail('')}>{alert}</Modal>}
  {msg&&<div className="toast" role="status"><Check/>{msg}</div>}</div>
 }
+
 
 

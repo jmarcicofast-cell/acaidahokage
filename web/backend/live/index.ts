@@ -4,6 +4,8 @@ import {createClient} from "npm:@supabase/supabase-js@2.120.1"
 import {seed,Issue} from "./lib/logic.ts"
 import {view,act,assign,type Store,type Destination} from "./access.ts"
 import {configureDelivery,deliveryQuote,validateDeliveryAddress,verifyQuote,type DeliveryQuote} from "./delivery.ts"
+import {guardProduction,mayStartPayment,ProductionError} from "./production.ts"
+import {checkoutBody,providerRequest,verifyProviderOrder,validWebhook,validProviderId} from "./mercadopago.ts"
 import {validateCustomerCreate} from "./checkout-guard.ts"
 
 const db = createClient(Deno.env.get("SUPABASE_URL")!,Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,{
@@ -17,10 +19,38 @@ const headers = {
 }
 const reply = (body:object,status=200) => Response.json(body,{status,headers})
 
+const mpToken=()=>Deno.env.get("MP_ACCESS_TOKEN")??""
+const mpSecret=()=>Deno.env.get("MP_WEBHOOK_SECRET")??""
+const ready=()=>Deno.env.get("HOKAGE_PRODUCTION_ENABLED")==="true"&&mpToken().startsWith("APP_USR-")&&!!mpSecret()
+async function mpWebhook(req:Request){
+ const id=await validWebhook(req,mpSecret())
+ if(!id)return reply({error:"Assinatura inválida."},401)
+ if(!ready())return reply({error:"Produção indisponível."},503)
+ const remote=await providerRequest(mpToken(),"/"+encodeURIComponent(id))
+ if(remote.id!==id)return reply({error:"Referência inválida."},409)
+ for(let attempt=0;attempt<6;attempt++){
+  const {data:row,error}=await db.from("hokage_simulation").select("data,revision").eq("id",1).single()
+  if(error)throw error
+  const store:Store=row.data
+  if(!store?.state.production)return reply({received:true})
+  const order=store.state.orders.find(o=>o.payment?.mode==="online"&&o.payment.reference===remote.external_reference&&
+   (o.payment.providerId===id||(!o.payment.providerId&&o.payment.status==="creating")))
+  if(!order)return reply({received:true})
+  const next=verifyProviderOrder(order,remote)
+  if(JSON.stringify(next.payment)===JSON.stringify(order.payment)&&next.method===order.method)return reply({received:true})
+  order.payment=next.payment;order.method=next.method
+  const result=await db.from("hokage_simulation").update({data:store,revision:row.revision+1}).eq("id",1).eq("revision",row.revision).select("revision")
+  if(result.error)throw result.error
+  if(result.data.length)return reply({received:true})
+ }
+ return reply({error:"Tente novamente."},503)
+}
+
 Deno.serve(async req => {
   if(req.method === "OPTIONS") return new Response(null,{headers})
   if(req.method !== "POST") return reply({error:"Método inválido."},405)
   try {
+    if(new URL(req.url).searchParams.get("mp")==="1")return await mpWebhook(req)
     const token = req.headers.get("Authorization")?.match(/^Bearer (.+)$/i)?.[1]
     if(!token) return reply({error:"Entre novamente."},401)
     const {data:{user}} = await db.auth.getUser(token)
@@ -54,11 +84,40 @@ Deno.serve(async req => {
       const owner = claim ? uid : row.owner_id
       let store:Store = row.data ?? {state:seed(),team:{},customers:{}}
       validateCustomerCreate(store,uid,owner,action,destination)
-      let receipt:{dup?:boolean,id?:number,quote?:DeliveryQuote} = {}
-      if(action?.kind==="deliverySettings"){
+      guardProduction(store,action,destination,ready())
+      let receipt:{dup?:boolean,id?:number,quote?:DeliveryQuote,paymentUrl?:string} = {}
+      if(action?.kind==="paymentStart"||action?.kind==="paymentRefresh"){
+        if(!store.state.production||!ready())throw new Issue("Pagamento online indisponível.")
+        const order=store.state.orders.find(o=>o.id===action.id)
+        const owns=!!order&&store.customers[order.id]===uid
+        const staff=uid===owner||["gerente","atendimento"].includes(store.team[uid]?.role)
+        if(!order?.payment||order.payment.mode!=="online"||(!owns&&!staff))throw new Issue("Pagamento não disponível.")
+        if(action.kind==="paymentStart"){
+          mayStartPayment(order,owns)
+          if(order.payment.status==="awaiting"){
+            // Record the intent before contacting Mercado Pago. Even concurrent clicks use the same UUID.
+            order.payment.status="creating"
+            const reserve=await db.from("hokage_simulation").update({data:store,owner_id:owner,revision:row.revision+1}).eq("id",1).eq("revision",row.revision).select("revision")
+            if(reserve.error)throw reserve.error
+            continue
+          }
+        }
+        if(order.payment.providerId){
+          if(!validProviderId(order.payment.providerId))throw new Issue("Referência de cobrança inválida.")
+          const remote=await providerRequest(mpToken(),"/"+encodeURIComponent(order.payment.providerId))
+          if(remote.id!==order.payment.providerId)throw new Issue("Referência de cobrança divergente.")
+          const next=verifyProviderOrder(order,remote)
+          order.payment=next.payment;order.method=next.method
+        }else if(action.kind==="paymentStart"){
+          const remote=await providerRequest(mpToken(),"",checkoutBody(order,user.email),order.payment.reference)
+          const next=verifyProviderOrder(order,remote)
+          order.payment=next.payment;order.method=next.method
+        }else throw new Issue("O cliente ainda não abriu o pagamento.")
+        if(owns&&action.kind==="paymentStart"&&order.payment.status==="pending"&&order.payment.url)receipt.paymentUrl=order.payment.url
+      } else if(action?.kind==="deliverySettings"){
         store.state.deliverySettings=configureDelivery(store.state.deliverySettings,action,uid===owner||store.team[uid]?.role==="gerente")
       } else if(action?.kind==="deliveryQuote"){
-        receipt={quote:deliveryQuote(store.state.deliverySettings)}
+        receipt={quote:deliveryQuote(store.state.deliverySettings,action.fulfillment??"store")}
       } else if(action?.kind === "assign") {
         if(uid !== owner || action.target === owner || !/^[0-9a-f-]{36}$/.test(action.target))
           throw new Issue("Confira o código da conta.")
@@ -72,7 +131,7 @@ Deno.serve(async req => {
       } else if(action?.kind==="shopping"){
         shopping(store,uid,owner,action)
       } else if(action) {
-        const quote=action.kind==='create'&&action.checkout===true?deliveryQuote(store.state.deliverySettings):undefined
+        const quote=action.kind==='create'&&action.checkout===true?deliveryQuote(store.state.deliverySettings,action.fulfillment??"store"):undefined
         if(quote)verifyQuote(quote,action.quote)
         receipt = act(store,uid,owner,action,quote)
         if(destination && receipt.id && store.customers[receipt.id]===uid){
@@ -96,8 +155,9 @@ Deno.serve(async req => {
     }
     throw new Issue("A loja recebeu várias alterações. Atualize e tente de novo.")
   } catch(error) {
-    if(error instanceof Issue) return reply({error:error.message},409)
+    if(error instanceof Issue||error instanceof ProductionError) return reply({error:error.message},409)
     return reply({error:"Falha ao consultar a loja. Tente novamente."},503)
   }
 })
+
 

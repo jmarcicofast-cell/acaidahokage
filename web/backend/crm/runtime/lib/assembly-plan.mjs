@@ -61,14 +61,14 @@ export function assemblyPlan(order,baseCatalog=[],place={},payments=['Pix','Cart
  const contact=[clean(dest.name),clean(dest.phone)].filter(Boolean).join(' · ')
  const note=[order.observation,order.notes,order.note,order.instructions,order.observacoes].map(clean).filter(Boolean).filter((x,i,a)=>a.indexOf(x)===i)
  const mode=order.payment?.mode
- const payment=mode==='online'?'Mercado Pago · pagamento online':mode==='card_delivery'?'Cartão na entrega':mode==='cash_delivery'?'Dinheiro na entrega':payments[order.method]??clean(order.paymentMethod)
+ const payment=mode==='online'?'Mercado Pago · pagamento online':mode==='card_delivery'?(order.delivery==='pickup'?'Cartão na retirada':'Cartão na entrega'):mode==='cash_delivery'?(order.delivery==='pickup'?'Dinheiro na retirada':'Dinheiro na entrega'):payments[order.method]??clean(order.paymentMethod)
  const paymentStatus=({awaiting:'Pagamento aguardando',creating:'Gerando cobrança',pending:'Aguardando confirmação',paid:'Pagamento confirmado',received:'Pagamento recebido',failed:'Falha no pagamento',canceled:'Pagamento cancelado',refunded:'Pagamento reembolsado',review:'Pagamento em análise'})[order.payment?.status]??''
  const fee=Number.isFinite(order.deliveryFee)?new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'}).format(order.deliveryFee/100):''
  const value=Number.isFinite(order.total)?new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'}).format(order.total/100):''
  const change=order.changeFor??order.trocoPara??order.troco
  const dispatch=[
   row('exp-order','Identificar pedido','#'+order.id+(contact?' · '+contact:'')),
-  row('exp-address','Endereço para o entregador',address||'Endereço não registrado; confira antes de liberar.'),
+  row('exp-address',order.delivery==='pickup'?'Retirada na loja':'Endereço para o entregador',order.delivery==='pickup'?'Identifique o pedido e mantenha reservado para o cliente. Sem entregador.':address||'Endereço não registrado; confira antes de liberar.'),
   row('exp-pay','Pagamento',[payment,paymentStatus,value,fee?'Frete: '+fee:'',change!=null?'Troco para '+String(change):''].filter(Boolean).join(' · ')||'Não informado'),
  ]
  if(note.length)dispatch.push(row('exp-note','Observações do cliente',note.join(' · ')))

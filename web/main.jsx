@@ -117,7 +117,7 @@ function Account({user,team,run,access,error,onClose,signOut}){
   </dialog>
 }
 
-function orderStatus(o){return o.decision?.status==='rejected'?'Recusado':o.status===0?(o.decision?.status==='accepted'?'Aceito · aguardando preparo':'Aguardando análise'):stages[o.status]}
+function orderStatus(o){if(o.delivery==='pickup'&&o.status===2)return 'Pronto para retirada';if(o.delivery==='pickup'&&o.status===4)return 'Retirado';return o.decision?.status==='rejected'?'Recusado':o.status===0?(o.decision?.status==='accepted'?'Aceito · aguardando preparo':'Aguardando análise'):stages[o.status]}
 function Orders({orders,driver,run}){
   if(driver)orders=[...orders].sort((a,b)=>(a.trip??0)-(b.trip??0)||(a.position??0)-(b.position??0))
 
@@ -127,7 +127,7 @@ function Orders({orders,driver,run}){
     {!orders.length && <p>{driver?"Nenhuma entrega atribuída.":"Você ainda não fez pedidos."}</p>}
     {orders.map(o=><article className="sheet" key={o.id}>
       <div className="apart"><b>#{o.id} · {orderStatus(o)}</b><span>{money(o.total)}</span></div>
-      <p>{time(o.created)} · {places[o.person].street} · {places[o.person].district}</p>
+      <p>{time(o.created)} · {o.delivery==="pickup"?"Retirada na loja · Rua Jabaíra, 342, casa A":places[o.person].street+" · "+places[o.person].district}</p>
       {!driver && o.decision && <p role="status" className="note">{o.decision.message}</p>}
       {driver && <TrackingCard order={o} finish={()=>run({kind:"advance",id:o.id,from:3,key:crypto.randomUUID()})}/>}
     </article>)}
@@ -215,4 +215,5 @@ function Store({user}){
 createRoot(document.getElementById("root")).render(
   <Access auth={supabase.auth} landing={landing} Store={Store}/>
 )
+
 
