@@ -8,7 +8,10 @@ import {replayPlacement,canDispatch,driverBusy,type Order,type State} from "@/li
 import {WaitBadge,Cash,Stock,Trips,TransferDelivery,type Ops} from "./sections"
 import {BasketForm,Notice,request,token} from "./shared"
 
+import * as React from "react"
 import {createElement} from "react"
+import {createOrderDatePanel} from "../web/order-date-panel.js"
+const OrderDatePanel=createOrderDatePanel(React)
 import {Suppliers} from "./suppliers"
 import {MenuEditor} from "./menuEditor"
 import {salesComponents} from "./sales"
@@ -44,7 +47,7 @@ function Card({o,view,next,busy}:{o:Order,view:()=>void,next:()=>void,busy:boole
  <h3>{p.name}</h3>
  <div className="where"><MapPin/>{o.delivery==='pickup'?'Retirada na loja · grátis':p.district}</div>
  <div className="lines">{o.q.map((n,i)=>n>0&&<div key={i}><b>{n}×</b> {(o.catalog??originalItems)[i].name} <small>{(o.catalog??originalItems)[i].size}</small></div>)}</div>
- {o.status===0&&<p className="note">{statusTitle(o)}</p>}<WaitBadge order={o}/><div className="apart foot"><span className="row"><Clock3/>{time(o.created)}</span><strong>{money(o.total)}</strong></div>
+ {o.status===0&&<p className="note">{statusTitle(o)}</p>}<WaitBadge order={o}/><div className="apart foot"><span className="row"><Clock3/>{day(o.created).split("-").reverse().join("/")} · {time(o.created)}</span><strong>{money(o.total)}</strong></div>
  {(o.channel===1||o.status===3)&&<div className="where carrier"><Bike/> {o.delivery==='ifood'?'Entrega pelo iFood':o.status===3?drivers[o.driver!]:'Entrega pela loja'}</div>}
  </button>
  {platform.tracking?.(o,true)}
@@ -53,7 +56,7 @@ function Card({o,view,next,busy}:{o:Order,view:()=>void,next:()=>void,busy:boole
 function Board({state:s,open,send,busy}:{state:State,open:(o:Order)=>void,send:Ops['send'],busy:boolean}){
  const [query,search]=useState(''),[channel,select]=useState(-1),[history,show]=useState(false)
  const filtered=s.orders.filter(o=>(channel<0||o.channel===channel)&&strip('#'+o.id+' '+places[o.person].name+' '+places[o.person].district).includes(strip(query.trim())))
- const active=filtered.filter(o=>o.status<4).sort((a,b)=>a.created-b.created||a.id-b.id), past=filtered.filter(o=>o.status>=4).sort((a,b)=>b.changed-a.changed)
+ const active=filtered.filter(o=>o.status<4).sort((a,b)=>a.created-b.created||a.id-b.id), past=filtered.filter(o=>o.status>=4).sort((a,b)=>b.created-a.created||b.id-a.id)
  const today=day(Date.now())
  const sold=s.orders.filter(o=>o.status===4&&day(o.changed)===today)
  const stats=[
@@ -66,7 +69,7 @@ function Board({state:s,open,send,busy}:{state:State,open:(o:Order)=>void,send:O
  <div className="tools apart"><div className="switch"><button aria-pressed={!history} onClick={()=>show(false)}><LayoutGrid/>Quadro</button><button aria-pressed={history} onClick={()=>show(true)}><History/>Histórico</button></div>
  <div className="filters row"><div className="search"><Search/><input type="search" aria-label="Buscar pedido" placeholder="Nome ou número" value={query} onChange={e=>search(e.target.value)}/></div>
  <select aria-label="Canal" value={channel} onChange={e=>select(Number(e.target.value))}><option value="-1">Todos os canais</option>{channels.map((c,i)=><option key={i} value={i}>{c}</option>)}</select></div></div>
- {history?<section className="sheet list">{past.length===0&&<p>Nenhum pedido encontrado.</p>}{past.map(o=><button key={o.id} className="listRow" onClick={()=>open(o)}><b>#{o.id} · {places[o.person].name}</b><Source channel={o.channel}/><span>{day(o.changed).split('-').reverse().join('/')} · {time(o.changed)}</span><span className={o.status===4?'green':'red'}>{o.decision?.status==='rejected'?'Recusado':stages[o.status].slice(0,-1)}</span><b>{money(o.total)}</b></button>)}</section>:
+ {history?<section className="sheet list">{past.length===0&&<p>Nenhum pedido encontrado.</p>}{past.map(o=><button key={o.id} className="listRow" onClick={()=>open(o)}><b>#{o.id} · {places[o.person].name}</b><Source channel={o.channel}/><span>{day(o.created).split('-').reverse().join('/')} · {time(o.created)}</span><span className={o.status===4?'green':'red'}>{o.decision?.status==='rejected'?'Recusado':stages[o.status].slice(0,-1)}</span><b>{money(o.total)}</b></button>)}</section>:
  <section className="board">{stages.slice(0,4).map((stage,i)=>{
  const orders=active.filter(o=>o.status===i), Icon=stageIcon[i]
  return <div key={stage} className={'column col'+i}><div className="colTitle"><Icon/>{i===0?'Recebidos':stage}<span>{orders.length}</span></div>
@@ -85,7 +88,8 @@ function Details({o,state,send,busy,close,go}:{o:Order,state:State,send:Ops['sen
  const moves=state.moves?.filter(r=>r.key==='start'+o.id).length
  const count=state.orders.filter(r=>r.key===o.key).length
  return <Modal close={close} title={'Pedido #'+o.id}>
- <div className="apart gap"><Source channel={o.channel}/><span>{time(o.created)} · {statusTitle(o)}</span></div>
+ <div className="apart gap"><Source channel={o.channel}/><span>{statusTitle(o)}</span></div>
+ {!cancel&&<OrderDatePanel key={o.id} order={o} role={platform.role} busy={busy} send={send}/>}
  <div className="note"><b>{p.name}</b><p>{o.delivery==='pickup'?'Retirada: Rua Jabaíra, 342, casa A · Oswaldo Cruz':p.street+' · '+p.district}</p>{o.channel===1&&<p>{outside?'Entrega pelo iFood · Fora das rotas da loja':'Entrega pela loja'}</p>}{o.driver!==undefined&&<p>Entregador · {drivers[o.driver]}</p>}</div>
  {!cancel&&platform.tracking?.(o)}
  <div className="summary">
@@ -138,7 +142,7 @@ export default function Home(){
   pending.current=true;lock(true);fail('');toast('')
   try{
    const r=await request('/api/painel',{key:token(),...a})
-   accept(r);open(null)
+   accept(r);if(a.kind!=="orderDate")open(null)
    toast(r.dup?(r.id?'Evento repetido · Pedido #'+r.id+' sem alteração':'Movimento já registrado'):title+(r.id?' · #'+r.id:''))
    return true
   }catch(e){fail((e as Error).message);refresh(true);return false}

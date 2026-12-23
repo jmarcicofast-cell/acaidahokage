@@ -1,3 +1,4 @@
+import {correctOrderDate} from "./lib/order-date.mjs"
 import {productPaused,optionPaused,setAvailability} from "./lib/availability.ts"
 import {sizeView,setSizes,sized} from "./lib/sizes.ts"
 import { mutate, Issue, type State } from "./lib/logic.ts"
@@ -34,7 +35,7 @@ export function view(store: Store, uid: string, owner: string) {
     choiceGroups,
     menuPhotos:state.menuPhotos,sizeOptions:sizeView(state,role==='estoque'),
     catalog:menuProducts(state).map(({name,size,desc,price,priceMode,category,weightGrams,serves,art},i)=>({name,size,desc,price,priceMode,category,weightGrams,serves,art,paused:productPaused(state,i)})), menuVersion:state.menuVersion,
-    orders: orders.map(({assembly,prepRecipe,...order}) => ({...order,...(role==="atendimento"?{assembly,prepRecipe}:{}),catalog:order.catalog?.map(({name,size,desc,price})=>({name,size,desc,price})),key:order.channel === 0 ? String(order.id) : order.key})),
+    orders: orders.map(({assembly,prepRecipe,dateHistory,...order}) => ({...order,...(role==="atendimento"?{assembly,prepRecipe}:{}),catalog:order.catalog?.map(({name,size,desc,price})=>({name,size,desc,price})),key:order.channel === 0 ? String(order.id) : order.key})),
     ...(role === "caixa" && { cash: state.cash, closed: state.closed }),
     ...(role === "estoque" && { stockMeta:state.stockMeta, extraStock:state.extraStock,stock: state.stock, moves: state.moves, buying: state.buying })
   }
@@ -45,6 +46,14 @@ export function act(store: Store, uid: string, owner: string, action: Parameters
   const {role} = view(store, uid, owner)
   const {kind} = action
   const full = role === "proprietário" || role === "gerente"
+  if(kind==="orderDate"){
+    if(!full)throw new Issue("Somente a gerência pode corrigir a data do pedido.")
+    const order=store.state.orders.find(o=>o.id===action.id)
+    if(!order)throw new Issue("Pedido não encontrado.")
+    const result=correctOrderDate(order,action,uid)
+    if(result.error)throw new Issue(result.error)
+    return {dup:result.dup===true,id:order.id}
+  }
   // Use the existing atomic store-revision write for saved progress and release.
   if(kind==="assemblySave"||kind==="assemblyFinish"){
     if(!full&&role!=="atendimento")throw new Issue("Acesso restrito à montagem.")

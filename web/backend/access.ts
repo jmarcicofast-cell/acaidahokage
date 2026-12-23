@@ -1,3 +1,4 @@
+import {correctOrderDate} from "./live/lib/order-date.mjs"
 import { mutate, Issue, type State } from "../../lib/logic.ts"
 import { drivers } from "../../lib/menu.ts"
 
@@ -25,7 +26,7 @@ export function view(store: Store, uid: string, owner: string) {
   })
   const limited = {
     catalog:menuProducts(state).map(({name,size,desc,price,category,weightGrams,serves,art})=>({name,size,desc,price,category,weightGrams,serves,art})), menuVersion:state.menuVersion,
-    orders: orders.map(order => ({...order,catalog:order.catalog?.map(({name,size,desc,price})=>({name,size,desc,price})),key:order.channel === 0 ? String(order.id) : order.key})),
+    orders: orders.map(({dateHistory,...order}) => ({...order,catalog:order.catalog?.map(({name,size,desc,price})=>({name,size,desc,price})),key:order.channel === 0 ? String(order.id) : order.key})),
     ...(role === "caixa" && { cash: state.cash, closed: state.closed }),
     ...(role === "estoque" && { stock: state.stock, moves: state.moves, buying: state.buying })
   }
@@ -36,6 +37,14 @@ export function act(store: Store, uid: string, owner: string, action: Parameters
   const {role} = view(store, uid, owner)
   const {kind} = action
   const full = role === "proprietário" || role === "gerente"
+  if(kind==="orderDate"){
+    if(!full)throw new Issue("Somente a gerência pode corrigir a data do pedido.")
+    const order=store.state.orders.find(o=>o.id===action.id)
+    if(!order)throw new Issue("Pedido não encontrado.")
+    const result=correctOrderDate(order,action,uid)
+    if(result.error)throw new Issue(result.error)
+    return {dup:result.dup===true,id:order.id}
+  }
   if(kind==="supplier"){
     if(!full)throw new Issue("Acesso restrito para este perfil.")
     return mutate(store.state,action)

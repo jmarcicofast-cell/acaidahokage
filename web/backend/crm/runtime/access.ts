@@ -34,7 +34,7 @@ export function view(store: Store, uid: string, owner: string) {
     choiceGroups,
     menuPhotos:state.menuPhotos,sizeOptions:sizeView(state,role==='estoque'),
     catalog:menuProducts(state).map(({name,size,desc,price,priceMode,category,weightGrams,serves,art},i)=>({name,size,desc,price,priceMode,category,weightGrams,serves,art,paused:productPaused(state,i)})), menuVersion:state.menuVersion,
-    orders: orders.map(({assembly,prepRecipe,...order}) => ({...order,...(role==="atendimento"?{assembly,prepRecipe}:{}),catalog:order.catalog?.map(({name,size,desc,price})=>({name,size,desc,price})),key:order.channel === 0 ? String(order.id) : order.key})),
+    orders: orders.map(({assembly,prepRecipe,dateHistory,...order}) => ({...order,...(role==="atendimento"?{assembly,prepRecipe}:{}),catalog:order.catalog?.map(({name,size,desc,price})=>({name,size,desc,price})),key:order.channel === 0 ? String(order.id) : order.key})),
     ...(role === "caixa" && { cash: state.cash, closed: state.closed }),
     ...(role === "estoque" && { stockMeta:state.stockMeta, extraStock:state.extraStock,stock: state.stock, moves: state.moves, buying: state.buying })
   }
