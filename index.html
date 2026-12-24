@@ -1204,9 +1204,32 @@ dialog:has(.hkOrderSummary){width:min(690px,96vw)}
 .hkAlarmActions .hkAlarmSound{border-color:#6c3198}
 .hkAlarmActions .hkAlarmNotification{font-size:13px}
 @media(max-width:720px){.hkIncomingAlarm{flex-wrap:wrap;gap:10px;padding:12px}.hkAlarmCopy{flex-basis:calc(100% - 58px)}.hkAlarmActions{flex:1 1 100%;max-width:100%;justify-content:flex-start}.hkAlarmActions button{flex:1 1 auto}.hkAlarmPending .hkAlarmCopy strong{font-size:18px}}
-</style><style>.hkFulfillment .payments{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}.hkFulfillment .payments button{min-height:52px;line-height:1.2;white-space:normal}.hkFulfillment .payments button[aria-pressed="true"]{background:#592987;color:white}</style></head>
+</style><style>.hkFulfillment .payments{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}.hkFulfillment .payments button{min-height:52px;line-height:1.2;white-space:normal}.hkFulfillment .payments button[aria-pressed="true"]{background:#592987;color:white}</style>
+<style id="hk-multi-cup-style">
+.hkMultiCardFooter{display:flex;justify-content:space-between;align-items:flex-end;gap:10px;flex-wrap:wrap}
+.hkMultiCardActions{display:flex;flex-direction:column;align-items:flex-end;gap:5px;max-width:100%}
+.hkMultiCount{font-size:12px;font-weight:850;color:#63328a;background:#f2e8fb;border-radius:100px;padding:4px 9px}
+.shop .hkMultiCardActions .addFlavor{white-space:normal;min-width:0;line-height:1.25;text-align:center;justify-content:center}
+.hkMultiIntro{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:7px;background:#f3ebfb;border:1px solid #dec9f3;border-radius:12px;padding:11px 13px;color:#4a2373}
+.hkMultiIntro b{font-size:16px}.hkMultiIntro span{font-size:12px;font-weight:800}
+.hkMultiIntro small,.hkMultiIntro p{width:100%;font-size:13px;margin:0}
+.hkMultiNotice{font-size:13px;font-weight:800;color:#13633d;background:#e5f7e9;border-radius:9px;padding:9px 10px;margin:8px 0}
+.hkMultiBagInfo{font-size:13px;line-height:1.4;color:#6a597a;margin:9px 0 12px}
+.hkCustomizeDialog footer.hkMultiFooter{display:grid;grid-template-columns:minmax(0,1fr);gap:9px}
+.hkMultiFooter .hkMultiTotal{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.hkMultiFooter .hkMultiHint{font-size:12px;margin:0;line-height:1.35}
+.hkMultiFooter .hkMultiButtons{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.hkMultiFooter .hkMultiButtons button{min-height:49px;font-size:14px;font-weight:850;padding:10px 9px;border-radius:12px;line-height:1.25;white-space:normal}
+.hkMultiFooter .hkMultiNext{background:#f2e5fc;color:#512487;border:2px solid #512487;box-shadow:2px 2px 0 #512487}
+.hkMultiFooter .hkMultiNext:hover:not(:disabled){background:#e9d6fa}
+.hkMultiFooter .hkMultiNext:disabled{opacity:.5;cursor:not-allowed}
+.hkBagActions .hkMultiRepeat{font-weight:850;color:#512487}
+@media(max-width:500px){.hkMultiCardActions{align-items:flex-start;width:100%}.shop .hkMultiCardActions .addFlavor{width:100%}.hkMultiFooter .hkMultiButtons{grid-template-columns:1fr}.hkMultiFooter .hkMultiButtons button{min-height:44px}.hkMultiFooter .hkMultiHint{font-size:12px}}
+</style>
+</head>
 <body><div id="root">Abrindo a loja…</div>
-<script type="module">import {createCouponPanel} from "./web/coupons.js?v=20261224-coupons1";
+<script type="module">import {CUP_LIMIT,newCup,pendingCup,saveCup,cupBasket} from "./web/multi-cup.js?v=20261224-multi1";
+import {createCouponPanel} from "./web/coupons.js?v=20261224-coupons1";
 import {createHokageCRM} from "./web/customer-club.js?v=20261223-tracking2";
 import {canAlert,makeIncomingAlarm} from "./web/order-alarm.js?v=20261222-1";
 import {createPricingCenter} from "./web/pricing-center.js";
@@ -1753,7 +1776,7 @@ function HkOrderForm({submit,busy,shop=false,manual=null}){
  const [restored]=Be.useState(()=>{const valid=[],lost=[]
   for(const line of draft?.cart||[]){
    const p=kt[line?.index]
-   if(!p||!Number.isInteger(line.index)||typeof line.id!=='string'||typeof line.cupName!=='string'||!line.cupName.trim()||!Array.isArray(line.choices)||!line.choices.every(Array.isArray)||valid.length>=10||(line.signature?line.signature!==hkSignature(p):draft.version!==(kt[0]?.menuVersion??0))||!calculate(line).valid||calculate(line).total!==line.total){lost.push(line?.cupName||'Copo');continue}
+   if(!p||!Number.isInteger(line.index)||typeof line.id!=='string'||typeof line.cupName!=='string'||!line.cupName.trim()||!Array.isArray(line.choices)||!line.choices.every(Array.isArray)||valid.length>=CUP_LIMIT||valid.some(v=>v.id===line.id)||(line.signature?line.signature!==hkSignature(p):draft.version!==(kt[0]?.menuVersion??0))||!calculate(line).valid||calculate(line).total!==line.total){lost.push(line?.cupName||'Copo');continue}
    valid.push(line)
   }
   return {valid,lost}
@@ -1772,8 +1795,8 @@ function HkOrderForm({submit,busy,shop=false,manual=null}){
   })
  })
  const [edit,setEdit]=Be.useState(()=>cups.find(x=>x.id===draft?.active)||null)
- const [stored,markStored]=Be.useState(true)
- function pending(index,line){return cups.find(x=>line?x.id===line.id:x.index===index&&!cart.some(c=>c.id===x.id))}
+ const [stored,markStored]=Be.useState(true),[cupNotice,setCupNotice]=Be.useState('')
+ function pending(index,line){return pendingCup(cups,cart,index,line)}
  function drop(id){setCups(old=>old.filter(c=>c.id!==id))}
  function revise(next){setEdit(next);if(shop)setCups(old=>[...old.filter(c=>c.id!==next.id),next])}
  const dialog=Be.useRef(null),checkout=Be.useRef(null)
@@ -1786,6 +1809,7 @@ function HkOrderForm({submit,busy,shop=false,manual=null}){
  const [visible,show]=Be.useState(false)
  Be.useEffect(()=>{if(!checkout.current)return;const obs=new IntersectionObserver(([e])=>show(e.isIntersecting),{threshold:.16});obs.observe(checkout.current);return()=>obs.disconnect()},[])
  Be.useEffect(()=>{if(edit!==null&&!dialog.current?.open)dialog.current?.showModal();if(edit===null&&dialog.current?.open)dialog.current.close()},[edit])
+ Be.useEffect(()=>{if(edit&&dialog.current)dialog.current.scrollTop=0},[edit?.id])
  const [deliveryQuote,setDeliveryQuote]=Be.useState(null),[quoting,setQuoting]=Be.useState(false),[quoteError,setQuoteError]=Be.useState(''),[quoteAttempt,retryQuote]=Be.useState(0)
  const [fulfillment,setFulfillment]=Be.useState('store')
  const pickup=!!delivery&&!manual&&fulfillment==='pickup'
@@ -1821,10 +1845,14 @@ function HkOrderForm({submit,busy,shop=false,manual=null}){
  function removeCoupon(){setCouponInput('');setCouponApplied(null);setCouponError('')}
 
  function options(p){return (p.sizeOptions||[]).filter(v=>!v.paused)}
- function start(index,existing){
-  const saved=pending(index,existing);if(saved){setEdit(saved);return}
-  const p=kt[index],variants=options(p)
-  setEdit(existing?{...existing,choices:structuredClone(existing.choices)}:{index,id:Sa(),cupName:'',variant:variants.length?null:undefined,choices:(p.groups||[]).map(()=>[])})
+ function start(index,existing,template){
+  setCupNotice('')
+  if(!existing&&cart.length>=CUP_LIMIT)return
+  const saved=!template&&pending(index,existing);if(saved){setEdit(saved);return}
+  const p=kt[index]
+  const previous=template??cart.filter(x=>x.index===index).at(-1)
+  if(existing)setEdit({...existing,choices:structuredClone(existing.choices)})
+  else revise(newCup(p,index,Sa(),previous?.variant))
  }
  function calculate(d){
   const p=kt[d.index],sizes=p.sizeOptions||[],groups=p.groups||[]
@@ -1850,18 +1878,22 @@ function HkOrderForm({submit,busy,shop=false,manual=null}){
   const available=values.filter(v=>v!==null)
   return {blocked:!available.length,label:!available.length?'Indisponível':pricingMode(p.priceMode)==='from'||sizes.length?'A partir de '+ae(Math.min(...available)):ae(p.price)}
  }
- function finish(){
+ function finish(another=false){
   if(!edit||busy)return
   const result=calculate(edit)
   if(!result.valid||!edit.cupName.trim())return
-  if(!cart.some(x=>x.id===edit.id)&&cart.length>=10)return
+  const editingExisting=cart.some(x=>x.id===edit.id)
+  if(!editingExisting&&cart.length>=CUP_LIMIT)return
   const line={...edit,cupName:edit.cupName.trim(),total:result.total}
-  drop(line.id);setCart(old=>old.some(x=>x.id===line.id)?old.map(x=>x.id===line.id?line:x):[...old,line]);setEdit(null)
+  const nextCount=cart.length+(editingExisting?0:1)
+  drop(line.id);setCart(old=>saveCup(old,line))
+  setCupNotice(editingExisting?'Copo de '+line.cupName+' atualizado.':'Copo de '+line.cupName+' adicionado ao pedido.')
+  if(another&&nextCount<CUP_LIMIT){
+   revise(newCup(kt[line.index],line.index,Sa(),line.variant))
+  }else setEdit(null)
  }
  function orderBasket(){
-  const q=kt.map(()=>0),sizes=kt.map(()=>[]),choices=kt.map(()=>[]),cupNames=kt.map(()=>[])
-  for(const line of cart){q[line.index]++;if(line.variant!=null)sizes[line.index].push(line.variant);choices[line.index].push(line.choices);cupNames[line.index].push(line.cupName)}
-  return {person,method,q,sizes,choices,cupNames,...(delivery?{checkout:true,destination:delivery.destination,quote,fulfillment:mode,paymentMode:["online","card_delivery","cash_delivery"][method]}:{}),menuVersion:kt[0]?.menuVersion??0}
+  return {person,method,...cupBasket(kt,cart),...(delivery?{checkout:true,destination:delivery.destination,quote,fulfillment:mode,paymentMode:["online","card_delivery","cash_delivery"][method]}:{}),menuVersion:kt[0]?.menuVersion??0}
  }
  function send(){
   if(!cart.length||busy||couponBusy||staleCoupon||(delivery&&!quote)||!cart.every(x=>calculate(x).valid))return
@@ -1874,12 +1906,16 @@ function HkOrderForm({submit,busy,shop=false,manual=null}){
    h('div',{className:'details'},
     p.suggestion&&h('small',{style:{color:'#652885',fontWeight:700}},'Para você · '+p.suggestion.reason),
     h('h3',null,p.name),h('p',null,p.desc),
-    h('div',{className:'apart'},h('strong',null,info.label),h('button',{type:'button',className:'addFlavor',disabled:busy||count>=10||info.blocked,onClick:()=>start(i)},info.blocked?'Indisponível':pending(i)?'Continuar montagem':(shop?'Montar copo':'Escolher opções')+(n?' ('+n+' no pedido)':'')))))
+    h('div',{className:'hkMultiCardFooter'},h('strong',null,info.label),h('div',{className:'hkMultiCardActions'},n>0&&h('span',{className:'hkMultiCount'},n===1?'1 copo no pedido':n+' copos no pedido'),h('button',{type:'button',className:'addFlavor',disabled:busy||count>=CUP_LIMIT||info.blocked,onClick:()=>start(i)},info.blocked?'Indisponível':count>=CUP_LIMIT?'Limite de copos':pending(i)?'Continuar novo copo':n?'Adicionar outro copo':shop?'Montar copo':'Escolher opções')))))
  }
  const current=edit&&kt[edit.index],calc=edit&&calculate(edit)
+ const editingCup=!!edit&&cart.some(x=>x.id===edit.id)
+ const canSaveCup=!!edit&&!busy&&!!calc?.valid&&!!edit.cupName.trim()&&(editingCup||count<CUP_LIMIT)
+ const canMountAnother=canSaveCup&&(count+(editingCup?0:1))<CUP_LIMIT
  const selection=edit&&h('dialog',{ref:dialog,className:'hkCustomizeDialog',onCancel:e=>{e.preventDefault();setEdit(null)},onClick:e=>{if(e.target===dialog.current)setEdit(null)}},
   h('header',null,h('h2',null,current.name),h('button',{type:'button',className:'soft','aria-label':'Fechar personalização',onClick:()=>setEdit(null)},'×')),
   h('div',{className:'hkCustomizeBody'},
+   h('div',{className:'hkMultiIntro'},h('b',null,editingCup?'Editar copo':'Novo copo '+(count+1)),h('span',null,count+' de '+CUP_LIMIT+' copos na sacola'),cupNotice&&!editingCup&&h('p',{role:'status',className:'hkMultiNotice'},'✓ '+cupNotice),h('small',null,'Cada copo pode ter seu próprio tamanho, nome e complementos.')),
    shop&&cups.some(x=>x.id===edit.id)&&h('div',{className:'apart',style:{padding:'10px 0',color:'#60218a'}},h('small',null,stored?'Rascunho salvo por 1 hora neste navegador':'Salvo apenas nesta página'),h('button',{type:'button',className:'link',onClick:()=>{drop(edit.id);setEdit(null)}},'Descartar rascunho')),
    current.photo&&h('img',{className:'hkCustomizePhoto',src:current.photo,alt:current.name}),h('p',null,current.desc),
    h('label',{className:'hkCup'},h('b',null,'Qual nome vai no copo?'),h('small',null,'Obrigatório · um nome por copo'),
@@ -1898,9 +1934,13 @@ function HkOrderForm({submit,busy,shop=false,manual=null}){
       }},x.image&&h('img',{src:x.image,alt:''}),h('span',null,x.name),h('small',null,!available?'Indisponível':x.price?'+'+ae(x.price):'Incluído'))
      }))
    })),
-  h('footer',null,h('div',{'aria-live':'polite'},h('small',null,'Total deste item'),h('strong',null,ae(calc.total))),
-   h('button',{type:'button',className:'primary',disabled:busy||!calc.valid||!edit.cupName.trim(),onClick:finish},cart.some(x=>x.id===edit.id)?'Salvar alterações':'Adicionar ao pedido'),
-   !edit.cupName.trim()?h('small',null,'Informe o nome que vai no copo.'):!calc.valid&&h('small',null,'Complete as escolhas obrigatórias e selecione um valor positivo.')))
+  h('footer',{className:'hkMultiFooter'},
+   h('div',{className:'hkMultiTotal','aria-live':'polite'},h('small',null,'Total deste copo'),h('strong',null,ae(calc.total))),
+   !edit.cupName.trim()?h('small',{className:'hkMultiHint'},'Informe o nome que vai no copo.'):!calc.valid&&h('small',{className:'hkMultiHint'},'Complete as escolhas obrigatórias.'),
+   h('div',{className:'hkMultiButtons'},
+    h('button',{type:'button',className:'primary',disabled:!canSaveCup,onClick:()=>finish(false)},editingCup?'Salvar alterações':'Adicionar ao pedido'),
+    h('button',{type:'button',className:'hkMultiNext',disabled:!canMountAnother,onClick:()=>finish(true)},editingCup?'Salvar e montar outro':'Adicionar e montar outro')),
+   !canMountAnother&&canSaveCup&&h('small',{className:'hkMultiHint'},'Limite de '+CUP_LIMIT+' copos atingido.')))
  function bagIcon(path){
   return h('svg',{width:18,height:18,viewBox:'0 0 24 24',fill:'none',stroke:'currentColor',strokeWidth:1.8,strokeLinecap:'round',strokeLinejoin:'round','aria-hidden':true},h('path',{d:path}))
  }
@@ -1924,10 +1964,13 @@ function HkOrderForm({submit,busy,shop=false,manual=null}){
     details.length>0&&h('dl',null,...details)),
    h('div',{className:'hkBagActions'},
     h('button',{type:'button',disabled:busy,'aria-label':action+' · '+who,onClick:()=>start(line.index,line)},bagIcon('M15 5l4 4M4 16L17 3a2.8 2.8 0 014 4L8 20l-5 1z'),action),
+    h('button',{type:'button',disabled:busy||count>=CUP_LIMIT,className:'hkMultiRepeat','aria-label':'Montar outro igual tamanho a '+who,onClick:()=>start(line.index,null,line)},'+ Outro copo'),
     h('button',{type:'button',disabled:busy,'aria-label':'Remover '+who,onClick:()=>{drop(line.id);setCart(old=>old.filter(x=>x.id!==line.id))}},bagIcon('M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7'),'Remover')))
  }
  const checkoutPanel=h('section',{ref:checkout,className:'sheet checkout'+(shop&&!count&&!changed?' hkEmpty':''),tabIndex:-1},
   h('div',{className:'hkBagTitle'},h('h2',null,'Seu pedido'),count>0&&h('span',null,count===1?'1 copo':count+' copos')),
+  cupNotice&&count>0&&!edit&&h('p',{className:'hkMultiNotice',role:'status'},'✓ '+cupNotice),
+  count>0&&h('p',{className:'hkMultiBagInfo'},'Cada copo possui suas próprias escolhas. Use “+ Outro copo” para repetir um tamanho.'),
   h('div',{className:'hkBagList','aria-live':'polite'},count?cart.map(bagItem):h('div',{className:'hkBagEmpty'},shop&&bagIcon('M4 7h16l-1 14H5L4 7M9 9V5a3 3 0 016 0v4'),shop?'Sua sacola está vazia.':'Escolha um açaí para começar.',shop&&h('small',null,'Toque em “Montar copo” para começar.'))),
   changed&&h('p',{role:'alert'},'O cardápio mudou. Monte novamente os copos de '+restored.lost.join(', ')+'.'),
   !stored&&h('p',{role:'alert'},'Ative o armazenamento do navegador para guardar sua sacola ao entrar.'),
