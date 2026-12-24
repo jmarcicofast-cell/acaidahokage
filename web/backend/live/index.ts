@@ -1,7 +1,8 @@
 import {shopping} from "./shopping.ts"
 import {marketing,publish} from "./campaigns.ts"
 import {createClient} from "npm:@supabase/supabase-js@2.120.1"
-import {seed,Issue} from "./lib/logic.ts"
+import {couponAdmin,configureCoupon,evaluateCoupon,type CouponApplied} from "./coupons.ts"
+import {seed,Issue,previewOrder} from "./lib/logic.ts"
 import {view,act,assign,type Store,type Destination} from "./access.ts"
 import {configureDelivery,deliveryQuote,validateDeliveryAddress,verifyQuote,type DeliveryQuote} from "./delivery.ts"
 import {guardProduction,mayStartPayment,ProductionError} from "./production.ts"
@@ -61,7 +62,7 @@ Deno.serve(async req => {
     if(raw.length>12000 && action?.kind!=="editMenu") throw new Issue("Pedido muito grande.")
     const uid = user.id
     let destination:Destination|undefined
-    if(action?.kind==='deliveryQuote' || (action?.kind==='create' && action.checkout===true)){
+    if(action?.kind==='deliveryQuote' || action?.kind==='couponQuote' || (action?.kind==='create' && action.checkout===true)){
       const session=createClient(Deno.env.get("SUPABASE_URL")!,Deno.env.get("SUPABASE_ANON_KEY")!,{
         global:{headers:{Authorization:'Bearer '+token}},auth:{persistSession:false,autoRefreshToken:false}
       })
@@ -69,13 +70,13 @@ Deno.serve(async req => {
       if(error||!p)throw new Issue('Complete seu cadastro antes de confirmar.')
       validateDeliveryAddress(p)
       destination={name:p.nome,street:[p.rua,p.numero,p.complemento].filter(Boolean).join(', '),district:p.bairro+' · '+p.cidade+' / '+p.uf+' · CEP '+p.cep,phone:p.whatsapp}
-      if(action.kind==='create' && JSON.stringify(destination)!==JSON.stringify(action.destination)){
+      if((action.kind==='create'||action.kind==='couponQuote') && JSON.stringify(destination)!==JSON.stringify(action.destination)){
         const d=action.destination
         if(!d||Object.entries(destination).some(([k,v])=>d[k]!==v))throw new Issue('O endereço mudou. Atualize e confira antes de confirmar.')
       }
       // The numeric index is only for simulated routing. The server determines the fixed fee.
       action.person=0
-      if(action.kind==='create')action.channel=0
+      if(action.kind==='create'||action.kind==='couponQuote')action.channel=0
     }
     for(let attempt=0;attempt<6;attempt++) {
       const {data:row,error} = await db.from("hokage_simulation").select("*").eq("id",1).single()
@@ -85,7 +86,7 @@ Deno.serve(async req => {
       let store:Store = row.data ?? {state:seed(),team:{},customers:{}}
       validateCustomerCreate(store,uid,owner,action,destination)
       guardProduction(store,action,destination,ready())
-      let receipt:{dup?:boolean,id?:number,quote?:DeliveryQuote,paymentUrl?:string} = {}
+      let receipt:{dup?:boolean,id?:number,quote?:DeliveryQuote,paymentUrl?:string,couponQuote?:CouponApplied} = {}
       if(action?.kind==="paymentStart"||action?.kind==="paymentRefresh"){
         if(!store.state.production||!ready())throw new Issue("Pagamento online indisponível.")
         const order=store.state.orders.find(o=>o.id===action.id)
@@ -114,6 +115,17 @@ Deno.serve(async req => {
           order.payment=next.payment;order.method=next.method
         }else throw new Issue("O cliente ainda não abriu o pagamento.")
         if(owns&&action.kind==="paymentStart"&&order.payment.status==="pending"&&order.payment.url)receipt.paymentUrl=order.payment.url
+      } else if(action?.kind==="couponSave"||action?.kind==="couponToggle"){
+        receipt=configureCoupon(store,action,uid===owner||store.team[uid]?.role==="gerente")
+      } else if(action?.kind==="couponQuote"){
+        if(action.checkout!==true||!destination)throw new Issue("Valide o cupom no checkout do cardápio.")
+        const create={...action,kind:"create"}
+        validateCustomerCreate(store,uid,owner,create,destination)
+        guardProduction(store,create,destination,ready())
+        const quote=deliveryQuote(store.state.deliverySettings,action.fulfillment??"store")
+        verifyQuote(quote,action.quote)
+        const order=previewOrder(store.state,create,quote)
+        receipt={couponQuote:evaluateCoupon(store,action.code,uid,order.total-quote.fee,quote.fee)}
       } else if(action?.kind==="deliverySettings"){
         store.state.deliverySettings=configureDelivery(store.state.deliverySettings,action,uid===owner||store.team[uid]?.role==="gerente")
       } else if(action?.kind==="deliveryQuote"){
@@ -139,7 +151,7 @@ Deno.serve(async req => {
         }
       }
       let revision = row.revision
-      if((action&&action.kind!=="deliveryQuote") || claim || !row.data) {
+      if((action&&!["deliveryQuote","couponQuote"].includes(action.kind)) || claim || !row.data) {
         revision++
         const result = await db.from("hokage_simulation").update({data:store,owner_id:owner,revision})
           .eq("id",1).eq("revision",row.revision).select("revision")
@@ -151,7 +163,7 @@ Deno.serve(async req => {
       if(addresses && ['cliente','proprietário','gerente','atendimento','entregador'].includes(result.role)){
         result.state={...result.state,orders:result.state.orders.map(o=>addresses[o.id]?{...o,destination:addresses[o.id]}:o)}
       }
-      return reply({...result,state:{...result.state,shopping:shopping(store,uid,owner),marketing:marketing(store,uid,owner,result.role)},revision,...receipt})
+      return reply({...result,state:{...result.state,shopping:shopping(store,uid,owner),marketing:marketing(store,uid,owner,result.role),...(["proprietário","gerente"].includes(result.role)?{couponBook:couponAdmin(store)}:{})},revision,...receipt})
     }
     throw new Issue("A loja recebeu várias alterações. Atualize e tente de novo.")
   } catch(error) {

@@ -1,3 +1,4 @@
+import {applyCoupon,type CouponBook} from "./coupons.ts"
 import {correctOrderDate} from "./lib/order-date.mjs"
 import {productPaused,optionPaused,setAvailability} from "./lib/availability.ts"
 import {sizeView,setSizes,sized} from "./lib/sizes.ts"
@@ -13,6 +14,7 @@ export type Destination={name:string,street:string,district:string,phone:string}
 
 export type Store = {
   state: State
+  coupons?:CouponBook
   team: Record<string, Member>
   customers: Record<number, string>
   destinations?:Record<number,Destination>
@@ -88,7 +90,10 @@ export function act(store: Store, uid: string, owner: string, action: Parameters
     const {person,q,method,key} = action
     let receipt
     try {
-      receipt = mutate(store.state,{kind,person,q,method,paymentMode:action.paymentMode,sizes:action.sizes,choices:action.choices,cupNames:action.cupNames,menuVersion:action.menuVersion,channel:0,key:uid+"-"+key},undefined,quote)
+      receipt = mutate(store.state,{kind,person,q,method,paymentMode:action.paymentMode,sizes:action.sizes,choices:action.choices,cupNames:action.cupNames,menuVersion:action.menuVersion,channel:0,key:uid+"-"+key},undefined,quote,action.coupon===undefined?undefined:order=>{
+        if(action.checkout!==true||!quote)throw new Issue("Use o cupom no checkout do cardápio.")
+        applyCoupon(store,order,uid,action.coupon)
+      })
     } catch (error) {
       if (error instanceof Issue && error.message.startsWith("Estoque insuficiente")) {
         throw new Issue("Um item do seu pedido está indisponível no momento. Volte ao cardápio para escolher outra opção.")

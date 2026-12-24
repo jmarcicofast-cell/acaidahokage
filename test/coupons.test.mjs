@@ -1,0 +1,28 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {configureCoupon,evaluateCoupon,couponAdmin,usage,applyCoupon} from "../web/backend/live/coupons.ts";
+import {act,view} from "../web/backend/live/access.ts";
+import {previewOrder,mutate,seed} from "../web/backend/live/lib/logic.ts";
+import {checkoutBody} from "../web/backend/live/mercadopago.ts";
+const now=Date.parse("2026-12-24T12:00:00-03:00");
+const owner="owner",uid="customer-a";
+const quote={version:0,fee:0,mode:"pickup"};
+function init(){
+ const state=seed(now);state.orders=[];state.cash=[];state.moves=[];state.next=3000;state.stock=[150000,35000,15000,12500,9000,850];
+ return {state,customers:{},team:{}};
+}
+function register(store,overrides={}){
+ configureCoupon(store,{kind:"couponSave",code:"HOKAGE10",version:store.coupons?.version??0,type:"percent",value:10,minimum:0,starts:null,expires:null,limit:0,perCustomer:1,enabled:true,...overrides},true,now);
+}
+function basket(key="basketkey-0001"){return {kind:"create",checkout:true,key,person:0,method:2,paymentMode:"cash_delivery",q:[1,0,0],menuVersion:0,cupNames:[["Cliente"],[],[]]}}
+function preview(store,user=uid,b=basket(),fee=quote){const p=previewOrder(store.state,b,fee,now);return evaluateCoupon(store,"hokage10",user,p.total-fee.fee,fee.fee,now)}
+test("no coupon is created or exposed by default",()=>{const s=init();assert.deepEqual(couponAdmin(s,now),{version:0,items:[]});assert.equal(view(s,uid,owner).state.coupons,undefined);assert.equal(view(s,uid,owner).state.couponBook,undefined)});
+test("management permission, safe code, version, value validation",()=>{const s=init();assert.throws(()=>configureCoupon(s,{kind:"couponSave"},false),/Somente/);assert.throws(()=>register(s,{value:100}),/válido/);assert.throws(()=>register(s,{code:"<script>"}),/letras/);assert.throws(()=>register(s,{expires:"2026-02-30"}),/validade/);register(s);assert.throws(()=>register(s,{code:"NEW",version:0}),/mudaram/);assert.throws(()=>register(s),/Já existe/);assert.equal(view(s,uid,owner).state.couponBook,undefined)});
+test("quote uses server price, no stock or order mutation; percentage rounds in cents",()=>{const s=init();register(s);const before=structuredClone(s);const p=preview(s);assert.deepEqual(p,{code:"HOKAGE10",discount:169,subtotal:1690,version:1,fee:0});assert.deepEqual(s,before)});
+test("fixed discount, min purchase, delivery fee not discounted",()=>{const s=init();register(s,{type:"fixed",value:500,minimum:1500});const p=preview(s,uid,basket(),{version:0,fee:500});assert.equal(p.discount,500);assert.equal(p.subtotal,1690);assert.equal(p.fee,500);assert.throws(()=>evaluateCoupon(s,"HOKAGE10",uid,1499,500,now),/mínimo/);configureCoupon(s,{kind:"couponSave",code:"HOKAGE10",edit:true,version:1,type:"fixed",value:1690,minimum:0,starts:null,expires:null,limit:0,perCustomer:1,enabled:true},true,now);assert.throws(()=>preview(s),/menor/);});
+test("scheduled, expired and disabled coupons cannot be applied",()=>{for(const o of [{starts:"2026-12-25"},{expires:"2026-12-23"},{enabled:false}]){const s=init();register(s,o);assert.throws(()=>preview(s),/indisponível/)}});
+test("successful placement uses net total, reserves use, and retry is idempotent",()=>{const s=init();register(s);const c=preview(s);const b={...basket(),coupon:c};const r=act(s,uid,owner,b,quote);const o=s.state.orders.find(o=>o.id===r.id);assert.equal(o.total,1521);assert.deepEqual(o.coupon,c);assert.equal(usage(s,c.code,uid).used,1);assert.equal(s.state.moves.length,1);assert.equal(act(s,uid,owner,b,quote).dup,true);assert.equal(s.state.orders.length,1);assert.equal(s.state.moves.length,1);assert.throws(()=>evaluateCoupon(s,c.code,uid,1690,0,now),/limite de uso/);});
+test("tampered coupon and changed conditions reject at checkout before save",()=>{let s=init();register(s);const c=preview(s);for(const change of [{discount:9999},{subtotal:10},{fee:500},{version:0}]){const copy=structuredClone(s);assert.throws(()=>act(copy,uid,owner,{...basket(),coupon:{...c,...change}},quote),/mudou/);assert.deepEqual(copy,s)}configureCoupon(s,{kind:"couponToggle",version:1,code:c.code,enabled:false},true,now);assert.throws(()=>act(structuredClone(s),uid,owner,{...basket(),coupon:c},quote),/indisponível/)});
+test("last-use concurrent redemption: recheck on second state revision; cancellation releases",()=>{const s=init();register(s,{limit:1,perCustomer:0});const a=preview(s,uid),b=preview(s,"customer-b");const r=act(s,uid,owner,{...basket(),coupon:a},quote);assert.throws(()=>act(structuredClone(s),"customer-b",owner,{...basket("basketkey-0002"),coupon:b},quote),/limite de utilizações/);mutate(s.state,{kind:"rejectOrder",key:"reject-order-0001",id:r.id,reason:"Sem estoque"},now);assert.equal(usage(s,a.code).used,0);assert.equal(preview(s,"customer-b").discount,169)});
+test("cash and Mercado Pago totals use same discounted order total",()=>{const s=init();register(s);const c=preview(s);const r=act(s,uid,owner,{...basket(),coupon:c},quote);const o=s.state.orders[0];mutate(s.state,{kind:"acceptOrder",key:"accept-order-0001",id:o.id},now);mutate(s.state,{kind:"advance",key:"advance-order-0001",id:o.id,from:0},now);mutate(s.state,{kind:"advance",key:"advance-order-0002",id:o.id,from:1},now);mutate(s.state,{kind:"pickupComplete",key:"pickup-order-0001",id:o.id,from:2},now);assert.equal(s.state.cash[0].value,1521);assert.equal(checkoutBody({...o,payment:{reference:"ref"}},"customer@example.test").total_amount,"15.21")});
+test("no coupon does not change original order price",()=>{const s=init();register(s);act(s,uid,owner,basket(),quote);assert.equal(s.state.orders[0].total,1690);assert.equal(s.state.orders[0].coupon,undefined)});

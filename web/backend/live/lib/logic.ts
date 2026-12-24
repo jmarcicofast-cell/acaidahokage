@@ -1,5 +1,6 @@
 import {productPaused,optionPaused,type Availability} from "./availability.ts"
 import {guardProgress,newPayment,type RealPayment} from "../production.ts"
+import type {CouponApplied} from "../coupons.ts"
 import type {DeliveryPolicy,DeliveryQuote} from "../delivery.ts"
 import {validUnitPrice} from "./pricing.mjs"
 import {sizeOrder,sized,variants} from "./sizes.ts"
@@ -11,7 +12,7 @@ export type Decision={status:"accepted"|"rejected",at:number,message:string,reas
 export type AssemblyRecord={checks:string[],version:number,completedAt?:number}
 export type PrepRecipe={size:string,items:string[],options?:{label:string,portion?:string}[]}
 export type OrderDateChange={key:string,by:string,at:number,from:number,to:number,reason:string}
-export type Order=Basket & {dateHistory?:OrderDateChange[],assembly?:AssemblyRecord,prepRecipe?:Record<number,PrepRecipe[]>,payment?:RealPayment,deliveryFee?:number,deliveryDistanceMeters?:number,decision?:Decision,cups?:Record<number,Serving[]>,optionUse?:number[],catalog?:Listing[],id:number,created:number,changed:number,status:number,channel:number,key:string,total:number,delivery?:"store"|"ifood"|"pickup",eventId?:string,logistics?:string[],driver?:number,trip?:number,position?:number}
+export type Order=Basket & {coupon?:CouponApplied,dateHistory?:OrderDateChange[],assembly?:AssemblyRecord,prepRecipe?:Record<number,PrepRecipe[]>,payment?:RealPayment,deliveryFee?:number,deliveryDistanceMeters?:number,decision?:Decision,cups?:Record<number,Serving[]>,optionUse?:number[],catalog?:Listing[],id:number,created:number,changed:number,status:number,channel:number,key:string,total:number,delivery?:"store"|"ifood"|"pickup",eventId?:string,logistics?:string[],driver?:number,trip?:number,position?:number}
 export type Entry={key:string,time:number,label:string,method:number,value:number}
 export type Movement={key:string,time:number,label:string,delta:number[]}
 export type State={availability?:Availability,production?:boolean,deliverySettings?:DeliveryPolicy,menuPhotos?:Record<number,string>,menuGroups?:Record<number,MenuGroup[]>,stockMeta?:Record<number,{name:string,minimum:number,weight:number|null}>,extraStock?:StockRow[],suppliers?:SupplierBook,menuCategories?:string[],menuComplements?:MenuComplement[],buying?:Buying,catalog?:Listing[],menuVersion?:number,orders:Order[],cash:Entry[],stock:number[],moves:Movement[],next:number,trip:number,closed:string[]}
@@ -83,7 +84,7 @@ function configure(s:State,q:number[],raw:unknown){
  return {cups,extra,delta,baseWeights,choiceDetails}
 }
 function recipe(s:State,o:Order){return s.stock.map((_,i)=>(o.optionUse?.[i]??0)+sum(o.q.map((v,j)=>v*((o.catalog?.[j]?.use??items[j]?.use)?.[i]??0))))}
-function insert(s:State,b:Basket,c:number,key:string,t:number,quote?:DeliveryQuote){
+function insert(s:State,b:Basket,c:number,key:string,t:number,quote?:DeliveryQuote,previewOnly=false,beforeInsert?:(order:Order)=>void){
  const {person,q,method}=b
  const catalog:Listing[]=s.catalog ?? items
  check(int(person,places.length-1)&&int(method,pay.length-1)&&Array.isArray(q)&&q.length===catalog.length&&q.every(n=>int(n,10))&&sum(q)>0&&sum(q)<=10,'Escolha de 1 a 10 itens e um perfil fictício.')
@@ -138,11 +139,19 @@ function insert(s:State,b:Basket,c:number,key:string,t:number,quote?:DeliveryQuo
   }
  })
  if(sizes.hasSizes)o.total=sizes.total+extra+deliveryFee
+ if(previewOnly)return o
+ beforeInsert?.(o)
  const consumption=sizes.hasSizes?sizes.delta.map((v,i)=>v+delta[i]):recipe(s,o)
  inventory(s,{key:'start'+o.id,time:t,label:'Pedido #'+o.id+(sizes.hasSizes?' · '+sizes.labels.join(' / '):''),delta:consumption.map(x=>-x)},true)
  s.next++
  s.orders.unshift(o)
  return o
+}
+// A quote follows the exact same pricing and option validations as a new order,
+ // but never debits stock, allocates an ID or changes an existing order.
+export function previewOrder(s:State,a:Action,quote:DeliveryQuote,t=Date.now()){
+ check((a.menuVersion??0)===(s.menuVersion??0),"O cardápio mudou. Atualize e confira o total.")
+ return insert(s,a as unknown as Basket,0,"preview",t,quote,true)
 }
 export function canDispatch(o:Order){
  return o.status===2&&o.delivery!=="ifood"&&o.delivery!=="pickup"&&o.driver==null&&o.trip==null
@@ -309,7 +318,7 @@ function buy(s:State,a:Action,t:number){
  return {dup:false}
 }
 
-export function mutate(s:State,a:Action,t=Date.now(),quote?:DeliveryQuote):{dup:boolean,id?:number}{
+export function mutate(s:State,a:Action,t=Date.now(),quote?:DeliveryQuote,beforeInsert?:(order:Order)=>void):{dup:boolean,id?:number}{
  check(a && typeof a==='object' && typeof a.key==='string' && /^[a-zA-Z0-9_-]{8,80}$/.test(a.key))
  if(a.kind==='buy')return buy(s,a,t)
  if(a.kind==='supplier')return mutateSupplier(s,a,t,check)
@@ -327,7 +336,7 @@ export function mutate(s:State,a:Action,t=Date.now(),quote?:DeliveryQuote):{dup:
    if(existing) return {dup:true,id:existing.id}
    check((a.menuVersion??0)===(s.menuVersion??0),"O cardápio mudou. Atualize e confira o total antes de enviar.")
    const payment=s.production?newPayment(a):undefined
-   const o=insert(s,a as unknown as Basket,c,key,t,quote)
+   const o=insert(s,a as unknown as Basket,c,key,t,quote,false,beforeInsert)
    if(payment)o.payment=payment
    o.delivery=quote?.mode==='pickup'?'pickup':a.delivery==='ifood'?'ifood':'store'
    if(typeof eventId==='string')o.eventId=eventId
