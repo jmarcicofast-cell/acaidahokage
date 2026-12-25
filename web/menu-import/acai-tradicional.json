@@ -1,0 +1,20 @@
+{
+  "source": "iFood — prints fornecidos pela proprietária em 22/12/2026",
+  "category": "Açaí Tradicional da Aldeia da Folha",
+  "description": "Açaí tradicional supercremoso, refrescante e com sabor irresistível! Monte sua combinação perfeita com seus acompanhamentos favoritos. Turbine seu açaí com cremes de brigadeiro branco ou tradicional, Nutella, mini brigadeiros, mini brownies, uma bola de sorvete ou uma bola extra de açaí no topo!",
+  "sizes": [
+    {"volumeMl":200,"name":"Açaí tradicional de 200ml","priceCents":1200,"serves":1,"verifiedGroups":true,"complementMax":1},
+    {"volumeMl":300,"name":"Açaí Tradicional de 300ml","priceCents":1400,"serves":1,"verifiedGroups":false,"complementMax":5},
+    {"volumeMl":400,"name":"Açaí Tradicional de 400ml","priceCents":1600,"serves":1,"verifiedGroups":false,"complementMax":5},
+    {"volumeMl":500,"name":"Açaí Tradicional de 500ml","priceCents":1800,"serves":1,"verifiedGroups":false,"complementMax":5}
+  ],
+  "groups200ml": [
+    {"name":"Caldas","type":"Ingredientes","min":0,"max":1,"options":[{"name":"Creme Trufado de Ninho","priceCents":400},{"name":"Calda Chocolatuda Artesanal","priceCents":100},{"name":"Chocolate","priceCents":0},{"name":"Creme Trufado Chocolatudo","priceCents":400},{"name":"Morango","priceCents":0},{"name":"Leite Moça","priceCents":200},{"name":"Nutella","priceCents":500},{"name":"Creme Crocante da Hokage","priceCents":400}]},
+    {"name":"Camadas","type":"Especificações","min":1,"max":1,"options":[{"name":"Meio a meio","priceCents":0},{"name":"Somente açaí","priceCents":0}]},
+    {"name":"Complementos","type":"Ingredientes","min":0,"max":1,"options":[{"name":"Paçoca","priceCents":0},{"name":"Granulado","priceCents":0},{"name":"Amendoim Triturado","priceCents":0},{"name":"Leite em Pó Ninho","priceCents":0},{"name":"Leite Moça","priceCents":200},{"name":"Mini Oreo","priceCents":200}]},
+    {"name":"Deseja descartáveis?","type":"Especificações","min":0,"max":1,"options":[{"name":"Colher","priceCents":0}]}
+  ],
+  "commentMaxLength":140,
+  "photoStatus":"Foto original em resolução adequada pendente; miniatura de 200 ml aparece no print.",
+  "stockStatus":"Pendente de gramagens por camada e tamanho, gramagens dos adicionais e embalagem correspondente. Volume em ml não equivale automaticamente a peso em g."
+}
