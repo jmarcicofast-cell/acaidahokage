@@ -1,0 +1,269 @@
+{
+  "source": "iFood — prints do painel da proprietária, 22/12/2026",
+  "name": "Açaí Trufado Crocante Possessão das Sombras",
+  "category": "Açaí Trufado da Aldeia da Folha",
+  "categoryInferred": true,
+  "descriptionExcerpt": "Açaí supercremoso com recheio trufado de chocolate derretido com...",
+  "descriptionComplete": false,
+  "basePriceCents": 1999,
+  "sourcePersonalizationCount": 9,
+  "groups": [
+    {
+      "name": "Caldas",
+      "required": false,
+      "min": 0,
+      "max": 1,
+      "type": "Ingredientes",
+      "options": [
+        {
+          "name": "Creme Trufado de Ninho",
+          "price": 400
+        },
+        {
+          "name": "Calda Chocolatuda Artesanal",
+          "price": 100
+        },
+        {
+          "name": "Chocolate",
+          "price": 0
+        },
+        {
+          "name": "Creme Trufado Chocolatudo",
+          "price": 400
+        },
+        {
+          "name": "Morango",
+          "price": 0
+        },
+        {
+          "name": "Leite Moça",
+          "price": 200
+        },
+        {
+          "name": "Nutella",
+          "price": 500
+        },
+        {
+          "name": "Creme Crocante da Hokage",
+          "price": 400
+        }
+      ],
+      "maxRequiresConfirmation": true
+    },
+    {
+      "name": "Tamanho",
+      "required": true,
+      "min": 1,
+      "max": 1,
+      "type": "Especificações",
+      "options": [
+        {
+          "name": "300 ml",
+          "price": 0
+        },
+        {
+          "name": "400 ml",
+          "price": 395
+        },
+        {
+          "name": "500 ml",
+          "price": 495
+        },
+        {
+          "name": "700 ml",
+          "price": 795,
+          "paused": true
+        }
+      ]
+    },
+    {
+      "name": "Creme Trufado",
+      "required": true,
+      "min": 1,
+      "max": 1,
+      "type": "Especificações",
+      "options": [
+        {
+          "name": "Só um pouco",
+          "price": 0
+        },
+        {
+          "name": "Prefiro da forma tradicional",
+          "price": 0
+        },
+        {
+          "name": "Capricha no creme trufado",
+          "price": 400
+        }
+      ]
+    },
+    {
+      "name": "Camadas",
+      "required": true,
+      "min": 1,
+      "max": 1,
+      "type": "Especificações",
+      "options": [
+        {
+          "name": "Meio a meio",
+          "price": 0
+        },
+        {
+          "name": "Somente açaí",
+          "price": 0
+        }
+      ]
+    },
+    {
+      "name": "Complementos",
+      "required": false,
+      "min": 0,
+      "max": 5,
+      "type": "Ingredientes",
+      "options": [
+        {
+          "name": "Paçoca",
+          "price": 0
+        },
+        {
+          "name": "Granulado",
+          "price": 0
+        },
+        {
+          "name": "Amendoim Triturado",
+          "price": 0
+        },
+        {
+          "name": "Leite em Pó Ninho",
+          "price": 0
+        },
+        {
+          "name": "Ovomaltine",
+          "price": 0,
+          "paused": true
+        },
+        {
+          "name": "Leite Moça",
+          "price": 200
+        },
+        {
+          "name": "Mini Oreo",
+          "price": 200
+        }
+      ]
+    },
+    {
+      "name": "Deixe sua sobremesa em Modo Sábio",
+      "required": false,
+      "min": 0,
+      "max": 5,
+      "type": "Ingredientes",
+      "options": [
+        {
+          "name": "Brownie de Chocolate",
+          "price": 300
+        },
+        {
+          "name": "Creme Trufado Chocolatudo artesanal",
+          "price": 400
+        },
+        {
+          "name": "Calda Artesanal de Chocolate Matilda",
+          "price": 200
+        },
+        {
+          "name": "Creme Trufado de Ninho",
+          "price": 400
+        },
+        {
+          "name": "Nutella",
+          "price": 500
+        },
+        {
+          "name": "Mousse Artesanal de Morango",
+          "price": 400,
+          "paused": true
+        },
+        {
+          "name": "Doce de Leite",
+          "price": 300,
+          "paused": true
+        },
+        {
+          "name": "Mousse de Maracujá",
+          "price": 400,
+          "paused": true
+        },
+        {
+          "name": "Creme trufado de Ferrero Rocher",
+          "price": 500,
+          "paused": true
+        },
+        {
+          "name": "Brigadeiro Artesanal de Amendoim",
+          "price": 400,
+          "paused": true
+        },
+        {
+          "name": "Creme Delicia de Abacaxi",
+          "price": 400,
+          "paused": true
+        },
+        {
+          "name": "Pedaços de Bolo de Chocolate",
+          "price": 300,
+          "paused": true
+        },
+        {
+          "name": "Creme Crocante da Hokage",
+          "price": 400
+        }
+      ]
+    },
+    {
+      "name": "Topo",
+      "required": true,
+      "min": 1,
+      "max": 1,
+      "type": "Ingredientes",
+      "options": [
+        {
+          "name": "Mini Brigadeiro Caseiro",
+          "price": 0,
+          "paused": true
+        },
+        {
+          "name": "Mini Brownie Caseiro",
+          "price": 0,
+          "paused": true
+        },
+        {
+          "name": "Bola de Sorvete de Baunilha",
+          "price": 0,
+          "paused": true
+        },
+        {
+          "name": "Bola de açaí",
+          "price": 0
+        }
+      ]
+    },
+    {
+      "name": "Deseja descartáveis?",
+      "required": true,
+      "min": 1,
+      "max": 1,
+      "type": "Especificações",
+      "options": [
+        {
+          "name": "Colher",
+          "price": 0
+        }
+      ]
+    }
+  ],
+  "stockStatus": "Gramagens de polpa, cremes e demais ingredientes, por camadas/tamanhos, e as embalagens não constam nos prints. Não liberar a venda até configurar ficha técnica.",
+  "photoStatus": "Nenhuma foto do produto exibida nos prints.",
+  "status": "draft",
+  "confirmedPersonalizationCount": 8
+}

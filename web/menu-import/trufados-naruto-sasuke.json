@@ -1,0 +1,23 @@
+{
+  "source": "iFood — prints da proprietária, 22/12/2026; personalizações iguais às do Crocante, conforme confirmação",
+  "category": "Açaí Trufado da Aldeia da Folha",
+  "sharedGroups": "crocante-possessao-sombras.json",
+  "status": "draft",
+  "products": [
+    {
+      "existingName": "Açaí Trufado Multi Clone das Sombras",
+      "name": "Açaí Trufado Multi-clone das Sombras Ninho com Nutella",
+      "description": "Açaí supercremoso com recheio trufado de Ninho e Nutella, unindo a delicadeza do brigadeiro de leite Ninho à intensidade da Nutella, para dar o toque final leite em pó que não poderia faltar nessa combinação. Uma combinação clássica, cremosa e irresistível a cada colherada. Tô certa? Turbine sua sobremesa com mini brigadeiros, mini brownies, uma bola de sorvete ou uma bola extra de açaí no topo!",
+      "basePriceCents": null
+    },
+    {
+      "existingName": "Açaí Brigadeiro Trufado Amaterasu",
+      "name": "Açaí Brigadeiro Trufado Amaterasu do Sasuke",
+      "description": "Açaí cremoso com recheio trufado de brigadeiro, raspas de chocolate e granulado crocante. Inspirado no famoso bolo Matilda, é intenso, chocolatudo e irresistível a cada colherada. Deixe sua sobremesa no Modo Sábio com mini brigadeiros, mini brownies, bola de sorvete ou uma bola extra de açaí no topo!!",
+      "basePriceCents": null
+    }
+  ],
+  "priceNote": "Os prints não exibem preço individual. Não inferir preço avulso pelo combo; conferir o valor de cada tamanho antes de aplicar.",
+  "photoPolicy": "Preservar fotos já cadastradas.",
+  "stockPolicy": "Preservar fichas de tamanho existentes; não inventar gramagens nem liberar novas opções de ingredientes sem vínculo e quantidade."
+}
