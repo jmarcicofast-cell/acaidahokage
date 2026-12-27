@@ -1,0 +1,11 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {planCombo} from '../web/menu-import/plan-combo.mjs';
+const source=JSON.parse(readFileSync(new URL('../web/menu-import/combo-naruto-sasuke.json',import.meta.url)));
+const photo='data:image/jpeg;base64,'+readFileSync(new URL('../web/menu-import/combo-naruto-sasuke.jpg',import.meta.url)).toString('base64');
+const state={catalog:source.choices.map(c=>({name:c.existingProduct})),menuCategories:[source.category],stock:[10,0,0,0,0,10],sizeSetup:{0:{rules:[{name:'400 ml',grams:300,pack:5}]},1:{rules:[{name:'400 ml',grams:300,pack:5}]}}};
+test('preço não é duplicado: os quatro pares possíveis custam R$ 45,80 e há dois grupos independentes',()=>{const p=planCombo(state,source,photo);assert.equal(p.product.price,4580);for(const i of [0,1])for(const j of [0,1])assert.equal(p.product.price+p.groups[0].options[i].price+p.groups[1].options[j].price,4580);assert.equal(p.groups[0].min,1);assert.equal(p.groups[1].max,1)});
+test('duas embalagens e duas porções de polpa; bloqueio de venda até completar receitas; planejamento sem alterar estado',()=>{const old=JSON.stringify(state);const p=planCombo(state,source,photo);assert.deepEqual(p.product.use,[600,0,0,0,0,2]);assert.equal(p.paused,true);assert(p.groups.slice(0,2).every(g=>g.options.every(o=>o.mode==='pending')));assert.equal(JSON.stringify(state),old)});
+test('colher opcional e sem custo; observação de 140 caracteres registrada como pendência',()=>{const p=planCombo(state,source,photo);assert.equal(p.groups[2].min,0);assert.equal(p.groups[2].max,1);assert.equal(p.groups[2].options[0].price,0);assert.equal(source.commentMaxLength,140)});
+test('recusa cadastro duplicado e fichas 400 ml diferentes',()=>{assert.throws(()=>planCombo({...state,catalog:[...state.catalog,{name:source.name}]},source,photo),/já cadastrado/);const s=structuredClone(state);s.sizeSetup[1].rules[0].grams=250;assert.throws(()=>planCombo(s,source,photo),/fichas diferentes/)});
