@@ -20,5 +20,6 @@ await writeFile("../index.html",`<!doctype html>
 <title>Açaí da Hokage • Delivery</title><link rel="icon" href="./public/favicon-hokage.png"><meta name="theme-color" content="#ff7a00"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bangers&family=Nunito:wght@500;600;700;800;900&display=swap">
 <style>${css}\n${theme}</style><link rel="stylesheet" href="./web/ninja.css?v=20261222-ninja"></head>
 <body><div id="root">Abrindo a loja…</div>
+<script>if(["acaidahokage.com.br","www.acaidahokage.com.br"].includes(location.hostname)&&location.pathname==="/"&&!location.search&&!location.hash)history.replaceState(null,"","/?cardapio")</script>
 <script type="module">${result.outputFiles[0].text.replace(/<\/script/gi,'<\\/script')}</script>
 <script src="./web/ninja.js?v=20261222-ninja" defer></script></body></html>`)

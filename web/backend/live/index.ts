@@ -47,7 +47,7 @@ async function mpWebhook(req:Request){
  return reply({error:"Tente novamente."},503)
 }
 
-Deno.serve(async req => {
+async function hokageHandler(req: Request): Promise<Response> {
   if(req.method === "OPTIONS") return new Response(null,{headers})
   if(req.method !== "POST") return reply({error:"Método inválido."},405)
   try {
@@ -170,6 +170,16 @@ Deno.serve(async req => {
     if(error instanceof Issue||error instanceof ProductionError) return reply({error:error.message},409)
     return reply({error:"Falha ao consultar a loja. Tente novamente."},503)
   }
+}
+
+// Keep old Pages access and allow the exact custom domain; no auth rules change.
+const hokageAllowedOrigins = new Set(["https://jmarcicofast-cell.github.io","https://acaidahokage.com.br","https://www.acaidahokage.com.br"])
+Deno.serve(async (req: Request) => {
+  const response = await hokageHandler(req)
+  const origin = req.headers.get("Origin")
+  const responseHeaders = new Headers(response.headers)
+  if (origin && hokageAllowedOrigins.has(origin)) responseHeaders.set("Access-Control-Allow-Origin", origin)
+  else if (origin) responseHeaders.delete("Access-Control-Allow-Origin")
+  responseHeaders.append("Vary", "Origin")
+  return new Response(response.body, {status: response.status, statusText: response.statusText, headers: responseHeaders})
 })
-
-
