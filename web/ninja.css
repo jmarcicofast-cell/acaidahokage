@@ -608,3 +608,141 @@ dialog.hkVitrine[open]{animation:hk-pop .35s cubic-bezier(.34,1.56,.64,1) both}
 .hkChips span.picked{background:var(--nk-orange);color:var(--nk-ink);outline:3px solid var(--nk-ink)}
 .hkPin{background:var(--nk-orange);color:var(--nk-ink);border:2px solid var(--nk-ink);font-weight:900}
 .hkPin.base{background:var(--nk-ink);color:#fff}
+
+/* Public storefront — compact, mobile-first. Keep the admin theme unchanged. */
+body:has(.shop){background:#faf8fb}
+.shop{--accent:#54217b;max-width:1120px;padding:12px 16px 100px}
+.shop>header,.profileBar.hkTop{gap:10px;min-width:0;background:white;border:0;box-shadow:none;border-radius:12px;padding:10px 12px}
+.shop>header .row{font-family:var(--nk-font);font-size:17px;font-weight:900;line-height:1.25;letter-spacing:0;text-transform:none;min-width:0}
+.shop>header img,.hkBrand img{width:48px;height:48px;object-fit:contain;transform:none;border:0;box-shadow:none;padding:0;border-radius:12px}
+.shop>header small{font-size:12px;line-height:1.35}
+.shop .hkMenuLogin{color:#54217b;border:1px solid #ddd0e7;background:white;border-radius:10px;min-height:44px;min-width:72px;padding:8px 12px;flex:none;font-weight:800}
+.shop .hero,.hk-customer .hc-menu .shop .hero{display:flex;align-items:center;position:relative;min-height:128px;padding:16px 14px;margin:10px 0 20px;border:0;border-radius:16px;box-shadow:none;background:linear-gradient(115deg,#351044,#632b89);overflow:hidden}
+.shop .hero>div{max-width:calc(100% - 114px);padding:0;min-width:0}
+.shop .hero h1{font:900 clamp(19px,5vw,30px)/1.13 var(--nk-font);letter-spacing:-.5px;margin:0 0 6px;-webkit-text-stroke:0;text-shadow:none;text-transform:none;overflow-wrap:anywhere}
+.shop .hero p{font:600 13px/1.35 var(--nk-font);max-width:none;color:#f6eaff;text-shadow:none;overflow-wrap:anywhere}
+.shop .hero:before{display:none}
+.shop .hero:after{width:90px;height:106px;right:12px;top:50%;bottom:auto;transform:translateY(-50%);animation:none;border:0;outline:0;box-shadow:none;border-radius:12px}
+.shop .hero .hk-cloud,.shop .hero .hk-bubble,.shop .hero .hk-bubble-seal{display:none}
+.shop .hkPublicMenu{grid-template-columns:minmax(0,1fr);gap:20px}
+.hkPublicMenu #sabores{min-width:0;scroll-margin-top:12px}
+.shop .hkPublicMenu h2,.shop .hkBagTitle h2{font:900 22px/1.2 var(--nk-font);letter-spacing:-.35px;text-transform:none;color:#271535;margin:0}
+.shop .hkPublicMenu h2:before{display:none}
+.hkMenuTools{display:grid;gap:12px;margin:12px 0 20px;min-width:0}
+.shop .hkPublicMenu .hkSearch{width:100%;min-height:48px;min-width:0;max-width:100%;border:1px solid #ddd5e7!important;border-radius:12px;box-shadow:none;font-size:16px;font-weight:500;padding:10px 14px;color:#251631}
+.hkCategories{display:flex;overflow-x:auto;gap:8px;scrollbar-width:thin;padding:2px 0 6px;min-width:0;overscroll-behavior-x:contain}
+.hkCategories button{flex:none;min-height:44px;padding:8px 14px;white-space:nowrap;border:1px solid #e4dce9;border-radius:999px;background:#fff;color:#54217b;font:800 14px/1.2 var(--nk-font)}
+.hkCategories button[aria-pressed=true]{background:#54217b;color:white;border-color:#54217b}
+.hkCategorySection{margin:0 0 22px;min-width:0}
+.hkCategoryTitle{font:900 18px/1.25 var(--nk-font);letter-spacing:0;color:#302039;padding:0 0 9px}
+.shop .hkPublicMenu .flavor{display:grid;grid-template-columns:minmax(0,1fr) clamp(86px,26vw,120px);gap:12px;align-items:start;border:1px solid #e8e1eb;border-radius:14px;box-shadow:none;padding:13px 12px;margin:0 0 8px;background:#fff;overflow:hidden;transform:none}
+.shop .hkPublicMenu .flavor:hover{transform:none;box-shadow:none;border-color:#cdb7df}
+.shop .hkPublicMenu .flavor.picked{border-color:#a67cc7;box-shadow:none}
+.shop .hkPublicMenu .drawing{grid-column:2;grid-row:1;align-self:start;width:100%;aspect-ratio:1;border:0;border-radius:10px;box-shadow:none;overflow:hidden;background:#f8f3fa}
+.shop .hkPublicMenu .drawing img{width:100%;height:100%;max-height:none;object-fit:contain;filter:none}
+.shop .hkPublicMenu .drawing img.hcSavedPhoto{object-fit:cover}
+.shop .hkPublicMenu .details{grid-column:1;grid-row:1;display:grid;gap:6px;min-width:0;padding:0;align-self:start;overflow-wrap:break-word}
+.shop .hkPublicMenu .details h3{font:900 15.5px/1.25 var(--nk-font);letter-spacing:0;margin:0;min-width:0}
+.shop .hkPublicMenu .details p{font:500 13px/1.35 var(--nk-font);color:#655a6c;margin:0;max-width:100%;-webkit-line-clamp:2}
+.shop .hkPublicMenu .hkMultiCardFooter{display:grid;gap:7px;justify-content:stretch;align-items:start;min-width:0;margin-top:3px}
+.shop .hkPublicMenu .hkProductPrice{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px;background:none;border:0;padding:0;box-shadow:none;transform:none;letter-spacing:0;color:#54217b;font:900 16px/1.25 var(--nk-font);min-width:0}
+.hkPricePrefix{font-size:11px;color:#655a6c;font-weight:600;white-space:nowrap}
+.hkPriceValue{white-space:nowrap}
+.shop .hkPublicMenu .hkMultiCardActions{display:flex;align-items:flex-start;gap:4px;width:100%;min-width:0;max-width:none}
+.shop .hkPublicMenu .addFlavor{display:flex;justify-content:center;width:auto;min-width:0;max-width:100%;min-height:44px;height:auto;border:0;border-radius:10px;box-shadow:none;transform:none;padding:8px 12px;background:#54217b;color:#fff;font:850 13px/1.2 var(--nk-font);white-space:normal;overflow-wrap:normal;word-break:normal;text-align:center}
+.shop .hkPublicMenu .addFlavor:before{content:none}
+.shop .hkPublicMenu .addFlavor:disabled{opacity:.65;filter:none}
+.shop .hkPublicMenu .checkout,.shop .hkReview .checkout{border:1px solid #e4dce9;background:white;box-shadow:none;border-radius:14px;padding:16px;min-width:0;scroll-margin:12px}
+.shop .hkPublicMenu .checkout{position:static}
+.hkContinueShopping{color:#54217b;min-height:44px;font-weight:800;margin-top:5px}
+.shop .hkPublicMenu .cartJump{z-index:30;display:flex;position:fixed;bottom:calc(10px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:min(calc(100% - 28px),600px);min-height:56px;box-shadow:0 6px 24px #35104435;border:0;border-radius:14px;background:#54217b;color:white;padding:12px 17px;letter-spacing:0;font:850 16px/1.3 var(--nk-font)}
+.shop .hkPublicMenu .cartJump b{white-space:nowrap;font-weight:900}
+.shop .hkPublicMenu .cartJump:hover{transform:translateX(-50%)!important}
+.shop .checkout .primary,.hkReview .checkout .primary{border:0;background:#54217b;color:white;border-radius:12px;box-shadow:none;min-height:52px;letter-spacing:0}
+.shop .checkout .payments button,.hkReview .payments button{min-height:48px;white-space:normal;overflow-wrap:break-word;box-shadow:none}
+.shop .hkNoResults{padding:20px 12px;background:white;border-radius:12px;text-align:center;display:grid;gap:12px}
+.shop .hkNoResults button{justify-self:center}
+dialog.hkCustomerCustomize{border:0;box-shadow:0 10px 50px #20102c50;border-radius:18px;width:min(560px,100% - 24px);max-height:calc(100dvh - 24px);overflow:auto;overscroll-behavior:contain}
+dialog.hkCustomerCustomize header,dialog.hkCustomerCustomize footer{background:#fff!important;border:0!important;padding:12px 16px!important;box-shadow:0 1px 0 #e9e2ed}
+dialog.hkCustomerCustomize header h2{font:900 18px/1.25 var(--nk-font)!important;text-transform:none;letter-spacing:0;min-width:0;overflow-wrap:anywhere}
+dialog.hkCustomerCustomize header>button{flex:none;width:44px;height:44px;border:1px solid #e4dce9;border-radius:10px;box-shadow:none;background:#fff;color:#54217b}
+dialog.hkCustomerCustomize .hkCustomizeBody{padding:12px 16px!important;gap:12px}
+dialog.hkCustomerCustomize .hkCustomizePhoto{max-height:146px;border:0;background:#f7f2fa;border-radius:10px!important;object-fit:contain}
+dialog.hkCustomerCustomize .hkMultiIntro{border:0;background:#f7f1fb}
+dialog.hkCustomerCustomize .hkCup{border:1px solid #e8e1eb;border-radius:12px;padding:12px;min-width:0}
+dialog.hkCustomerCustomize .hkCup button{min-height:48px;border:1px solid #e2daea;box-shadow:none;border-radius:10px;transform:none;background:white;color:#291a35;overflow-wrap:anywhere}
+dialog.hkCustomerCustomize .hkCup button[aria-pressed=true]{background:#f1e7fa;border:2px solid #54217b;color:#54217b;box-shadow:none}
+dialog.hkCustomerCustomize .hkCup button[aria-pressed=true] *{color:#54217b}
+dialog.hkCustomerCustomize .hkCup button small{flex:none;white-space:nowrap}
+dialog.hkCustomerCustomize .hkCup button span{flex:1;min-width:0}
+dialog.hkCustomerCustomize footer.hkMultiFooter{padding-bottom:calc(12px + env(safe-area-inset-bottom))!important;box-shadow:0 -2px 12px #24142f10}
+dialog.hkCustomerCustomize .hkMultiButtons{display:grid;grid-template-columns:minmax(0,1fr);gap:6px}
+dialog.hkCustomerCustomize .hkMultiButtons button{min-height:46px;border-radius:10px;box-shadow:none;transform:none;font-weight:850;letter-spacing:0}
+dialog.hkCustomerCustomize .hkMultiButtons .primary{background:#54217b;color:white;border:0}
+dialog.hkCustomerCustomize .hkMultiNext{background:#fff;color:#54217b;border:1px solid #d7c6e4}
+@media(max-width:600px){
+ .shop{padding:8px 12px 88px}
+ .shop .hero,.hk-customer .hc-menu .shop .hero{min-height:116px;margin:8px 0 16px}
+ .shop .hero h1{font-size:21px}
+ .shop .hkPublicMenu .flavor{grid-template-columns:minmax(0,1fr) clamp(84px,27vw,110px)}
+ dialog.hkCustomerCustomize{width:100%;max-width:none;max-height:100dvh;height:100dvh;margin:0;border-radius:0}
+}
+@media(min-width:901px){
+ .shop .hkPublicMenu{grid-template-columns:minmax(0,1.7fr) minmax(290px,1fr);gap:24px}
+ .shop .hkPublicMenu .checkout{position:sticky;top:16px}
+ .shop .hkPublicMenu .cartJump{display:none}
+ .shop .hkPublicMenu .flavor{grid-template-columns:minmax(0,1fr) 124px;padding:16px}
+ .shop .hkPublicMenu .details h3{font-size:18px}
+ .shop .hkPublicMenu .details p{font-size:14px}
+ .shop .hkPublicMenu .hkMultiCardFooter{grid-template-columns:minmax(0,1fr) auto;align-items:center}
+ .shop .hkPublicMenu .hkMultiCardActions{align-items:flex-end}
+}
+/* Reset the legacy mobile grid placement inside the new details column. */
+.shop .hkPublicMenu .details>*{grid-column:1;grid-row:auto;align-self:start;min-width:0}
+.shop .hkPublicMenu .addFlavor{min-width:104px}
+@media(max-width:350px){.shop .hkPublicMenu .addFlavor{min-width:0;width:100%}}
+.shop .hkPublicMenu #sabores,.shop .hkPublicMenu .checkout{scroll-margin-top:80px}
+.shop .checkout .hkBagItem{border:1px solid #e2d9eb;box-shadow:none;border-radius:12px}
+.shop .checkout .hkBagTop{background:#f4eef9;border-bottom:1px solid #e2d9eb}
+.shop .checkout .hkBagTitle span,.shop .checkout .hkBagSize{border:0;box-shadow:none;background:#f0e7f8;color:#54217b}
+.shop .checkout .hkBagActions{border-top:1px solid #eee8f1}
+.shop .checkout .hkBagSum strong,.shop .checkout .summary>div:last-child b:last-child{font:900 22px/1.3 var(--nk-font);letter-spacing:0;color:#54217b}
+.shop .hkPublicMenu .cartJump{animation:none}
+dialog.hkCustomerCustomize{border:0!important;border-radius:18px!important;background:white;box-shadow:0 10px 50px #20102c50!important;animation:none}
+dialog.hkCustomerCustomize .hkCup{margin:0}
+dialog.hkCustomerCustomize header>button{width:44px!important;height:44px!important;background:white!important;border:1px solid #e4dce9!important;border-radius:10px!important;color:#54217b!important}
+dialog.hkCustomerCustomize header>button:hover{transform:none}
+dialog.hkCustomerCustomize footer strong{font:900 23px/1.2 var(--nk-font)!important;letter-spacing:0;color:#54217b!important;border:0;background:none;padding:0;transform:none}
+@media(max-width:600px){dialog.hkCustomerCustomize{border-radius:0!important}}
+/* Retain owner-configured promotion in a compact, non-animated banner. */
+.shop .hero,.hk-customer .hc-menu .shop .hero{display:grid;grid-template-columns:minmax(0,1fr) 90px;gap:8px 12px}
+.shop .hero>div{max-width:none;grid-column:1}
+.shop .hero .hk-bubble{display:block;grid-column:1;position:static;max-width:none;background:none;border:0;box-shadow:none;border-radius:0;padding:0;font:500 11px/1.3 var(--nk-font);color:#f7eafa!important;animation:none;overflow-wrap:anywhere}
+.shop .hero .hk-bubble:after{display:none}
+.shop .hero .hk-bubble em{font:850 12px/1.3 var(--nk-font);letter-spacing:0;text-transform:none;color:#ffc86c}
+.shop .hero .hk-bubble *{color:#ffc86c}
+body:has(.hkPublicAccess) .access{background:#faf8fb;padding:72px 14px 24px;justify-content:flex-start}
+body:has(.hkPublicAccess) .access:before{display:none}
+body:has(.hkPublicAccess) .accessCard{border:1px solid #e5dce9;box-shadow:none;border-radius:16px;transform:none;background:white}
+body:has(.hkPublicAccess) .accessContent h1{font:900 25px/1.2 var(--nk-font);letter-spacing:-.4px;text-shadow:none;text-transform:none;color:#321548}
+body:has(.hkPublicAccess) .accessInput input{border:1px solid #d7cce1;box-shadow:none;border-radius:10px}
+body:has(.hkPublicAccess) .accessSubmit{background:#54217b;color:white;border:0;box-shadow:none;border-radius:12px;transform:none}
+body:has(.hkPublicAccess) .accessFoot{border-top:1px solid #e8e0ed}
+body:has(.hkPublicAccess) .hkPublicAccess{border:1px solid #e0d4e8!important;color:#54217b!important;box-shadow:none;background:white!important;font-weight:800}
+@media(max-width:800px){
+ body:has(.hkPublicAccess) .accessArt{height:86px!important;background:#f4edf8}
+ body:has(.hkPublicAccess) .accessArt:before,body:has(.hkPublicAccess) .accessArt:after,body:has(.hkPublicAccess) .accessArt .hkAccessPhoto{display:none}
+ body:has(.hkPublicAccess) .access .accessArt>img:not(.hkAccessPhoto){position:static;max-height:74px!important;width:auto!important;height:74px!important;transform:none;filter:none}
+ body:has(.hkPublicAccess) .accessContent{padding:20px 17px}
+}
+.shop .hkReview h1{font:900 25px/1.2 var(--nk-font);letter-spacing:-.4px;text-transform:none;text-shadow:none}
+.shop .hkReview h1:before{display:none}
+.shop .hkReview .hkAddress,.shop .hkReview .hkPay{border:1px solid #e5dce9;border-radius:12px;box-shadow:none;background:white}
+.shop .hkReview .hkAddress p{white-space:normal;overflow:visible;text-overflow:clip}
+.shop .hero .hk-bubble{letter-spacing:0}
+@media(max-width:350px){
+ .shop .hero,.hk-customer .hc-menu .shop .hero{grid-template-columns:minmax(0,1fr) 72px;gap:6px 9px;padding:12px}
+ .shop .hero h1{font-size:19px}
+ .shop .hero p{font-size:12px}
+ .shop .hero:after{width:72px;height:88px;right:10px}
+}
